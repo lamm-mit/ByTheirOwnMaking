@@ -1,0 +1,34 @@
+# Local manuscript & blog drafts (kept locally in Dropbox, excluded from GitHub repo)
+main.tex
+main.pdf
+main.bbl
+SI.tex
+SI.pdf
+SI.bbl
+references.bib
+README.txt
+*.docx
+~$*.docx
+source/
+
+# Legacy unused figure drafts
+figures/Fig_perplexity_milestones*
+figures/Fig_discovery_regime_overview*
+figures/Fig_rings_grow_as_perplexity_falls*
+figures/Fig_exp3_discovery_swarm*
+
+# LaTeX & Python build artifacts
+*.aux
+*.log
+*.out
+*.blg
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+__pycache__/
+*.py[cod]
+.DS_Store
+.ipynb_checkpoints/
