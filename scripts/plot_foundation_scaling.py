@@ -521,10 +521,121 @@ def plot_si_cross_modal_figure(res: dict, fig_dir: str):
     print("Saved Fig_S2_cross_modal_controls.pdf and .png")
 
 
+def plot_perplexity_inflection_figure(res: dict, fig_dir: str):
+    """Compact 1x2 figure showing non-linear log-perplexity / perplexity steepening vs. model size."""
+    llms = res["llm_ladder"]
+    q_params_b = np.array([m["params_m"] / 1000.0 for m in llms])
+    q_labels = [m["label"] for m in llms]
+    log10_n = np.log10(np.array([m["params_m"] for m in llms]))
+
+    sem = np.array([m["nll"]["semantic"]["token_weighted_nll"] for m in llms])
+    tot = np.array([m["nll"]["total"]["token_weighted_nll"] for m in llms])
+    syn = np.array([m["nll"]["syntactic"]["token_weighted_nll"] for m in llms])
+    sym = np.array([m["nll"]["symbolic"]["token_weighted_nll"] for m in llms])
+
+    fig, axes = plt.subplots(1, 2, figsize=(8.1, 3.05), dpi=300)
+    plt.subplots_adjust(left=0.075, right=0.925, top=0.89, bottom=0.165, wspace=0.38)
+
+    # ------------------------------------------------------------------
+    # Panel (a): Non-linear log-perplexity & perplexity vs. small-scale trend
+    # ------------------------------------------------------------------
+    ax = axes[0]
+    _style_ax(ax, grid_axis="both")
+    ax.spines["right"].set_visible(True)
+    ax.spines["right"].set_color("#B8C2BE")
+
+    ax.axvspan(q_params_b[2], 38.0, color=WARM, alpha=0.68, zorder=0)
+
+    # Small-scale log-linear extrapolations (0.6B-4B for sem/tot; 0.6B-1.7B for syntax)
+    x_grid_b = np.geomspace(q_params_b[0], q_params_b[-1], 60)
+    x_grid_log = np.log10(x_grid_b * 1000.0)
+
+    c_sem = np.polyfit(log10_n[:3], sem[:3], 1)
+    c_tot = np.polyfit(log10_n[:3], tot[:3], 1)
+    c_syn = np.polyfit(log10_n[:2], syn[:2], 1)
+
+    ax.plot(x_grid_b, np.polyval(c_sem, x_grid_log), ls=":", lw=1.0, color=TEAL, alpha=0.75, zorder=2)
+    ax.plot(x_grid_b, np.polyval(c_tot, x_grid_log), ls=":", lw=1.0, color=INK, alpha=0.70, zorder=2,
+            label="Small-scale log-linear trend")
+    ax.plot(x_grid_b, np.polyval(c_syn, x_grid_log), ls=":", lw=1.0, color=SLATE, alpha=0.70, zorder=2)
+
+    ax.plot(q_params_b, sem, "-s", color=TEAL, lw=1.55, ms=4.2, zorder=4,
+            label="Scientific $I(X; U)$ ($\\mathcal{P}: 33.1 \\rightarrow 12.2$)")
+    ax.plot(q_params_b, tot, "-o", color=INK, lw=1.50, ms=4.0, zorder=4,
+            label="Total corpus ($\\mathcal{P}: 18.8 \\rightarrow 8.6$)")
+    ax.plot(q_params_b, syn, "--D", color=SLATE, lw=1.35, ms=3.8, zorder=3,
+            label="Syntax $H(X \\mid U)$ ($\\mathcal{P}: 7.0 \\rightarrow 4.7$)")
+
+    ax.set_xscale("log")
+    ax.set_xticks(q_params_b)
+    ax.set_xticklabels(q_labels, fontsize=6.6)
+    ax.minorticks_off()
+    ax.set_xlim(0.50, 38.0)
+    ax.set_ylim(1.12, 4.35)
+    ax.set_yticks([1.5, 2.0, 2.5, 3.0, 3.5, 4.0])
+    ax.set_xlabel("Language model parameters (Qwen3)", fontsize=7.0, color=INK, fontweight="normal")
+    ax.set_ylabel("Held-out $\\ln\\mathcal{P}$ (nats/token)", fontsize=7.0, color=INK, fontweight="normal")
+    ax.set_title("a  Non-linear steepening of perplexity above 4B", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=6)
+
+    secax = ax.secondary_yaxis(
+        "right",
+        functions=(np.exp, lambda v: np.log(np.maximum(v, 1e-12))),
+    )
+    secax.set_yticks([4, 7, 12, 20, 35, 60])
+    secax.set_yticklabels(["4", "7", "12", "20", "35", "60"], fontsize=6.4, color=INK2)
+    secax.tick_params(colors=INK2, width=0.6, length=2.8)
+    secax.spines["right"].set_color("#B8C2BE")
+    secax.set_ylabel("Perplexity $\\mathcal{P} = e^{\\mathrm{NLL}}$", fontsize=6.9, color=INK2, fontweight="normal")
+
+    _inside_legend(ax, loc="upper right", fs=5.25)
+
+    # ------------------------------------------------------------------
+    # Panel (b): Compression slope per 10x parameters (-d NLL / d log10 N)
+    # ------------------------------------------------------------------
+    ax = axes[1]
+    _style_ax(ax, grid_axis="y")
+
+    def _rate(arr, i0, i1):
+        return float(-(arr[i1] - arr[i0]) / (log10_n[i1] - log10_n[i0]))
+
+    groups = ["Small scale\n(0.6B–4B)", "Inflection step\n(4B–8B)", "Large scale\n(4B–32B)"]
+    idx_pairs = [(0, 2), (2, 3), (2, 5)]
+    series = [
+        ("Syntax $H(X \\mid U)$", syn, SLATE),
+        ("Math symbols", sym, OA),
+        ("Total corpus $\\ln\\mathcal{P}$", tot, INK),
+        ("Scientific $I(X; U)$", sem, TEAL),
+    ]
+
+    x = np.arange(len(groups))
+    w = 0.175
+    offsets = [-1.5 * w, -0.5 * w, 0.5 * w, 1.5 * w]
+    for (lbl, arr, col), off in zip(series, offsets):
+        rates = [_rate(arr, i0, i1) for (i0, i1) in idx_pairs]
+        ax.bar(x + off, rates, width=w * 0.92, color=col, edgecolor=INK2, linewidth=0.45, label=lbl, zorder=3)
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(groups, fontsize=6.5, color=INK)
+    ax.set_ylim(0.0, 1.32)
+    ax.set_yticks([0.0, 0.3, 0.6, 0.9, 1.2])
+    ax.set_xlabel("Foundation-model scaling regime (Qwen3)", fontsize=7.0, color=INK, fontweight="normal")
+    ax.set_ylabel("Compression rate $-\\Delta\\ln\\mathcal{P} / \\Delta\\log_{10} N$ (nats/decade)", fontsize=6.8, color=INK, fontweight="normal")
+    ax.set_title("b  Acceleration of semantic compression rate vs. syntax", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=6)
+    _inside_legend(ax, loc="upper left", fs=5.3)
+
+    os.makedirs(fig_dir, exist_ok=True)
+    for ext in ("pdf", "png"):
+        out_p = os.path.join(fig_dir, f"Fig_perplexity_inflection.{ext}")
+        fig.savefig(out_p, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    print("Saved Fig_perplexity_inflection.pdf and .png")
+
+
 def main():
     res_path = os.path.join(ROOT, "results", "foundation_scaling_results.json")
     res = json.load(open(res_path, "r", encoding="utf-8"))
     fig_dir = os.path.join(ROOT, "figures")
+    plot_perplexity_inflection_figure(res, fig_dir)
     plot_main_scaling_figure(res, fig_dir)
     plot_si_diagnostics_figure(res, fig_dir)
     plot_si_cross_modal_figure(res, fig_dir)

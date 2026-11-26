@@ -18,7 +18,11 @@ To test our three information-theoretic propositions directly on real foundation
 
 ---
 
-## Four Regime Boundaries Tested Across `8M`–`32.8B` Parameters
+## Non-Linear Perplexity Steepening & Four Regime Boundaries (`8M`–`32.8B` Parameters)
+
+<p align="center">
+  <img src="figures/Fig_perplexity_inflection.png" width="94%" alt="Non-Linear Perplexity Steepening Across Foundation-Model Scale"/>
+</p>
 
 <p align="center">
   <img src="figures/Fig_foundation_scaling.png" width="94%" alt="Empirical Regime Boundaries Across Foundation-Model Scales"/>
