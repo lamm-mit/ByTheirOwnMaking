@@ -4,16 +4,16 @@ Master Reproducibility Entrypoint for:
 "By Their Own Making: Shared Representations, Emergent Capabilities, and the Discovery Regime in Science"
 Author: Markus J. Buehler (MIT LAMM)
 
-Executes all four computational experiments:
-  1. Experiment 1: Multimodal DiscoveryTransformer Compression Synergy, Cross-Modal Attention,
-     and Zero-Shot Unpaired Translation (true torch.fft.rfft spectra + tokenized math expressions).
-  2. Experiment 2: DiscoveryTransformer Second-Ring Capability Phase Transitions, RK4+FFT Verified
-     Inverse Design, and Matched-Perplexity Counterfactual.
+Executes all four computational experiments (5 random seeds each):
+  1. Experiment 1: Multimodal DiscoveryTransformer Compression Synergy, Explicit Nuisance Filtering,
+     Cross-Modal Self-Attention, and 6-Pair Unpaired Bridges.
+  2. Experiment 2: Second-Ring Capability Emergence Thresholds, Depth/Rollout Scaling Checks,
+     ODE-Verified Spectral Inverse Design, and Matched-Perplexity Counterfactual.
   3. Experiment 3: Pretrained Foundation-Model Alignment (facebook/esm2_t6_8M_UR50D + Qwen/Qwen3-0.6B)
-     on Crystallographic PDB Proteins (CB513 / TS115 / CASP12) across Sequence, Language,
-     Amide-I IR Spectroscopy, and Vibrational Sonification.
-  4. Experiment 4: World-Coupled Stigmergic Discovery Swarm, Function-Preserving PyTorch Basis
-     Expansion (Z_t -> Z_t (+) dZ), and Sparse Symbolic Constitutive Law Distillation.
+     on Wet-Lab Experimental SilkomeDB Spider Silk Fibers (WAXS/Optical + Instron Tensile Mechanics)
+     with 1,000-Permutation CKA Nulls and Disjoint-Cohort Transfer.
+  4. Experiment 4: Decentralized Pheromone-Coupled Swarm Probing, 7-Regime Factorial Basis Expansion
+     Ablation (Z_t -> Z_t (+) dZ), and Unknown-Threshold (x_c) Constitutive Law Identification.
 """
 
 import os
@@ -36,15 +36,15 @@ from src.discovery_swarm import run_swarm_discovery_experiment
 def main():
     fig_dir = os.path.join(ROOT_DIR, "figures")
     res_dir = os.path.join(ROOT_DIR, "results")
-    data_path = os.path.join(ROOT_DIR, "data", "pdb_proteins_multimodal.jsonl")
+    data_path = os.path.join(ROOT_DIR, "data", "silkome_multimodal.jsonl")
     os.makedirs(fig_dir, exist_ok=True)
     os.makedirs(res_dir, exist_ok=True)
 
     t0 = time.time()
     print(f"Running on device: {torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU/MPS'}")
     exp1 = run_transformer_experiment_1(fig_dir=fig_dir, n_seeds=5)
-    exp2 = run_transformer_experiment_2(fig_dir=fig_dir)
-    exp3 = run_foundation_protein_experiment(data_path=data_path, fig_dir=fig_dir)
+    exp2 = run_transformer_experiment_2(fig_dir=fig_dir, n_seeds=5)
+    exp3 = run_foundation_protein_experiment(data_path=data_path, fig_dir=fig_dir, n_seeds=5)
     exp4 = run_swarm_discovery_experiment(fig_dir=fig_dir, n_seeds=5)
 
     summary = {

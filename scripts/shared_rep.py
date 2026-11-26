@@ -4,7 +4,7 @@ one learned space in which reasoning happens. Same style as the blog figures (Ar
 import numpy as np, re, textwrap
 import matplotlib as mpl
 mpl.use("Agg")
-mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
+mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"],
                      "mathtext.fontset": "cm", "pdf.fonttype": 42, "svg.fonttype": "none"})
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Circle, FancyArrowPatch, Polygon, Rectangle, Ellipse, Arc
@@ -19,7 +19,7 @@ ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.set_as
 
 def T(x, y, s, fs=7.5, c=INK, ha="center", va="center", **kw):
     return ax.text(x, y, s, fontsize=fs, color=c, ha=ha, va=va, zorder=8, **kw)
-def plabel(x, y, s): T(x, y, s, fs=9.5, ha="left", fontweight="bold")
+def plabel(x, y, s): T(x, y, s, fs=9.2, ha="left", fontweight="normal")
 def rbox(x, y, w, h, fc, ec="none", lw=0.7, r=1.2, z=2, ls="-"):
     p = FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0,rounding_size={r}", fc=fc, ec=ec, lw=lw, zorder=z, ls=ls); ax.add_patch(p); return p
 def arrow(p0, p1, color=INK2, lw=0.8, ms=6, style="-|>", ls="-", z=4, rad=0.0, shrinkA=0, shrinkB=0):
@@ -82,7 +82,7 @@ def tile(cx, cy, name, fn, w=20.0, h=15.0, fc=PANEL):
 
 # ================================================================== (a) separate languages, separate tools
 plabel(1.5, H - 2.5, "(a)")
-T(32.0, H - 2.5, "Separate languages, separate tools", fs=8.0, fontweight="bold")
+T(32.0, H - 2.5, "Separate languages, separate tools", fs=8.0, fontweight="normal")
 ax_x0, ax_x1 = 2.5, 56.0
 cols, rows = [14.5, 42.5], [H - 16.0, H - 38.5, H - 61.0, H - 83.5]
 grid = {}
@@ -106,7 +106,7 @@ T(28.5, 4.5, "most pairs are never connected", fs=6.4, c=INK2)
 # ================================================================== (b) one learned representation
 ax.plot([58.5, 58.5], [3.0, H - 1.0], color=GRID, lw=0.8, zorder=1)
 plabel(61.0, H - 2.5, "(b)")
-T(121.0, H - 2.5, "One learned representation for all of them", fs=8.6, fontweight="bold")
+T(121.0, H - 2.5, "One learned representation for all of them", fs=8.6, fontweight="normal")
 hx, hy, R = 121.0, 56.0, 40.0
 angs = np.linspace(np.pi / 2 + np.pi / 8, np.pi / 2 + np.pi / 8 - 2 * np.pi, 8, endpoint=False)
 tiles_b = []

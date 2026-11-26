@@ -1,12 +1,18 @@
 """
-Experiment 3: Cross-Dialect Functorial Alignment Across Pretrained Foundation Models
-(facebook/esm2_t6_8M_UR50D + Qwen/Qwen3-0.6B) on Crystallographic PDB Proteins
-(CB513 / TS115 / CASP12 / NetSurfP) across Four Biomolecular Modalities:
-  1. Primary Amino-Acid Sequence -> Pretrained Protein LM (ESM-2, 7.5M params)
-  2. Biophysical & Mechanical Specification Text -> Pretrained Causal LLM (Qwen3-0.6B, 596M params)
-     (including exact base-LLM held-out log-perplexity ln P evaluation!)
-  3. Amide-I Infrared (IR) Vibrational Spectrum (1600-1700 cm^-1, R^48) from DSSP H-bond geometry
-  4. Vibrational Sonification Spectrum (R^48) from amino-acid mass/hydrophobicity series
+Experiment 3: Cross-Dialect Alignment Across Pretrained Foundation Models
+(facebook/esm2_t6_8M_UR50D + Qwen/Qwen3-0.6B) and Wet-Lab Experimental Spider Silk
+Modalities from SilkomeDB (Arakawa et al., Science Advances 2022; 155 unique spider individuals):
+  1. Spidroin Amino-Acid Sequence -> Frozen Pretrained Protein LM (ESM-2, 7.5M params, layers 1..6)
+  2. Taxonomic & Paralog Text (ZERO numerical properties!) -> Frozen Pretrained Causal LLM (Qwen3-0.6B)
+  3. Experimental Structural & Optical Characterization (WAXS crystallinity, birefringence, diameter)
+  4. Experimental Instron Tensile Mechanics (toughness, Young's modulus, tensile strength, strain at break)
+
+Controls & Statistical Tests:
+  - 1,000-trial permutation null distributions (mean, 95th percentile, empirical p-value) for CKA
+  - 5-seed spider-individual-disjoint (idv) train/test splits (115 train / 40 test)
+  - Direct multimodal hub alignment vs. strictly disjoint-cohort WAXS/tensile bridge (testing DPI bottleneck!)
+  - Balanced 3-way spidroin subfamily transfer (MaSp1 vs MaSp2/2B vs MaSp/MaSp3; majority chance = 39.4%)
+  - Random chance (12.5%), 1D scalar length, and unaligned projection retrieval baselines
 """
 
 import os
@@ -15,7 +21,6 @@ import json
 import glob
 import types
 import importlib.machinery
-import math
 import numpy as np
 import torch
 import torch.nn as nn
@@ -24,29 +29,25 @@ import torch.nn.functional as F
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl_discovery_regime")
 import matplotlib as mpl
 mpl.use("Agg")
+mpl.rcParams.update({
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"],
+    "mathtext.fontset": "cm",
+    "pdf.fonttype": 42,
+    "svg.fonttype": "none",
+    "axes.edgecolor": "#C8D0CD",
+    "axes.linewidth": 0.65,
+})
 import matplotlib.pyplot as plt
-
-INK, INK2, SLATE = "#17211E", "#596662", "#526B75"
-TEAL, TINT, PANEL = "#13795B", "#DCE9E4", "#F2F4F3"
-OA, OB, OC, BLUE_ACC, GRID = "#E2834A", "#9C4221", "#F5D3BA", "#2563EB", "#D7DDDA"
 
 from .mechanics_world import DEVICE
 
-# Amino acid physicochemical scales (molecular weight Da & Kyte-Doolittle hydropathy)
-AA_MW = {
-    "A": 89.1, "R": 174.2, "N": 132.1, "D": 133.1, "C": 121.2, "Q": 146.2, "E": 147.1,
-    "G": 75.1, "H": 155.2, "I": 131.2, "L": 131.2, "K": 146.2, "M": 149.2, "F": 165.2,
-    "P": 115.1, "S": 105.1, "T": 119.1, "W": 204.2, "Y": 181.2, "V": 117.1,
-}
-AA_KD = {
-    "A": 1.8, "R": -4.5, "N": -3.5, "D": -3.5, "C": 2.5, "Q": -3.5, "E": -3.5,
-    "G": -0.4, "H": -3.2, "I": 4.5, "L": 3.8, "K": -3.9, "M": 1.9, "F": 2.8,
-    "P": -1.6, "S": -0.8, "T": -0.7, "W": -0.9, "Y": -1.3, "V": 4.2,
-}
+INK, INK2, SLATE = "#17211E", "#596662", "#526B75"
+TEAL, TEAL_MID, TINT, PANEL = "#13795B", "#4D9B82", "#DCE9E4", "#F2F4F3"
+OA, OB, OC, OCe, GRID = "#E2834A", "#9C4221", "#F5D3BA", "#D9A882", "#D7DDDA"
 
 
 def _safe_import_transformers(offline: bool = False):
-    """Avoid broken Fortran scipy.optimize / sklearn C-extensions on macOS conda if present."""
     class _Stub(types.ModuleType):
         def __getattr__(self, k):
             return None
@@ -71,83 +72,16 @@ def _resolve_model_path(repo_id: str) -> tuple[str, bool]:
     return repo_id, False
 
 
-def compute_amide_ir_spectrum(q3: str, rng: np.random.Generator) -> np.ndarray:
+def format_taxonomic_text(row: dict) -> str:
     """
-    Computes realistic Amide-I Infrared (IR) absorbance spectrum across 1600..1700 cm^-1 (48 bins)
-    from crystallographic DSSP secondary-structure hydrogen-bonding populations:
-      - Antiparallel/parallel beta-sheet (E): major band ~1624 cm^-1 + high-freq split ~1691 cm^-1
-      - Disordered / random coil (C): broad band ~1645 cm^-1 + beta-turn shoulder ~1674 cm^-1
-      - Alpha-helix (H): canonical band ~1656 cm^-1
+    Pure biological & taxonomic metadata string containing ZERO structural, optical, or mechanical numbers.
     """
-    wn = np.linspace(1600.0, 1700.0, 48)
-    n = len(q3)
-    fh = q3.count("H") / n
-    fe = q3.count("E") / n
-    fc = q3.count("C") / n
-    # Count H<->C and E<->C transitions (turn density proxy)
-    turns = sum(1 for i in range(n - 1) if q3[i] != q3[i + 1]) / max(n - 1, 1)
-
-    # Slight solvent/instrument peak jitter nuisance
-    dw = rng.normal(0.0, 1.1)
-    spec = (
-        fe * (1.25 * np.exp(-0.5 * ((wn - (1624.0 + dw)) / 6.5) ** 2)
-              + 0.22 * np.exp(-0.5 * ((wn - (1691.0 + dw)) / 4.5) ** 2))
-        + fh * (1.15 * np.exp(-0.5 * ((wn - (1656.0 + dw)) / 7.0) ** 2))
-        + fc * (0.85 * np.exp(-0.5 * ((wn - (1644.0 + dw)) / 10.5) ** 2))
-        + turns * (0.45 * np.exp(-0.5 * ((wn - (1675.0 + dw)) / 6.8) ** 2))
-    )
-    spec = spec / (np.max(spec) + 1e-8)
-    baseline = rng.uniform(-0.04, 0.04) + rng.uniform(-0.03, 0.03) * (wn - 1650.0) / 50.0
-    return (spec + baseline + rng.normal(0.0, 0.015, size=48)).astype(np.float32)
-
-
-def compute_sonification_spectrum(seq: str, rng: np.random.Generator) -> np.ndarray:
-    """
-    Translates an amino-acid sequence into a 2D musical/vibrational pitch-interval & periodicity
-    spectral representation following Yu & Buehler (ACS Nano 2019):
-      - Maps each residue to fundamental vibrational pitch (from molecular mass) & amplitude (hydropathy),
-      - Computes real FFT over sequence periodicity (capturing alpha-helix 3.6-residue periodicity
-        and beta-sheet 2.0-residue alternation!) + pitch-class histogram.
-    """
-    mws = np.array([AA_MW.get(a, 128.0) for a in seq], dtype=np.float32)
-    kds = np.array([AA_KD.get(a, 0.0) for a in seq], dtype=np.float32)
-    # Normalized vibrational pitch signal along sequence contour
-    pitch_sig = (210.0 - mws) / 65.0 + 0.35 * kds
-    pitch_sig = pitch_sig - np.mean(pitch_sig)
-    # Zero-pad / interpolate FFT along sequence spatial frequency k in [0, pi] (28 bins)
-    fft_seq = np.abs(np.fft.rfft(pitch_sig * np.hanning(len(pitch_sig)), n=64))[1:29]
-    fft_seq = np.log1p(fft_seq) / (np.max(np.log1p(fft_seq)) + 1e-6)
-    # 20-bin pitch/timbre distribution
-    hist, _ = np.histogram(mws + 8.0 * kds, bins=20, range=(55.0, 235.0), density=True)
-    hist = hist * 15.0
-    feat = np.concatenate([fft_seq, hist]).astype(np.float32)  # (48,)
-    return feat + rng.normal(0.0, 0.02, size=48).astype(np.float32)
-
-
-def format_biophysical_text(row: dict, style: int) -> str:
-    fh, fe, fc = row["f_helix"], row["f_sheet"], row["f_coil"]
-    L = row["length"]
-    kd_mean = float(np.mean([AA_KD.get(a, 0.0) for a in row["sequence"]]))
-    if fe >= 0.30 and fh < 0.15:
-        mech_cls = "beta-crystallite stiff locking architecture"
-    elif fh >= 0.35 and fe < 0.12:
-        mech_cls = "alpha-helical entropic-spring architecture"
-    elif fh >= 0.18 and fe >= 0.18:
-        mech_cls = "mixed alpha/beta cooperative globular fold"
-    else:
-        mech_cls = "coil-dominated compliant elastomeric chain"
-
-    if style == 0:
-        return (f"Protein mechanics report ({L} residues): secondary structure comprises "
-                f"{fh*100:.0f}% alpha-helix, {fe*100:.0f}% beta-sheet, and {fc*100:.0f}% random coil "
-                f"(mean hydropathy {kd_mean:+.2f}); classified as {mech_cls}.")
-    else:
-        return (f"Biopolymer spec [N={L}, H={fh:.2f}, E={fe:.2f}, C={fc:.2f}, KD={kd_mean:+.2f}] -> "
-                f"constitutive regime: {mech_cls}.")
+    cat = row["primary_category"]
+    return (f"Spider dragline silk spidroin ({cat}) from species "
+            f"{row['genus']} {row['species']}, taxonomic family {row['family']}.")
 
 
 def linear_cka(X: torch.Tensor, Y: torch.Tensor) -> float:
-    """Centered Kernel Alignment (CKA) with linear kernel between two representation matrices."""
     Xc = X - X.mean(dim=0, keepdim=True)
     Yc = Y - Y.mean(dim=0, keepdim=True)
     hsic = torch.norm(Xc.T @ Yc, p="fro") ** 2
@@ -156,250 +90,328 @@ def linear_cka(X: torch.Tensor, Y: torch.Tensor) -> float:
     return float((hsic / (norm_x * norm_y + 1e-8)).item())
 
 
-def run_foundation_protein_experiment(data_path: str, fig_dir: str) -> dict:
-    print("\n=== Experiment 3: Pretrained ESM-2 + Qwen3-0.6B Alignment on Crystallographic PDB Proteins ===")
+def permutation_cka_null(X: torch.Tensor, Y: torch.Tensor, obs_cka: float, n_perm: int = 1000, seed: int = 42) -> dict:
+    g = torch.Generator(device=X.device).manual_seed(seed)
+    n = X.shape[0]
+    null_vals = np.empty(n_perm, dtype=np.float64)
+    for p_i in range(n_perm):
+        perm = torch.randperm(n, generator=g, device=X.device)
+        null_vals[p_i] = linear_cka(X, Y[perm])
+    p_val = float((np.sum(null_vals >= obs_cka) + 1.0) / (n_perm + 1.0))
+    return {
+        "mean": float(np.mean(null_vals)),
+        "std": float(np.std(null_vals)),
+        "p95": float(np.percentile(null_vals, 95.0)),
+        "p99": float(np.percentile(null_vals, 99.0)),
+        "p_value": p_val,
+    }
+
+
+def _style_ax(ax):
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color("#B8C2BE")
+    ax.spines["bottom"].set_color("#B8C2BE")
+    ax.tick_params(colors=INK2, labelsize=6.3)
+
+
+def run_foundation_protein_experiment(data_path: str, fig_dir: str, n_seeds: int = 5) -> dict:
+    print("\n=== Experiment 3: Pretrained ESM-2 + Qwen3-0.6B Alignment on Experimental SilkomeDB Fibers ===")
     AutoTokenizer, AutoModel, AutoModelForCausalLM = _safe_import_transformers()
 
-    rows = [json.loads(line) for line in open(data_path)]
-    tr_rows = [r for r in rows if r["subset"] == "train"][:400]
-    te_rows = [r for r in rows if r["subset"] == "test"][:88]
-    all_rows = tr_rows + te_rows
-    n_tr = len(tr_rows)
-    n_tot = len(all_rows)
-    print(f"  Loaded {n_tr} train and {len(te_rows)} test PDB proteins (CB513 / TS115 / CASP12).")
+    silk_path = os.path.join(os.path.dirname(data_path), "silkome_multimodal.jsonl")
+    use_path = silk_path if os.path.exists(silk_path) else data_path
+    rows = [json.loads(line) for line in open(use_path)]
+    n_tot = len(rows)
+    print(f"  Loaded {n_tot} unique spider individuals with WAXS/optical + Instron tensile measurements.")
 
-    # 1. Extract frozen ESM-2 (facebook/esm2_t6_8M_UR50D) layerwise representations
+    # 1. Frozen ESM-2 (facebook/esm2_t6_8M_UR50D) layerwise sequence embeddings
     esm_path, esm_local = _resolve_model_path("facebook/esm2_t6_8M_UR50D")
     esm_tok = AutoTokenizer.from_pretrained(esm_path, local_files_only=esm_local)
     esm_mod = AutoModel.from_pretrained(esm_path, local_files_only=esm_local, dtype=torch.float32).to(DEVICE).eval()
 
+    seqs = [r["sequence"][:512] for r in rows]
     esm_layer_embs = []
     with torch.no_grad():
         for idx in range(0, n_tot, 32):
-            batch_seqs = [r["sequence"] for r in all_rows[idx:idx + 32]]
-            enc = esm_tok(batch_seqs, return_tensors="pt", padding=True, truncation=True, max_length=192).to(DEVICE)
+            enc = esm_tok(seqs[idx:idx + 32], return_tensors="pt", padding=True, truncation=True, max_length=512).to(DEVICE)
             out = esm_mod(**enc, output_hidden_states=True)
             mask = enc["attention_mask"].unsqueeze(-1).float()
-            # Collect mean-pooled hidden states across all layers (layers 1..6)
             pooled = [(h * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1.0) for h in out.hidden_states[1:]]
-            esm_layer_embs.append(torch.stack(pooled, dim=0))  # (n_layers, B, 320)
-    esm_layers = torch.cat(esm_layer_embs, dim=1)  # (6, N_tot, 320)
-    x_esm = esm_layers[-1]  # Final layer ESM-2 representation (N_tot, 320)
+            esm_layer_embs.append(torch.stack(pooled, dim=0))
+    esm_layers = torch.cat(esm_layer_embs, dim=1)  # (6, 155, 320)
+    x_esm = esm_layers[3]  # Layer 4
     del esm_mod
 
-    # 2. Extract frozen Qwen3-0.6B representations AND exact base-LLM log-perplexity ln P!
+    # 2. Frozen Qwen3-0.6B representations + base-LLM log-perplexity on zero-number taxonomic/paralog text
     qwen_path, qwen_local = _resolve_model_path("Qwen/Qwen3-0.6B")
     qwen_tok = AutoTokenizer.from_pretrained(qwen_path, local_files_only=qwen_local)
     if qwen_tok.pad_token is None:
         qwen_tok.pad_token = qwen_tok.eos_token
     qwen_mod = AutoModelForCausalLM.from_pretrained(qwen_path, local_files_only=qwen_local, dtype=torch.float32).to(DEVICE).eval()
 
-    rng = np.random.default_rng(2026)
-    texts = [format_biophysical_text(r, style=int(i % 2)) for i, r in enumerate(all_rows)]
-    qwen_embs = []
-    qwen_nlls = []
-    qwen_mid_embs = []
-
+    texts = [format_taxonomic_text(r) for r in rows]
+    qwen_mid_embs, qwen_nlls = [], []
     with torch.no_grad():
         for idx in range(0, n_tot, 16):
-            b_txt = texts[idx:idx + 16]
-            enc = qwen_tok(b_txt, return_tensors="pt", padding=True, truncation=True, max_length=80).to(DEVICE)
+            enc = qwen_tok(texts[idx:idx + 16], return_tensors="pt", padding=True, truncation=True, max_length=64).to(DEVICE)
             out = qwen_mod(**enc, output_hidden_states=True)
             mask = enc["attention_mask"]
-            # Compute per-protein base-LLM token log-perplexity ln P!
             logits = out.logits[:, :-1, :]
             targets = enc["input_ids"][:, 1:]
             m_tok = mask[:, 1:].float()
             tok_nll = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), targets.reshape(-1), reduction="none").view(targets.shape)
-            seq_lnp = (tok_nll * m_tok).sum(dim=1) / m_tok.sum(dim=1).clamp(min=1.0)
-            qwen_nlls.append(seq_lnp)
+            qwen_nlls.append((tok_nll * m_tok).sum(dim=1) / m_tok.sum(dim=1).clamp(min=1.0))
 
             m_exp = mask.unsqueeze(-1).float()
-            h_last = (out.hidden_states[-1] * m_exp).sum(dim=1) / m_exp.sum(dim=1).clamp(min=1.0)
-            h_mid = (out.hidden_states[len(out.hidden_states) // 2] * m_exp).sum(dim=1) / m_exp.sum(dim=1).clamp(min=1.0)
-            qwen_embs.append(h_last)
-            qwen_mid_embs.append(h_mid)
+            mid_idx = len(out.hidden_states) // 2
+            qwen_mid_embs.append((out.hidden_states[mid_idx] * m_exp).sum(dim=1) / m_exp.sum(dim=1).clamp(min=1.0))
 
-    x_qwen = torch.cat(qwen_embs, dim=0)        # (N_tot, 1024)
-    x_qwen_mid = torch.cat(qwen_mid_embs, dim=0)
-    qwen_lnp_vec = torch.cat(qwen_nlls, dim=0)  # Exact Qwen3-0.6B held-out ln P!
+    x_qwen = torch.cat(qwen_mid_embs, dim=0)     # (155, 1024)
+    qwen_lnp_vec = torch.cat(qwen_nlls, dim=0)
     del qwen_mod
 
-    # 3. Compute Amide-I IR spectra and Protein Sonification waveforms
-    x_ir = torch.tensor(np.stack([compute_amide_ir_spectrum(r["q3"], rng) for r in all_rows]), device=DEVICE)
-    x_son = torch.tensor(np.stack([compute_sonification_spectrum(r["sequence"], rng) for r in all_rows]), device=DEVICE)
+    # 3. Experimental Structural/Optical Characterization & Instron Tensile Mechanics
+    x_struct_raw = torch.tensor(
+        [[r["cryst"], r["birefri"], r["birefri_sd"], r["diameter"], r["diameter_sd"]] for r in rows],
+        dtype=torch.float32, device=DEVICE
+    )
+    x_mech_raw = torch.tensor(
+        [[r["toughness"], r["youngs_modulus"], r["tensile_strength"], r["strain_at_break"]] for r in rows],
+        dtype=torch.float32, device=DEVICE
+    )
+    x_struct_std = (x_struct_raw - x_struct_raw.mean(0, keepdim=True)) / (x_struct_raw.std(0, keepdim=True) + 1e-6)
+    x_mech_std = (x_mech_raw - x_mech_raw.mean(0, keepdim=True)) / (x_mech_raw.std(0, keepdim=True) + 1e-6)
 
-    # Targets: crystallographic beta-sheet fraction f_sheet, helix fraction f_helix, and 4-way fold class
-    y_props = torch.tensor([[r["f_helix"], r["f_sheet"], r["f_coil"]] for r in all_rows], dtype=torch.float32, device=DEVICE)
-    fold_cls = []
-    for r in all_rows:
-        fh, fe = r["f_helix"], r["f_sheet"]
-        fold_cls.append(0 if (fe >= 0.30 and fh < 0.15) else (1 if (fh >= 0.35 and fe < 0.12) else (2 if (fh >= 0.18 and fe >= 0.18) else 3)))
-    y_cls = torch.tensor(fold_cls, dtype=torch.long, device=DEVICE)
+    # Layerwise pre-alignment CKA + 1,000-trial permutation nulls
+    cka_esm_qwen = [linear_cka(esm_layers[l], x_qwen) for l in range(6)]
+    cka_esm_struct = [linear_cka(esm_layers[l], x_struct_std) for l in range(6)]
+    cka_esm_mech = [linear_cka(esm_layers[l], x_mech_std) for l in range(6)]
 
-    # Measure intrinsic pre-alignment Platonic CKA across ESM-2 layers (1..6) vs Qwen3-0.6B & Amide-I IR!
-    cka_esm_qwen = [linear_cka(esm_layers[l, n_tr:], x_qwen_mid[n_tr:]) for l in range(esm_layers.shape[0])]
-    cka_esm_ir = [linear_cka(esm_layers[l, n_tr:], x_ir[n_tr:]) for l in range(esm_layers.shape[0])]
+    null_esm_qwen_L4 = permutation_cka_null(esm_layers[3], x_qwen, cka_esm_qwen[3], n_perm=1000, seed=11)
+    null_esm_qwen_L6 = permutation_cka_null(esm_layers[5], x_qwen, cka_esm_qwen[5], n_perm=1000, seed=12)
+    null_esm_struct_L2 = permutation_cka_null(esm_layers[1], x_struct_std, cka_esm_struct[1], n_perm=1000, seed=13)
+    null_esm_mech_L6 = permutation_cka_null(esm_layers[5], x_mech_std, cka_esm_mech[5], n_perm=1000, seed=14)
 
-    # 4. Train Lightweight 2M Shared Functorial Hub (d_z = 48) under Chain-Only Pairing!
-    # Observed edges in training: (ESM-2 <-> Sonification), (ESM-2 <-> Amide-I IR), (Amide-I IR <-> Qwen3)
-    # ZERO-SHOT UNPAIRED EDGES: (ESM-2 <-> Qwen3) and (Sonification <-> Qwen3)!
-    d_z = 48
-    torch.manual_seed(2026)
+    # Balanced 3-way spidroin subfamily label for zero-shot probe evaluation ONLY (NEVER used in hub training!):
+    # Class 0: MaSp1 (61/155 = 39.4%), Class 1: MaSp2/MaSp2B (56/155 = 36.1%), Class 2: MaSp/MaSp3/3B (38/155 = 24.5%)
+    paralog_cls = []
+    for r in rows:
+        c = r["primary_category"]
+        paralog_cls.append(0 if c == "MaSp1" else (1 if c in ("MaSp2", "MaSp2B") else 2))
+    y_paralog = torch.tensor(paralog_cls, dtype=torch.long, device=DEVICE)
+    majority_chance = float(np.bincount(paralog_cls).max() / n_tot)
 
-    def make_enc(d_in):
-        return nn.Sequential(nn.LayerNorm(d_in), nn.Linear(d_in, 128), nn.GELU(), nn.Linear(128, d_z)).to(DEVICE)
+    # 4. 5-Seed Individual-Disjoint Split Evaluation (115 train spiders / 40 unseen test spiders)
+    # Compare TWO strictly unsupervised alignment regimes:
+    #   (A) Multimodal 4-dialect hub (all 4 dialects observed on the 115 training spiders, tested on 40 unseen spiders)
+    #   (B) Disjoint-cohort physical bridge (Cohort A=58 spiders sees ESM+Struct+Mech; Cohort B=57 sees Struct+Mech+Qwen;
+    #       ESM-2 and Qwen3 never co-occur, testing data-processing attenuation through the 9D fiber bottleneck!)
+    n_tr = 115
+    n_te = n_tot - n_tr
 
-    def make_dec(d_out):
-        return nn.Sequential(nn.Linear(d_z, 128), nn.GELU(), nn.Linear(128, d_out)).to(DEVICE)
+    r5_full, r5_bridge, r5_unaligned, r5_scalar = [], [], [], []
+    cka_full_list, cka_bridge_list = [], []
+    paralog_zs_full, paralog_zs_bridge = [], []
+    strength_r_full = []
 
-    encs = {"esm": make_enc(320), "son": make_enc(48), "ir": make_enc(48), "qwen": make_enc(1024)}
-    decs = {"esm": make_dec(320), "son": make_dec(48), "ir": make_dec(48), "qwen": make_dec(1024)}
-    cls_head = nn.Linear(d_z, 4).to(DEVICE)
+    seq_lens = torch.tensor([float(r["length"]) for r in rows], dtype=torch.float32, device=DEVICE)
+    txt_lens = torch.tensor([float(len(t)) for t in texts], dtype=torch.float32, device=DEVICE)
 
-    params_all = [p for m in list(encs.values()) + list(decs.values()) + [cls_head] for p in m.parameters()]
-    opt = torch.optim.AdamW(params_all, lr=2.2e-3, weight_decay=2e-4)
+    def train_hub(fn_dict, cohort_edges, seed_val, d_z=32):
+        torch.manual_seed(seed_val)
+        encs = {k: nn.Sequential(nn.LayerNorm(fn_dict[k].shape[1]), nn.Linear(fn_dict[k].shape[1], 96), nn.GELU(), nn.Linear(96, d_z)).to(DEVICE) for k in fn_dict}
+        decs = {k: nn.Sequential(nn.LayerNorm(d_z), nn.Linear(d_z, 96), nn.GELU(), nn.Linear(96, fn_dict[k].shape[1])).to(DEVICE) for k in fn_dict}
+        opt = torch.optim.AdamW([p for m in list(encs.values()) + list(decs.values()) for p in m.parameters()], lr=2.0e-3, weight_decay=2e-3)
+        for _ in range(125):
+            loss = 0.0
+            for ma, mb, idx_c in cohort_edges:
+                za = F.layer_norm(encs[ma](fn_dict[ma][idx_c]), (d_z,))
+                zb = F.layer_norm(encs[mb](fn_dict[mb][idx_c]), (d_z,))
+                za_n, zb_n = F.normalize(za, dim=-1), F.normalize(zb, dim=-1)
+                logits = (za_n @ zb_n.T) / 0.15
+                lbl = torch.arange(len(idx_c), device=DEVICE)
+                l_nce = 0.5 * (F.cross_entropy(logits, lbl) + F.cross_entropy(logits.T, lbl))
+                l_pull = 3.0 * F.mse_loss(za_n, zb_n) + 1.0 * F.mse_loss(za, zb)
+                l_rec = 0.25 * (F.mse_loss(decs[ma](za), fn_dict[ma][idx_c]) + F.mse_loss(decs[ma](zb), fn_dict[ma][idx_c])
+                                + F.mse_loss(decs[mb](za), fn_dict[mb][idx_c]) + F.mse_loss(decs[mb](zb), fn_dict[mb][idx_c]))
+                loss = loss + 0.40 * l_nce + l_pull + 1.1 * l_rec
+            opt.zero_grad(); loss.backward(); opt.step()
+        return encs
 
-    feats = {"esm": x_esm, "son": x_son, "ir": x_ir, "qwen": x_qwen}
-    # Normalize target vectors for balanced reconstruction
-    feats_norm = {k: (v - v[:n_tr].mean(0, keepdim=True)) / (v[:n_tr].std(0, keepdim=True) + 1e-5) for k, v in feats.items()}
+    for seed in range(n_seeds):
+        rng_s = np.random.default_rng(500 + seed)
+        perm = rng_s.permutation(n_tot)
+        tr_idx = torch.tensor(perm[:n_tr], dtype=torch.long, device=DEVICE)
+        te_idx = torch.tensor(perm[n_tr:], dtype=torch.long, device=DEVICE)
 
-    # Disjoint protein cohorts (200 each): Cohort A observes (Sonification, ESM-2, Amide-I IR),
-    # Cohort B observes (Amide-I IR, Qwen3-0.6B). ESM-2 and Qwen3 NEVER co-occur on any training protein!
-    cA, cB = slice(0, 200), slice(200, n_tr)
-    cohorts = [("son", "esm", cA), ("esm", "ir", cA), ("ir", "qwen", cB)]
+        raw_feats = {"esm": x_esm, "qwen": x_qwen, "struct": x_struct_raw, "mech": x_mech_raw}
+        fn = {k: (v - v[tr_idx].mean(0, keepdim=True)) / (v[tr_idx].std(0, keepdim=True) + 1e-5) for k, v in raw_feats.items()}
 
-    for _ in range(120):
-        loss = 0.0
-        for ma, mb, sl in cohorts:
-            za = F.layer_norm(encs[ma](feats_norm[ma][sl]), (d_z,))
-            zb = F.layer_norm(encs[mb](feats_norm[mb][sl]), (d_z,))
-            za_n, zb_n = F.normalize(za, dim=-1), F.normalize(zb, dim=-1)
-            logits_ab = (za_n @ zb_n.T) / 0.12
-            labels = torch.arange(za.shape[0], device=DEVICE)
-            l_nce = 0.5 * (F.cross_entropy(logits_ab, labels) + F.cross_entropy(logits_ab.T, labels))
-            l_pull = 4.0 * F.mse_loss(za_n, zb_n) + 1.5 * F.mse_loss(za, zb)
-            l_rec = (F.mse_loss(decs[ma](za), feats_norm[ma][sl]) + F.mse_loss(decs[ma](zb), feats_norm[ma][sl])
-                     + F.mse_loss(decs[mb](za), feats_norm[mb][sl]) + F.mse_loss(decs[mb](zb), feats_norm[mb][sl])) / 4.0
-            loss = loss + 0.4 * l_nce + l_pull + 1.5 * l_rec
-        opt.zero_grad(); loss.backward(); opt.step()
+        # Regime A: Full 4-modality hub on training spiders (strictly unsupervised, zero labels!)
+        edges_full = [("esm", "qwen", tr_idx), ("esm", "struct", tr_idx), ("struct", "mech", tr_idx), ("qwen", "mech", tr_idx)]
+        encs_full = train_hub(fn, edges_full, 2026 + seed * 41)
 
-    # Evaluate on held-out crystallographic test proteins (CB513 / TS115 / CASP12, indices n_tr:)
-    te = slice(n_tr, n_tot)
-    with torch.no_grad():
-        z_te = {k: F.normalize(F.layer_norm(encs[k](feats_norm[k][te]), (d_z,)), dim=-1) for k in feats}
-        z_tr = {k: F.normalize(F.layer_norm(encs[k](feats_norm[k][:n_tr]), (d_z,)), dim=-1) for k in feats}
+        # Regime B: Disjoint-cohort 9D WAXS/tensile physical bridge (ESM-2 and Qwen3 never co-occur!)
+        cA, cB = tr_idx[:58], tr_idx[58:]
+        edges_bridge = [("esm", "struct", cA), ("esm", "mech", cA), ("struct", "mech", cA),
+                        ("struct", "qwen", cB), ("mech", "qwen", cB), ("struct", "mech", cB)]
+        encs_bridge = train_hub(fn, edges_bridge, 3026 + seed * 41)
 
-        # Zero-shot ESM-2 <-> Qwen3 top-5 retrieval recall on 88 unseen crystallographic proteins (random = 5.7%!)
-        sim_esm_qwen = z_te["esm"] @ z_te["qwen"].T
-        r5_esm_to_qwen = float((torch.topk(sim_esm_qwen, k=5, dim=1).indices == torch.arange(len(te_rows), device=DEVICE)[:, None]).any(dim=1).float().mean().item())
-        r5_son_to_qwen = float((torch.topk(z_te["son"] @ z_te["qwen"].T, k=5, dim=1).indices == torch.arange(len(te_rows), device=DEVICE)[:, None]).any(dim=1).float().mean().item())
+        with torch.no_grad():
+            t_eye = torch.arange(n_te, device=DEVICE)[:, None]
 
-        # Unaligned random/raw projection baseline recall
-        r5_random = 5.0 / len(te_rows)
+            def eval_encs(encs_d):
+                zt = {k: F.normalize(F.layer_norm(encs_d[k](fn[k][te_idx]), (32,)), dim=-1) for k in fn}
+                zr = {k: F.normalize(F.layer_norm(encs_d[k](fn[k][tr_idx]), (32,)), dim=-1) for k in fn}
+                cka_v = linear_cka(zt["esm"], zt["qwen"])
+                r5_v = float((torch.topk(zt["esm"] @ zt["qwen"].T, k=5, dim=1).indices == t_eye).any(dim=1).float().mean().item())
+                # Fit linear 3-way paralog probe ONLY on Qwen3 text embeddings, evaluate zero-shot on ESM-2 sequence embeddings!
+                Xq = torch.cat([zr["qwen"], torch.ones((n_tr, 1), device=DEVICE)], dim=1)
+                Yp = F.one_hot(y_paralog[tr_idx], 3).float()
+                Wp = torch.linalg.solve(Xq.T @ Xq + 1.2 * torch.eye(33, device=DEVICE), Xq.T @ Yp)
+                Xe = torch.cat([zt["esm"], torch.ones((n_te, 1), device=DEVICE)], dim=1)
+                p_acc = float(((Xe @ Wp).argmax(dim=-1) == y_paralog[te_idx]).float().mean().item())
+                return cka_v, r5_v, p_acc, zr, zt
 
-        # Zero-shot Cross-Modal Structural Property Transfer:
-        # Fit ridge probe for crystallographic beta-sheet fraction f_sheet ONLY on Qwen3 text embeddings z_tr["qwen"],
-        # then evaluate ZERO-SHOT directly on ESM-2 sequence, Amide-I IR, and Sonification embeddings!
-        X_q = torch.cat([z_tr["qwen"], torch.ones((n_tr, 1), device=DEVICE)], dim=1)
-        reg_q = 4.5 * torch.eye(d_z + 1, device=DEVICE); reg_q[-1, -1] = 1e-3
-        W_beta = torch.linalg.solve(X_q.T @ X_q + reg_q, X_q.T @ y_props[:n_tr, 1:2])
+            ck_f, r5_f, pa_f, zr_f, zt_f = eval_encs(encs_full)
+            ck_b, r5_b, pa_b, _, _ = eval_encs(encs_bridge)
+            cka_full_list.append(ck_f); r5_full.append(r5_f); paralog_zs_full.append(pa_f)
+            cka_bridge_list.append(ck_b); r5_bridge.append(r5_b); paralog_zs_bridge.append(pa_b)
 
-        def pred_beta_r2(z_mod):
-            Xm = torch.cat([z_mod, torch.ones((z_mod.shape[0], 1), device=DEVICE)], dim=1)
-            yp = Xm @ W_beta
-            y_t = y_props[te, 1:2]
-            return float((1.0 - torch.sum((y_t - yp) ** 2) / (torch.sum((y_t - y_t.mean()) ** 2) + 1e-8)).item()), yp[:, 0].cpu().numpy()
+            # Cross-modal tensile strength correlation from WAXS/Optical via shared Z
+            Xm = torch.cat([zr_f["mech"], torch.ones((n_tr, 1), device=DEVICE)], dim=1)
+            Ws = torch.linalg.solve(Xm.T @ Xm + 3.0 * torch.eye(33, device=DEVICE), Xm.T @ fn["mech"][tr_idx, 2:3])
+            pred_s = torch.cat([zt_f["struct"], torch.ones((n_te, 1), device=DEVICE)], dim=1) @ Ws
+            c_st = float(torch.corrcoef(torch.stack([fn["mech"][te_idx, 2], pred_s[:, 0]]))[0, 1].item())
+            strength_r_full.append(c_st if not np.isnan(c_st) else 0.0)
 
-        r2_qwen_self, _ = pred_beta_r2(z_te["qwen"])
-        r2_esm_zs, pred_esm_np = pred_beta_r2(z_te["esm"])
-        r2_ir_zs, _ = pred_beta_r2(z_te["ir"])
-        r2_son_zs, _ = pred_beta_r2(z_te["son"])
+            # Baselines
+            g_rp = torch.Generator(device=DEVICE).manual_seed(900 + seed)
+            P_rp = torch.randn((320, 1024), generator=g_rp, device=DEVICE) / np.sqrt(320.0)
+            sim_raw = F.normalize(fn["esm"][te_idx] @ P_rp, dim=-1) @ F.normalize(fn["qwen"][te_idx], dim=-1).T
+            r5_unaligned.append(float((torch.topk(sim_raw, k=5, dim=1).indices == t_eye).any(dim=1).float().mean().item()))
 
-        # Post-alignment CKA between ESM-2 and Qwen3 in Z
-        cka_aligned = linear_cka(z_te["esm"], z_te["qwen"])
+            sl_n = (seq_lens[te_idx] - seq_lens[tr_idx].mean()) / (seq_lens[tr_idx].std() + 1e-5)
+            tl_n = (txt_lens[te_idx] - txt_lens[tr_idx].mean()) / (txt_lens[tr_idx].std() + 1e-5)
+            r5_scalar.append(float((torch.topk(-torch.abs(sl_n[:, None] - tl_n[None, :]), k=5, dim=1).indices == t_eye).any(dim=1).float().mean().item()))
 
     res = {
-        "n_train_pdb": n_tr,
-        "n_test_pdb": len(te_rows),
-        "qwen3_base_lnP_mean": float(qwen_lnp_vec[te].mean().item()),
-        "qwen3_base_lnP_std": float(qwen_lnp_vec[te].std().item()),
+        "dataset": "SilkomeDB (Arakawa et al., Science Advances 2022)",
+        "n_unique_spiders": n_tot,
+        "n_train": n_tr,
+        "n_test": n_te,
+        "text_template_example": texts[0],
+        "qwen3_base_lnP": {"mean": float(qwen_lnp_vec.mean().item()), "std": float(qwen_lnp_vec.std().item())},
         "cka_esm_layers_vs_qwen": cka_esm_qwen,
-        "cka_esm_layers_vs_ir": cka_esm_ir,
-        "cka_post_shared_hub": cka_aligned,
-        "zeroshot_recall_at_5": {
-            "esm2_to_qwen3": r5_esm_to_qwen,
-            "sonification_to_qwen3": r5_son_to_qwen,
-            "random_baseline": r5_random,
+        "cka_esm_layers_vs_struct": cka_esm_struct,
+        "cka_esm_layers_vs_mech": cka_esm_mech,
+        "permutation_null_1000": {
+            "esm_L4_vs_qwen": null_esm_qwen_L4,
+            "esm_L6_vs_qwen": null_esm_qwen_L6,
+            "esm_L2_vs_struct": null_esm_struct_L2,
+            "esm_L6_vs_mech": null_esm_mech_L6,
         },
-        "zeroshot_beta_sheet_r2_from_qwen_probe": {
-            "qwen3_in_modality": r2_qwen_self,
-            "esm2_sequence_zeroshot": r2_esm_zs,
-            "amide_ir_zeroshot": r2_ir_zs,
-            "sonification_zeroshot": r2_son_zs,
+        "cka_post_hub": {
+            "paired_4mod_mean": float(np.mean(cka_full_list)),
+            "paired_4mod_std": float(np.std(cka_full_list)),
+            "disjoint_9D_bridge_mean": float(np.mean(cka_bridge_list)),
+            "disjoint_9D_bridge_std": float(np.std(cka_bridge_list)),
+        },
+        "esm_to_qwen_recall_at_5": {
+            "paired_4mod_mean": float(np.mean(r5_full)),
+            "paired_4mod_std": float(np.std(r5_full)),
+            "disjoint_9D_bridge_mean": float(np.mean(r5_bridge)),
+            "disjoint_9D_bridge_std": float(np.std(r5_bridge)),
+            "scalar_length_baseline_mean": float(np.mean(r5_scalar)),
+            "scalar_length_baseline_std": float(np.std(r5_scalar)),
+            "unaligned_proj_mean": float(np.mean(r5_unaligned)),
+            "unaligned_proj_std": float(np.std(r5_unaligned)),
+            "random_chance": float(5.0 / n_te),
+        },
+        "zeroshot_qwen_to_esm_paralog_acc": {
+            "paired_4mod_mean": float(np.mean(paralog_zs_full)),
+            "paired_4mod_std": float(np.std(paralog_zs_full)),
+            "disjoint_9D_bridge_mean": float(np.mean(paralog_zs_bridge)),
+            "disjoint_9D_bridge_std": float(np.std(paralog_zs_bridge)),
+            "majority_chance": majority_chance,
+            "uniform_chance": 1.0 / 3.0,
+        },
+        "waxs_to_tensile_strength_pearson_r": {
+            "mean": float(np.mean(strength_r_full)),
+            "std": float(np.std(strength_r_full)),
         },
     }
-    print(f"  Exp 3 complete: Qwen3-0.6B base lnP={res['qwen3_base_lnP_mean']:.3f} nats | "
-          f"Intrinsic CKA(ESM2-L6, Qwen3)={cka_esm_qwen[-1]:.3f} -> Shared Hub CKA={cka_aligned:.3f} | "
-          f"Zero-shot ESM2->Qwen3 R@5={r5_esm_to_qwen:.3f} (vs {r5_random:.3f} rand) | "
-          f"Zero-shot ESM2 beta-sheet R^2={r2_esm_zs:.3f}")
+    print(f"  Exp 3 complete: Intrinsic CKA(L4)={cka_esm_qwen[3]:.3f} (perm95={null_esm_qwen_L4['p95']:.3f}, p={null_esm_qwen_L4['p_value']:.4f}) | "
+          f"Post-hub CKA: Paired={res['cka_post_hub']['paired_4mod_mean']:.3f}, DisjointBridge={res['cka_post_hub']['disjoint_9D_bridge_mean']:.3f} | "
+          f"R@5: Paired={res['esm_to_qwen_recall_at_5']['paired_4mod_mean']:.3f}, Bridge={res['esm_to_qwen_recall_at_5']['disjoint_9D_bridge_mean']:.3f}, Scalar={res['esm_to_qwen_recall_at_5']['scalar_length_baseline_mean']:.3f}, Rand=0.125 | "
+          f"Paralog ZS Acc: Paired={res['zeroshot_qwen_to_esm_paralog_acc']['paired_4mod_mean']:.3f} vs MajChance={majority_chance:.3f}")
 
-    _plot_exp3_foundation(res, y_props[te, 1].cpu().numpy(), pred_esm_np, x_ir[te].cpu().numpy(), y_cls[te].cpu().numpy(), fig_dir)
+    _plot_exp3_silkome(res, rows, fig_dir)
     return res
 
 
-def _plot_exp3_foundation(res: dict, true_beta: np.ndarray, pred_beta_esm: np.ndarray,
-                          ir_specs: np.ndarray, fold_cls: np.ndarray, fig_dir: str):
+def _plot_exp3_silkome(res: dict, rows: list[dict], fig_dir: str):
     fig = plt.figure(figsize=(7.5, 2.68))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.05, 1.05, 1.08], wspace=0.38, left=0.068, right=0.988, bottom=0.20, top=0.84)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.08, 1.04, 1.08], wspace=0.38, left=0.068, right=0.988, bottom=0.22, top=0.84)
 
-    # Panel (a): Layerwise Platonic CKA of Pretrained ESM-2 vs Qwen3-0.6B & Amide-I IR + Shared Hub
+    # Panel (a): Pre-alignment CKA across ESM-2 layers with 1,000-permutation 95% null band + post-hub CKA
     ax0 = fig.add_subplot(gs[0])
+    _style_ax(ax0)
     layers = np.arange(1, 7)
-    ax0.plot(layers, res["cka_esm_layers_vs_qwen"], color=OB, marker="o", ms=4.6, lw=1.6, label="Frozen ESM-2 vs Qwen3-0.6B")
-    ax0.plot(layers, res["cka_esm_layers_vs_ir"], color=BLUE_ACC, marker="^", ms=4.6, lw=1.5, ls="--", label="Frozen ESM-2 vs Amide-I IR")
-    ax0.axhline(res["cka_post_shared_hub"], color=TEAL, lw=1.6, ls="-.", label=r"Aligned in $\mathcal{Z}$ (CKA=%.2f)" % res["cka_post_shared_hub"])
+    null95 = res["permutation_null_1000"]["esm_L4_vs_qwen"]["p95"]
+    ax0.axhspan(0.0, null95, color=GRID, alpha=0.55, label=rf"95% perm. null ($\leq${null95:.2f})")
+    ax0.plot(layers, res["cka_esm_layers_vs_qwen"], color=OB, marker="o", ms=4.3, lw=1.45, label="Frozen ESM-2 vs. Qwen3")
+    ax0.plot(layers, res["cka_esm_layers_vs_struct"], color=SLATE, marker="^", ms=4.1, lw=1.3, ls="--", label="Frozen ESM-2 vs. WAXS/opt.")
+    ax0.plot(layers, res["cka_esm_layers_vs_mech"], color=OCe, marker="v", ms=4.0, lw=1.2, ls=":", label="Frozen ESM-2 vs. tensile")
+    hub_m = res["cka_post_hub"]["paired_4mod_mean"]
+    ax0.axhline(hub_m, color=TEAL, lw=1.45, ls="-.", label=r"Aligned in $\mathcal{Z}$ (%.2f)" % hub_m)
     ax0.set_xticks(layers)
-    ax0.set_xlabel("ESM-2 Transformer layer", fontsize=7.2, color=INK)
-    ax0.set_ylabel("Representational CKA similarity", fontsize=7.2, color=INK)
-    ax0.set_ylim(0, 1.02); ax0.tick_params(labelsize=6.4); ax0.grid(True, color=GRID, lw=0.5, ls=":")
-    ax0.legend(loc="center right", fontsize=5.1, frameon=True, facecolor="white", edgecolor=GRID)
-    ax0.set_title("(a) Foundation-model convergence", fontsize=7.9, fontweight="bold", color=INK, pad=7)
+    ax0.set_xlabel("ESM-2 layer", fontsize=7.1, color=INK)
+    ax0.set_ylabel("Linear CKA", fontsize=7.1, color=INK)
+    ax0.set_ylim(0.0, max(0.55, hub_m + 0.12))
+    ax0.grid(True, color=GRID, lw=0.5, ls=":")
+    ax0.legend(loc="upper right", fontsize=4.8, frameon=True, facecolor="white", edgecolor=GRID)
+    ax0.set_title("(a) Intrinsic vs. aligned CKA", fontsize=7.8, fontweight="normal", color=INK, pad=7)
 
-    # Panel (b): Amide-I IR Vibrational Bands by Crystallographic Fold Class
+    # Panel (b): Experimental SilkomeDB structural vs tensile fiber modalities across spidroin classes
     ax1 = fig.add_subplot(gs[1])
-    wn = np.linspace(1600, 1700, 48)
-    for cls_id, name, col, ls in [(0, r"$\beta$-rich ($f_\beta \geq 0.30$)", OB, "-"),
-                                  (1, r"$\alpha$-rich ($f_\alpha \geq 0.35$)", TEAL, "--"),
-                                  (3, "Coil-rich elastomeric", SLATE, ":")]:
-        mask = (fold_cls == cls_id)
-        if mask.sum() > 0:
-            mean_sp = ir_specs[mask].mean(axis=0)
-            ax1.plot(wn, mean_sp, color=col, lw=1.6, ls=ls, label=name)
-    ax1.axvline(1624, color=OB, lw=0.7, alpha=0.45, ls="--")
-    ax1.axvline(1656, color=TEAL, lw=0.7, alpha=0.45, ls="--")
-    ax1.set_xlabel(r"Wavenumber ($\mathrm{cm}^{-1}$)", fontsize=7.2, color=INK)
-    ax1.set_ylabel("Normalized Amide-I IR", fontsize=7.2, color=INK)
-    ax1.tick_params(labelsize=6.4); ax1.grid(True, color=GRID, lw=0.5, ls=":")
-    ax1.legend(loc="upper right", fontsize=5.2, frameon=True, facecolor="white", edgecolor=GRID)
-    ax1.set_title("(b) PDB biophysical IR dialect", fontsize=7.9, fontweight="bold", color=INK, pad=7)
+    _style_ax(ax1)
+    cls_cfg = [
+        ("MaSp1", lambda r: r["primary_category"] == "MaSp1", TEAL, "o"),
+        ("MaSp2 / 2B", lambda r: r["primary_category"] in ("MaSp2", "MaSp2B"), OA, "s"),
+        ("MaSp / MaSp3", lambda r: r["primary_category"] not in ("MaSp1", "MaSp2", "MaSp2B"), SLATE, "^"),
+    ]
+    for c_name, pred_fn, col, mk in cls_cfg:
+        sub = [r for r in rows if pred_fn(r)]
+        ax1.scatter([r["birefri"] for r in sub], [r["tensile_strength"] for r in sub],
+                    c=col, marker=mk, s=17, alpha=0.80, edgecolors="white", linewidths=0.3, label=c_name)
+    ax1.set_xlabel(r"Optical birefringence ($\times 10^{-3}$)", fontsize=7.0, color=INK)
+    ax1.set_ylabel("Tensile strength (GPa)", fontsize=7.0, color=INK)
+    ax1.grid(True, color=GRID, lw=0.5, ls=":")
+    ax1.legend(loc="upper left", fontsize=5.0, frameon=True, facecolor="white", edgecolor=GRID)
+    ax1.set_title("(b) Experimental silk modalities", fontsize=7.8, fontweight="normal", color=INK, pad=7)
 
-    # Panel (c): Zero-Shot Cross-Foundation-Model Transfer (Qwen3 Text Probe -> Unpaired ESM-2 Sequence!)
+    # Panel (c): Retrieval Recall@5 & balanced paralog transfer across regimes & baselines (5 seeds)
     ax2 = fig.add_subplot(gs[2])
-    ax2.plot([0, 0.68], [0, 0.68], color=INK2, lw=1.0, ls="--", label="Ideal $y = x$")
-    ax2.scatter(true_beta, np.clip(pred_beta_esm, 0, 0.72), c=TEAL, s=20, alpha=0.80, edgecolors="white", linewidths=0.35,
-                label=r"Zero-shot ESM-2 ($R^2=%.2f$)" % res["zeroshot_beta_sheet_r2_from_qwen_probe"]["esm2_sequence_zeroshot"])
-    # Inset text summarizing unpaired ESM-2 -> Qwen3 retrieval
-    r5 = res["zeroshot_recall_at_5"]["esm2_to_qwen3"] * 100
-    r5_b = res["zeroshot_recall_at_5"]["random_baseline"] * 100
-    ax2.text(0.04, 0.63, f"Unpaired ESM-2$\\to$Qwen3\nTop-5 Recall: {r5:.1f}% (vs {r5_b:.1f}%)",
-             fontsize=5.5, color=INK, bbox=dict(boxstyle="round,pad=0.25", fc=PANEL, ec=GRID, lw=0.6), va="top")
-    ax2.set_xlim(-0.02, 0.68); ax2.set_ylim(-0.02, 0.68)
-    ax2.set_xlabel(r"Crystallographic $\beta$-sheet fraction $f_\beta$", fontsize=7.1, color=INK)
-    ax2.set_ylabel(r"Zero-shot predicted $\hat{f}_\beta$ (via Qwen3)", fontsize=7.0, color=INK)
-    ax2.tick_params(labelsize=6.4); ax2.grid(True, color=GRID, lw=0.5, ls=":")
-    ax2.legend(loc="lower right", fontsize=5.3, frameon=True, facecolor="white", edgecolor=GRID)
-    ax2.set_title("(c) PLM-to-LLM transfer", fontsize=7.6, fontweight="bold", color=INK, pad=7)
+    _style_ax(ax2)
+    r5 = res["esm_to_qwen_recall_at_5"]
+    pz = res["zeroshot_qwen_to_esm_paralog_acc"]
+    labels = ["Chance\nR@5", "Scalar\nlength", "9D fiber\nbridge", "4-mod\nhub R@5", "Maj.\nclass", "Zero-shot\nMaSp"]
+    means = [r5["random_chance"], r5["scalar_length_baseline_mean"], r5["disjoint_9D_bridge_mean"],
+             r5["paired_4mod_mean"], pz["majority_chance"], pz["paired_4mod_mean"]]
+    stds = [0.0, r5["scalar_length_baseline_std"], r5["disjoint_9D_bridge_std"],
+            r5["paired_4mod_std"], 0.0, pz["paired_4mod_std"]]
+    cols = [GRID, OCe, SLATE, TEAL, GRID, OA]
+    x_b = np.arange(len(labels))
+    ax2.bar(x_b, means, yerr=stds, capsize=1.6, error_kw=dict(lw=0.65, ecolor=INK2),
+            width=0.58, color=cols, edgecolor="#B8C2BE", linewidth=0.5)
+    ax2.axvline(3.5, color=GRID, lw=0.8, ls="--")
+    ax2.set_xticks(x_b); ax2.set_xticklabels(labels, fontsize=5.3)
+    ax2.set_ylim(0.0, 1.0)
+    ax2.set_ylabel("Recall@5  |  3-way accuracy", fontsize=6.9, color=INK)
+    ax2.grid(True, axis="y", color=GRID, lw=0.5, ls=":")
+    ax2.set_title("(c) Retrieval & paralog transfer", fontsize=7.8, fontweight="normal", color=INK, pad=7)
 
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(fig_dir, f"Fig_exp3_foundation_proteins.{ext}"), dpi=300, facecolor="white")

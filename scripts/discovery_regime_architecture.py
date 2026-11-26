@@ -6,7 +6,7 @@ import numpy as np
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl_discovery_regime")
 import matplotlib as mpl
 mpl.use("Agg")
-mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"], "mathtext.fontset": "cm", "pdf.fonttype": 42})
+mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"], "mathtext.fontset": "cm", "pdf.fonttype": 42})
 import matplotlib.pyplot as plt
 from matplotlib.transforms import Affine2D
 from matplotlib.path import Path
@@ -257,7 +257,7 @@ for j, name in enumerate(IMAG):
     qcurve(pol(core, R2 + 6.0, a2), pol(core, R3 - 5.6, a), 0.05, OA, 2.2, ms=11, z=3.2)
     ax.add_patch(FancyBboxPatch((p[0] - IW / 2, p[1] - IH / 2), IW, IH, boxstyle="round,pad=0,rounding_size=2.4",
                                 fc="white", ec=OB, lw=1.5, ls=(0, (2.2, 1.6)), zorder=3.5))
-    L(p[0], p[1], name, fs=5.3, c=OB, fontweight="bold", linespacing=1.12)
+    L(p[0], p[1], name, fs=5.3, c=OB, fontweight="normal", linespacing=1.12)
     for da, rr, bend in [(-6.0, R5 + 0.6, 0.10), (6.0, R5 + 1.8, -0.10)]:
         q = pol(core, rr, a + da); qcurve(pol(core, R3 + 5.2, a), q, bend, OA, 1.2, z=1.5)
         ax.add_patch(Circle(q, 0.95, fc=BG, ec=OA, lw=1.4, zorder=3))
@@ -297,10 +297,10 @@ ax.add_patch(Circle(rsi[0], 1.25, fc=OA, ec="white", lw=1.2, zorder=3.2))
 for dy_c, al in [(6.4, 0.55), (3.2, 1.0)]:
     ax.add_patch(Circle(core - np.array([0.0, dy_c]), rc, fc="none", ec=mix("white", TEAL, al), lw=1.9, ls=(0, (2.2, 1.5)), zorder=5.5,
                         path_effects=[pe.withStroke(linewidth=4.4, foreground="white")]))
-L(126.5, 25.0, "RSI", fs=9.0, c=OB, ha="right", fontweight="bold")
+L(126.5, 25.0, "RSI", fs=8.8, c=OB, ha="right", fontweight="normal")
 L(129.5, 19.4, "world-verified recursive expansion", fs=5.2, c=OB, ha="right")
 
-PROG = ["Acquisition of scientific languages", "Functorial shared representation", "Emergent compositional capabilities",
+PROG = ["Acquisition of scientific languages", "Equivariant shared representation", "Emergent compositional capabilities",
         "Autonomous instrument construction", "Collective & stigmergic discovery", r"Recursive basis expansion ($\mathcal{Z}_t \hookrightarrow \mathcal{Z}_t \oplus \Delta\mathcal{Z}$)"]
 mx, my, dyp = 53.0, H - 6.0, 4.4
 ys_ = [my - dyp * i for i in range(len(PROG))]
@@ -311,7 +311,7 @@ for i, (lab, y_) in enumerate(zip(PROG, ys_)):
     L(mx + 3.0, y_, lab, fs=5.5, c=OB if last else INK, ha="left")
 
 L(xs + 6.5, ytop + 3.6, r"Description length $\mathcal{L}(\mathcal{Z}_t)$", fs=5.8, c=INK2)
-L(0.22 * W, 11.5, "Discovery regime", fs=8.0, c=OB, fontweight="bold")
+L(0.22 * W, 11.5, "Discovery regime", fs=8.0, c=OB, fontweight="normal")
 
 ky = 5.6
 ax.add_patch(Circle((12.0, ky), 1.7, fc=TEAL, ec="none", zorder=3)); L(15.2, ky, r"shared representation $\mathcal{Z}_t$", fs=4.9, c=INK2, ha="left")

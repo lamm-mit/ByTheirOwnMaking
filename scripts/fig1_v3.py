@@ -4,10 +4,9 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 
 from matplotlib.patches import FancyBboxPatch, Circle, Ellipse, FancyArrow, FancyArrowPatch, Polygon, Rectangle, Arc
-from scipy.spatial import Delaunay
 
 mpl.rcParams.update({"font.family": "sans-serif",
-                     "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
+                     "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"],
                      "mathtext.fontset": "cm",
                      "pdf.fonttype": 42, "svg.fonttype": "none"})
 INK, INK2, SLATE, TEAL, PANEL, TINT = "#17211E", "#596662", "#526B75", "#13795B", "#F2F4F3", "#DCE9E4"
@@ -22,7 +21,7 @@ X = [x00 + k * (pw + gap) for k in range(4)]
 heads = ["Early stage", "Mathematics", "Computational stage", "AI era"]
 for k, (x0, h) in enumerate(zip(X, heads)):
     ax.add_patch(FancyBboxPatch((x0, yb), pw, yt - yb, boxstyle="round,pad=0,rounding_size=3", fc=PANEL, ec="none", zorder=0))
-    ax.text(x0 + pw / 2, yt + 2.2, h, ha="center", va="bottom", fontsize=9.5, fontweight="bold", color=INK)
+    ax.text(x0 + pw / 2, yt + 2.2, h, ha="center", va="bottom", fontsize=9.5, fontweight="normal", color=INK)
 
 def T(x, y, s, fs=8.5, c=INK, ha="left", va="center", **kw):
     return ax.text(x, y, s, fontsize=fs, color=c, ha=ha, va=va, zorder=5, **kw)

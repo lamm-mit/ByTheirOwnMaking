@@ -4,7 +4,7 @@ frontier beyond. Same style as the blog figures (Arial-metric sans, LaTeX only f
 import numpy as np, re, textwrap
 import matplotlib as mpl
 mpl.use("Agg")
-mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
+mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"],
                      "mathtext.fontset": "cm", "pdf.fonttype": 42, "svg.fonttype": "none"})
 import matplotlib.pyplot as plt
 from matplotlib.transforms import Affine2D
@@ -228,7 +228,7 @@ for k, (deg, name, desc, fn) in enumerate(CAPS):
     a = np.deg2rad(deg); c = np.array([hx + AO * np.cos(a), hy + BO * np.sin(a)]); cards.append(c)
     rbox(c[0] - CW / 2, c[1] - CH / 2, CW, CH, WARM, ec=OC, lw=0.7, r=4.6, z=2)
     scaled(fn, c[0], c[1] + 4.2, 1.3)
-    t1 = T(c[0], c[1] - 3.3, name, fs=6.3, fontweight="bold"); t2 = T(c[0], c[1] - 7.0, desc, fs=5.5, c=INK2)
+    t1 = T(c[0], c[1] - 3.3, name, fs=6.3, fontweight="normal"); t2 = T(c[0], c[1] - 7.0, desc, fs=5.5, c=INK2)
     for t_ in (t1, t2):
         bb = t_.get_window_extent(rend); (x0, _), (x1, _) = inv.transform([[bb.x0, bb.y0], [bb.x1, bb.y1]])
         assert x1 - x0 < CW - 2.0, (name, x1 - x0)

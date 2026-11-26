@@ -6,7 +6,7 @@ import numpy as np
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl_discovery_regime")
 import matplotlib as mpl
 mpl.use("Agg")
-mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
+mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"],
                      "mathtext.fontset": "cm", "pdf.fonttype": 42, "svg.fonttype": "none"})
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Circle, FancyArrowPatch
@@ -104,7 +104,7 @@ for cx, (stg, mile, sub, nl, nc, fr) in zip(xs, STAGES):
     hot = fr > 0
     ax.add_patch(Circle((cx, ya), 1.25, fc=OA if hot else SLATE, ec="white", lw=0.8, zorder=5))
     ax.plot([cx, cx], [ya + 1.6, cy - extent(nl, nc, fr) - 1.2], color=GRID, lw=0.6, ls=(0, (1.2, 1.8)), zorder=1)
-    T(cx, ya - 4.8, stg, fs=7.0, c=OB if hot else INK, fontweight="bold")
+    T(cx, ya - 4.8, stg, fs=7.0, c=OB if hot else INK, fontweight="normal")
     T(cx, ya - 11.6, mile, fs=6.2, c=INK, linespacing=1.1)
     T(cx, ya - 18.4, sub, fs=5.8, c=INK2)
 
