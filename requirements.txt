@@ -1,4 +1,8 @@
 torch>=2.4.0
-transformers>=4.45.0
+transformers>=4.51.0
+accelerate>=1.0.0
+huggingface_hub>=0.25.0
+sympy>=1.12
+scikit-learn>=1.4.0
 numpy>=1.26.0
 matplotlib>=3.8.0

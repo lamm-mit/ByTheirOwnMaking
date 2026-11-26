@@ -11,11 +11,11 @@ README.txt
 ~$*.docx
 source/
 
-# Legacy unused figure drafts
+# Legacy unused figure drafts & large embedding caches
 figures/Fig_perplexity_milestones*
 figures/Fig_discovery_regime_overview*
 figures/Fig_rings_grow_as_perplexity_falls*
-figures/Fig_exp3_discovery_swarm*
+results/scaling_checkpoints/
 
 # LaTeX & Python build artifacts
 *.aux

@@ -9,21 +9,32 @@
 
 ## Overview
 
-This repository contains the reference PyTorch implementations, multimodal Transformer architectures, experimental spider-silk foundation-model alignment benchmarks, factorial stigmergic discovery swarm simulations, and figure-generation scripts accompanying the Perspective article **"By Their Own Making: Shared Representations, Emergent Capabilities, and the Discovery Regime in Science."**
+This repository contains the modular PyTorch evaluation suite, curated scientific/mathematical/crystallographic/wet-lab benchmarks, statistical anti-leakage controls, numerical results, and publication figure scripts accompanying the Perspective article **"By Their Own Making: Shared Representations, Emergent Capabilities, and the Discovery Regime in Science."**
 
-The codebase provides controlled computational tests of three organizing principles:
+To test our three information-theoretic propositions directly on real foundation-model architectures without synthetic toy problems, the codebase evaluates **14 pretrained foundation models spanning nearly four orders of magnitude ($7.5\times 10^6$ to $3.28\times 10^{10}$ parameters)** across two controlled families:
 
-1. **Multimodal `DiscoveryTransformer` Hub & Explicit Nuisance Filtering (`src/multimodal_transformer.py`, `src/mechanics_world.py`)**  
-   Multi-head self-attention Transformer jointly compressing four dialects of a single-degree-of-freedom nonlinear Duffing-locking oscillator—planar rotated structural descriptors, phase-shifted RK4 waveforms, discrete Fourier power spectra, and tokenized mathematical expressions across four human notation dialects (LaTeX, Buckingham $\Pi$, JSON/code, and prose). Tests conditional cross-dialect description length, linear-probe invariance against all four dialect nuisances ($\theta, \phi_0$, spectral drift, notation style), cross-dialect attention routing, and 6-pair unpaired translation across 5 random seeds.
+- **Language, Mathematics & Physics Ladder ($55\times$ span, identical `151,936`-token BPE vocabulary):** `Qwen/Qwen3-0.6B`, `Qwen3-1.7B`, `Qwen3-4B`, `Qwen3-8B`, `Qwen3-14B`, and `Qwen3-32B`.
+- **Structural Biology Ladder ($750\times$ span, commensurate 20-canonical-amino-acid entropy):** `facebook/esm2_t6_8M_UR50D`, `esm2_t12_35M_UR50D`, `esm2_t30_150M_UR50D`, `esm2_t33_650M_UR50D`, `esm2_t36_3B_UR50D`, `biohub/ESMC-300M`, `ESMC-600M`, and `ESMC-6B`.
 
-2. **Second-Ring Capability Thresholds, Depth/Compute Scaling & Matched-Perplexity Counterfactual (`src/multimodal_transformer.py`)**  
-   Evaluates untrained compositional capabilities across 15 checkpoints, tests depth scaling ($k = 3 \to 8$) and effective rollout sample size ($B_{\mathrm{eff}}$ at $B = 12$ ODE-verified rollouts), and compares aligned vs. block-diagonal unaligned Transformers at strictly matched unimodal mathematical token log-perplexity $\ln\mathcal{P}$.
+---
 
-3. **Pretrained Foundation-Model Alignment on Experimental SilkomeDB Spider Silks (`src/foundation_alignment.py`)**  
-   Evaluates layerwise linear CKA against 1,000-trial permutation nulls and $2M$ adapter alignment across frozen **`facebook/esm2_t6_8M_UR50D`** (spidroin amino-acid sequence) and frozen **`Qwen/Qwen3-0.6B`** (zero-number taxonomic/paralog descriptions), bridged through wet-lab WAXS crystallinity / optical birefringence / diameter and Instron tensile measurements across 155 unique spider individuals from `SilkomeDB` (`data/silkome_multimodal.jsonl`, Arakawa et al., *Science Advances* 2022).
+## Four Regime Boundaries Tested Across `8M`–`32.8B` Parameters
 
-4. **Decentralized Pheromone-Coupled Swarms, Factorial Basis Expansion & Unknown-$x_c$ Law Identification (`src/discovery_swarm.py`)**  
-   Executes a 7-regime factorial ablation separating sampling policy (passive low-strain corpus, unverified synthetic self-loop, continuous random probes, 8-agent pheromone-coupled probes) from latent bottleneck capacity (fixed $d_z=3$, dynamic orthogonal expansion $d_z: 3 \to 7$, static $d_z=7$), paired with BIC-regularized sparse constitutive law identification over unknown critical locking thresholds $\hat{x}_c \in [0.25, 1.35]$.
+<p align="center">
+  <img src="figures/Fig_foundation_scaling.png" width="94%" alt="Empirical Regime Boundaries Across Foundation-Model Scales"/>
+</p>
+
+1. **Syntax-to-Answer Compression Flip (`Fig_foundation_scaling.pdf` panel a)**  
+   Decomposes held-out token cross-entropy across 250 peer-reviewed scientific mechanism passages and worked `MATH-500` derivations (`103,412` evaluated tokens) into syntactic/layout scaffolding $H(X \mid U)$, scientific/mathematical tokens $I(X; U)$, and final `\boxed{}` proof answers. Small-scale scaling (`0.6B -> 1.7B`) compresses syntax nearly $10\times$ faster than proof answers (`-9.8%` vs. `-1.0%`), whereas once syntax saturates at multi-billion-parameter scale (`4B -> 32B`), `\boxed{}` proof-answer NLL plunges **`-67.5%`** (`0.490 -> 0.159` nats).
+
+2. **Smooth Distilled Benchmarks vs. Sharp Causal Phase Transitions & External Verification (`Fig_foundation_scaling.pdf` panel b)**  
+   Contrasts `MATH-500` symbolic derivations (`B = 1` greedy, unverified `maj@8` consensus, and external `SymPy` symbolic verification `pass@8`, quantifying correlated-rollout effective sample size $B_{\mathrm{eff}}(8) \in [1.36, 1.83]$) against 240 uncontaminated balanced two-stage constitutive physical law problems (exact guessing floor `33.3%`). Small models (`0.6B`–`4B`) score **below random chance (`22.5%`–`32.5%`)** on inverse physical laws due to surface sign-copying, before snapping across a sharp phase transition at `8B`–`32B` to **`95.0%`** (`95.8%` overall), while coupling `B = 8` rollouts to `SymPy` lifts `0.6B` (`56.7%`) above unverified `14B` (`53.3%`) overall and `8B` (`45.8%`) above unverified `32B` (`37.5%`) on deep `Levels 4–5`.
+
+3. **Bounded Spontaneous Cross-Modal Convergence vs. Multimodal Grounding (`Fig_foundation_scaling.pdf` panel c & `Fig_S2_cross_modal_controls.pdf`)**  
+   Evaluates all $8 \times 6 = 48$ frozen `(PLM, LLM)` pairs on `<30%`-sequence-identity RCSB PDB crystal structures (`600` train, `260` test) paired with structure-scrubbed RCSB biological function descriptions using the dimension-unbiased HSIC/CKA estimator and mutual-$k$NN ($1,000$ permutations). Unaligned CKA rises $18\times$ above the 95th-percentile permutation null (`0.175` vs. `0.010`, $p = 0.001$) yet plateaus near `~0.18`, whereas lightweight InfoNCE linear bridges trained strictly on `<30%`-identity pairs reach **`40.2%` Recall@10** at `6B x 32B` (vs. `11.3%` 20-AA composition, `7.3%` 1D length, `5.8%` crystallographic fold scalars, and `3.8%` chance).
+
+4. **The Epistemic Wall Separating Static Corpora ($U_\parallel$) from Unrecorded Physical Processes ($U_\perp$) (`Fig_foundation_scaling.pdf` panel d)**  
+   Across $750\times$ protein scale (`8M -> 6B`), linear probes on frozen sequence embeddings recover sequence-encoded 3D X-ray crystallographic secondary structure ($U_\parallel$: $\alpha$-helix $R^2 = 0.892$, $\beta$-sheet $R^2 = 0.856$, per-residue $Q_3 = 86.8\%$, $Q_8 = 76.5\%$), yet remain **pinned at $R^2 \approx 0.00$ (`-0.067` to `-0.045`)** under 5-fold genus-disjoint cross-validation on 155 wet-lab spider-silk fibers (`SilkomeDB` WAXS crystallinity, birefringence, modulus, strength, and toughness, governed by unrecorded spinning-duct conditions $U_\perp$).
 
 ---
 
@@ -32,19 +43,24 @@ The codebase provides controlled computational tests of three organizing princip
 ```text
 ByTheirOwnMaking/
 ├── data/
-│   ├── silkome_multimodal.jsonl        # 155 unique spider individuals (Seq, Taxonomy, WAXS/Optical, Tensile)
-│   └── pdb_proteins_multimodal.jsonl   # Crystallographic PDB secondary-structure dataset
+│   ├── scaling_nll_corpus.jsonl            # 250 peer-reviewed scientific passages & MATH-500 worked proofs
+│   ├── scaling_math500_stratified.jsonl    # Stratified pure-symbolic MATH-500 problems (Levels 1-5)
+│   ├── scaling_constitutive_physics.jsonl  # 240 balanced two-stage constitutive physical law strata
+│   ├── scaling_pdb_30dedup_rcsb.jsonl      # 860 <30%-seq-id RCSB PDB crystal structures + scrubbed prose
+│   └── silkome_multimodal.jsonl            # 155 spider individuals (SilkomeDB WAXS/Optical + Tensile)
 ├── src/
-│   ├── mechanics_world.py              # Dimensionless Duffing-locking ODE solver, FFT spectra & math tokenizer
-│   ├── multimodal_transformer.py       # Multi-head DiscoveryTransformer, nuisance probes & inverse design
-│   ├── foundation_alignment.py         # ESM-2 + Qwen3-0.6B alignment on SilkomeDB with permutation nulls
-│   └── discovery_swarm.py              # Pheromone-coupled swarm, 7-regime factorial ablation & unknown-xc law search
+│   ├── foundation_scaling_experiment.py    # 14-model GPU evaluation suite (Qwen3 0.6B-32B + ESM-2/ESM-C 8M-6B)
+│   └── scaling_utils.py                    # Token taxonomy, SymPy verifier, unbiased HSIC/CKA & bootstrap CIs
 ├── scripts/
-│   ├── run_all_experiments.py          # Master script reproducing all 4 experiments (5 seeds), JSON metrics & figures
-│   └── generate_conceptual_figures.py  # Generates conceptual architecture schematics
+│   ├── prepare_scaling_benchmarks.py       # Deterministic curation of NLL, MATH-500, physics & <30%-id PDB splits
+│   ├── enrich_pdb_rcsb_metadata.py         # RCSB GraphQL metadata fetch + zero-match fold-leakage scrubber
+│   ├── recompute_constitutive_physics.py   # Untruncated Gen64 + exact candidate LogProb constitutive evaluation
+│   ├── plot_foundation_scaling.py          # Generates Fig_foundation_scaling, Fig_S1, and Fig_S2 (PDF & PNG)
+│   ├── generate_conceptual_figures.py      # Generates conceptual schematics (Figs. 1-5)
+│   └── run_all_experiments.py              # Master CLI entrypoint (--plot-only or full GPU run)
 ├── results/
-│   └── metrics_summary.json            # Numerical outputs across all experiments and ablations
-├── figures/                            # Publication vector PDF and PNG figures (Arial/Helvetica subtle palette)
+│   └── foundation_scaling_results.json     # Complete numerical metrics, 48-pair matrices & bootstrap CIs
+├── figures/                                # Vector PDF and 300-DPI PNG figures
 ├── requirements.txt
 └── LICENSE
 ```
@@ -53,9 +69,16 @@ ByTheirOwnMaking/
 
 ## Quickstart
 
+Regenerate all conceptual and empirical publication figures (PDF & PNG) directly from the saved `results/foundation_scaling_results.json`:
+
 ```bash
 pip install -r requirements.txt
-python3 scripts/generate_conceptual_figures.py
+python3 scripts/run_all_experiments.py --plot-only
+```
+
+Re-run the full 14-model GPU scaling evaluation (`~90 GB` VRAM / unified memory recommended for `Qwen3-32B` in `bfloat16`):
+
+```bash
 python3 scripts/run_all_experiments.py
 ```
 
