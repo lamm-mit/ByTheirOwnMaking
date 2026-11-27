@@ -212,24 +212,35 @@ def verify_math_answer(pred_raw: str | None, gold_raw: str) -> bool:
         if len(p_parts) == len(g_parts) and len(p_parts) > 1:
             return all(verify_math_answer(pp, gg) for pp, gg in zip(p_parts, g_parts))
 
-    # Symbolic check via SymPy if available
+    # Symbolic check via SymPy if available (with strict exponent guard + 1s SIGALRM timeout)
     try:
+        import signal
         import sympy as sp
         ps = _latex_to_sympy_str(p)
         gs = _latex_to_sympy_str(g)
-        # Disallow huge exponents that could hang symbolic algebra
-        if "**" in ps and any(len(tok) > 4 and tok.isdigit() for tok in re.findall(r"\*\*(\d+)", ps)):
+        # Disallow exponents >= 100 that could hang symbolic polynomial expansion
+        if "**" in ps and any(tok.isdigit() and int(tok) >= 100 for tok in re.findall(r"\*\*(\d+)", ps)):
             return False
         local_syms = {ch: sp.Symbol(ch) for ch in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" if ch not in {"I", "E", "S", "N", "O", "Q", "C"}}
         local_syms.update({"pi": sp.pi, "sqrt": sp.sqrt, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "log": sp.log, "ln": sp.log, "exp": sp.exp})
-        ep = sp.sympify(ps, locals=local_syms)
-        eg = sp.sympify(gs, locals=local_syms)
-        diff = sp.simplify(ep - eg)
-        if diff == 0:
-            return True
-        if ep.is_number and eg.is_number:
-            if abs(complex(ep.evalf()) - complex(eg.evalf())) < 1e-7:
+
+        def _timeout_sym(signum, frame):
+            raise TimeoutError("sympy simplify timeout")
+
+        old_h = signal.signal(signal.SIGALRM, _timeout_sym)
+        signal.alarm(1)
+        try:
+            ep = sp.sympify(ps, locals=local_syms)
+            eg = sp.sympify(gs, locals=local_syms)
+            diff = sp.simplify(ep - eg)
+            if diff == 0:
                 return True
+            if ep.is_number and eg.is_number:
+                if abs(complex(ep.evalf()) - complex(eg.evalf())) < 1e-7:
+                    return True
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old_h)
     except Exception:
         pass
     return False

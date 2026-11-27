@@ -34,6 +34,7 @@ import math
 import os
 import sys
 import time
+import zlib
 import numpy as np
 import torch
 import torch.nn as nn
@@ -604,8 +605,8 @@ def evaluate_plm_model(spec: dict, data_dir: str, ckpt_dir: str) -> dict:
             # Locate residue positions (exclude BOS/EOS)
             L = len(seq)
             res_pos = torch.arange(1, 1 + L, device="cuda")
-            # Deterministic 15% residue mask seeded by PDB ID
-            rng_p = np.random.default_rng(abs(hash(row["pdb_id"])) % (2**32))
+            # Cross-process deterministic 15% residue mask seeded by CRC32 of PDB ID
+            rng_p = np.random.default_rng(zlib.crc32(row["pdb_id"].encode("utf-8")))
             n_mask = max(4, int(round(0.15 * L)))
             chosen_rel = np.sort(rng_p.choice(L, size=n_mask, replace=False))
             masked_inp = ids.clone().unsqueeze(0)

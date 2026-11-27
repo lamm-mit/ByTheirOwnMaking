@@ -445,11 +445,25 @@ class OrthogonalExpandingLoRALinear(nn.Module):
         self.B_list = nn.ParameterList()
         self.orthogonal_mode = True
         self.lora_enabled = True
+        self._active_baked = False
         self.capturing_cov = False
         self.ref_chunks: list[torch.Tensor] = []
         self.n_cov_tokens = 0
         self.register_buffer("Q_frozen", torch.empty((self.out_features, 0), dtype=torch.float32), persistent=False)
         self.register_buffer("V_in_ref", torch.empty((self.in_features, 0), dtype=torch.float32), persistent=False)
+
+    def reset_all_blocks(self):
+        dev = self.base_layer.weight.device
+        self.A_list = nn.ParameterList()
+        self.B_list = nn.ParameterList()
+        self.orthogonal_mode = True
+        self.lora_enabled = True
+        self._active_baked = False
+        self.capturing_cov = False
+        self.ref_chunks = []
+        self.n_cov_tokens = 0
+        self.Q_frozen = torch.empty((self.out_features, 0), device=dev, dtype=torch.float32)
+        self.V_in_ref = torch.empty((self.in_features, 0), device=dev, dtype=torch.float32)
 
     def start_reference_capture(self):
         self.ref_chunks = []
@@ -486,7 +500,7 @@ class OrthogonalExpandingLoRALinear(nn.Module):
 
     def bake_active_projection(self):
         """Permanently bake input-nullspace & output-orthogonal projections into the active block."""
-        if self.orthogonal_mode and len(self.A_list) > 1:
+        if self.orthogonal_mode and len(self.A_list) > 1 and not self._active_baked:
             with torch.no_grad():
                 A_act = self.A_list[-1]
                 B_act = self.B_list[-1]
@@ -494,6 +508,7 @@ class OrthogonalExpandingLoRALinear(nn.Module):
                     A_act.copy_(A_act - (A_act @ self.V_in_ref) @ self.V_in_ref.T)
                 if self.Q_frozen.shape[1] > 0:
                     B_act.copy_(B_act - self.Q_frozen @ (self.Q_frozen.T @ B_act))
+            self._active_baked = True
 
     def add_subspace_block(self, delta_r: int = 4, orthogonal: bool = True):
         # First bake orthogonal projections into the previously trained active block before freezing it!
@@ -503,6 +518,7 @@ class OrthogonalExpandingLoRALinear(nn.Module):
         for p in self.B_list:
             p.requires_grad = False
         self.orthogonal_mode = orthogonal
+        self._active_baked = False
 
         if orthogonal and len(self.B_list) > 0:
             with torch.no_grad():
@@ -542,11 +558,11 @@ class OrthogonalExpandingLoRALinear(nn.Module):
         for idx in range(n_blocks):
             A = self.A_list[idx]
             B = self.B_list[idx]
-            if self.orthogonal_mode and idx > 0 and idx == n_blocks - 1:
+            if self.orthogonal_mode and idx > 0 and idx == n_blocks - 1 and not self._active_baked:
                 A_eff = A - (A @ self.V_in_ref) @ self.V_in_ref.T if has_vin else A
                 B_eff = (B - self.Q_frozen @ (self.Q_frozen.T @ B)) if has_q else B
             else:
-                # Frozen blocks < n_blocks - 1 already had their exact projections baked in via bake_active_projection()
+                # Frozen blocks < n_blocks - 1 (or baked active block) already have exact projections baked in
                 A_eff = A
                 B_eff = B
             scale = self.alpha_scale / max(1, A.shape[0])
@@ -559,7 +575,9 @@ class OrthogonalExpandingLoRALinear(nn.Module):
 
 
 def attach_expanding_lora(model: nn.Module, target_layer_frac: float = 0.5) -> list[OrthogonalExpandingLoRALinear]:
-    """Wrap attention and MLP projections in the upper transformer layers with OrthogonalExpandingLoRALinear."""
+    """Freeze all base backbone weights and wrap upper-layer projections with OrthogonalExpandingLoRALinear."""
+    for p in model.parameters():
+        p.requires_grad = False
     layers = model.model.layers
     start_idx = int(len(layers) * (1.0 - target_layer_frac))
     wrapped: list[OrthogonalExpandingLoRALinear] = []
@@ -1397,6 +1415,8 @@ def run_rsi_arm(
 
     print(f"\n================ CLOSED-LOOP ARM: {arm_name} ({repo_id}, mode={mode}) ================", flush=True)
     t_arm = time.time()
+    torch.manual_seed(42)
+    np.random.seed(42)
     m_path = resolve_local_or_hub(repo_id)
     tok = AutoTokenizer.from_pretrained(m_path, trust_remote_code=True)
     model = AutoModelForCausalLM.from_pretrained(

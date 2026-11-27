@@ -224,56 +224,74 @@ def _draw_single_supercell(
 
 def compute_orthogonal_latent_plane(geom: dict, arm_prefix: str = "qwen3_4b_verified_orthogonal"):
     """
-    Construct exact 2D orthonormal physical plane (u_par in Z_0, u_perp in Z_0^|_)
-    using regularized SVD ridge on equilibrium-centered hidden states across 96 unseen alloys.
+    Construct cross-validated 2D orthonormal physical plane (u_par in Z_0, u_perp in Z_0^|_)
+    using leave-one-alloy-out CV across the 8 unseen OOD binary alloy pairs (zero test target leakage).
     """
     Hp = geom[f"{arm_prefix}__H_par"].astype(np.float64)    # (6, 32, d)
     Hq = geom[f"{arm_prefix}__H_perp"].astype(np.float64)   # (6, 64, d)
     y_hooke_par = geom["u_par_sigma_hooke"].astype(np.float64)
     ya_p = geom["u_par_anharm_drop"].astype(np.float64)
     ya_q = geom["u_perp_anharm_drop"].astype(np.float64)
+    al_p = np.array([str(x) for x in geom["u_par_alloys"]])
+    al_q = np.array([str(x) for x in geom["u_perp_alloys"]])
+    uniq_alloys = sorted(set(al_q.tolist()))
 
-    # Reference each generation to its U_|| equilibrium centroid (removes uniform LayerNorm mean shift)
-    Hp_c = Hp - Hp.mean(axis=1, keepdims=True)
-    Hq_c = Hq - Hp.mean(axis=1, keepdims=True)
+    n_gens = Hp.shape[0]
+    z_par_traj = np.zeros((n_gens, Hp.shape[1]), dtype=np.float64)
+    w_par_traj = np.zeros((n_gens, Hp.shape[1]), dtype=np.float64)
+    z_perp_traj = np.zeros((n_gens, Hq.shape[1]), dtype=np.float64)
+    w_perp_traj = np.zeros((n_gens, Hq.shape[1]), dtype=np.float64)
+    cos_checks = []
 
-    _, _, Vt0 = np.linalg.svd(Hp_c[0], full_matrices=False)
-    V_z0 = Vt0[:8, :].T
+    for hold_al in uniq_alloys:
+        te_p = (al_p == hold_al)
+        tr_p = ~te_p
+        te_q = (al_q == hold_al)
+        tr_q = ~te_q
 
-    # 1. Equilibrium elastic axis u_par inside Z_0
-    Z_par0 = Hp_c[0] @ V_z0
-    w_par0 = np.linalg.solve(Z_par0.T @ Z_par0 + 5.0 * np.eye(8), Z_par0.T @ (y_hooke_par - y_hooke_par.mean()))
-    u_par = V_z0 @ w_par0
-    u_par = u_par / (np.linalg.norm(u_par) + 1e-12)
-    if np.corrcoef((Hp_c[0] @ u_par), y_hooke_par)[0, 1] < 0:
-        u_par = -u_par
+        # Reference each generation strictly to the training-fold U_|| equilibrium centroid
+        mu_tr = Hp[:, tr_p, :].mean(axis=1, keepdims=True)
+        Hp_c = Hp - mu_tr
+        Hq_c = Hq - mu_tr
 
-    # 2. Orthogonal anharmonic-defect axis u_perp strictly inside Z_0^|_ (regularized alpha=80)
-    dH_joint = np.concatenate([Hp_c[-1] - Hp_c[0], Hq_c[-1] - Hq_c[0]], axis=0)
-    dH_orth = dH_joint - (dH_joint @ V_z0) @ V_z0.T
-    y_joint = np.concatenate([ya_p, ya_q], axis=0)
-    U_s, s_s, Vt_s = np.linalg.svd(dH_orth, full_matrices=False)
-    u_perp = Vt_s.T @ ((s_s / (s_s ** 2 + 80.0)) * (U_s.T @ (y_joint - y_joint.mean())))
-    u_perp = u_perp - V_z0 @ (V_z0.T @ u_perp)
-    u_perp = u_perp - float(np.dot(u_par, u_perp)) * u_par
-    u_perp = u_perp / (np.linalg.norm(u_perp) + 1e-12)
-    if np.corrcoef((Hq_c[-1] @ u_perp), ya_q)[0, 1] < 0:
-        u_perp = -u_perp
+        _, _, Vt0 = np.linalg.svd(Hp_c[0, tr_p], full_matrices=False)
+        V_z0 = Vt0[:8, :].T
 
-    scale_x = float(np.std(Hq_c[0] @ u_par)) + 1e-12
-    scale_y = float(np.std(Hq_c[-1] @ u_perp)) + 1e-12
+        # 1. Equilibrium elastic axis u_par inside Z_0 fit strictly on training alloys
+        Z_par0 = Hp_c[0, tr_p] @ V_z0
+        yh_tr = y_hooke_par[tr_p]
+        w_par0 = np.linalg.solve(Z_par0.T @ Z_par0 + 5.0 * np.eye(8), Z_par0.T @ (yh_tr - yh_tr.mean()))
+        u_par = V_z0 @ w_par0
+        u_par = u_par / (np.linalg.norm(u_par) + 1e-12)
+        if np.corrcoef((Hp_c[0, tr_p] @ u_par), yh_tr)[0, 1] < 0:
+            u_par = -u_par
 
-    z_par_traj = np.stack([(Hp_c[t] @ u_par) / scale_x for t in range(Hp_c.shape[0])], axis=0)
-    w_par_traj = np.stack([(Hp_c[t] @ u_perp) / scale_y for t in range(Hp_c.shape[0])], axis=0)
-    z_perp_traj = np.stack([(Hq_c[t] @ u_par) / scale_x for t in range(Hq_c.shape[0])], axis=0)
-    w_perp_traj = np.stack([(Hq_c[t] @ u_perp) / scale_y for t in range(Hq_c.shape[0])], axis=0)
+        # 2. Orthogonal axis u_perp strictly inside Z_0^|_ fit strictly on training alloys
+        dH_tr = np.concatenate([Hp_c[-1, tr_p] - Hp_c[0, tr_p], Hq_c[-1, tr_q] - Hq_c[0, tr_q]], axis=0)
+        dH_orth = dH_tr - (dH_tr @ V_z0) @ V_z0.T
+        y_tr = np.concatenate([ya_p[tr_p], ya_q[tr_q]], axis=0)
+        U_s, s_s, Vt_s = np.linalg.svd(dH_orth, full_matrices=False)
+        u_perp = Vt_s.T @ ((s_s / (s_s ** 2 + 80.0)) * (U_s.T @ (y_tr - y_tr.mean())))
+        u_perp = u_perp - V_z0 @ (V_z0.T @ u_perp)
+        u_perp = u_perp - float(np.dot(u_par, u_perp)) * u_par
+        u_perp = u_perp / (np.linalg.norm(u_perp) + 1e-12)
+        if np.corrcoef((Hq_c[-1, tr_q] @ u_perp), ya_q[tr_q])[0, 1] < 0:
+            u_perp = -u_perp
 
-    # Shift vertical origin so t=0 U_|_ sheet sits right at 0.0
-    w_origin = float(np.mean(w_perp_traj[0]))
-    w_par_traj -= w_origin
-    w_perp_traj -= w_origin
+        cos_checks.append(abs(float(np.dot(u_par, u_perp))))
+        scale_x = float(np.std(Hq_c[0, tr_q] @ u_par)) + 1e-12
+        scale_y = float(np.std(Hq_c[-1, tr_q] @ u_perp)) + 1e-12
+        w_orig = float(np.mean((Hq_c[0, tr_q] @ u_perp) / scale_y))
 
-    cos_check = abs(float(np.dot(u_par, u_perp)))
+        for t in range(n_gens):
+            z_par_traj[t, te_p] = (Hp_c[t, te_p] @ u_par) / scale_x
+            w_par_traj[t, te_p] = (Hp_c[t, te_p] @ u_perp) / scale_y - w_orig
+            z_perp_traj[t, te_q] = (Hq_c[t, te_q] @ u_par) / scale_x
+            w_perp_traj[t, te_q] = (Hq_c[t, te_q] @ u_perp) / scale_y - w_orig
+
+    cos_check = float(np.max(cos_checks))
+    r_oof = float(np.corrcoef(w_perp_traj[-1], ya_q)[0, 1])
+    print(f"[CV-PLANE] Leave-one-alloy-out OOF r(w_perp[t=5], softening) = {r_oof:.4f}, max |u_par.u_perp| = {cos_check:.2e}")
     return z_par_traj, w_par_traj, z_perp_traj, w_perp_traj, ya_q, cos_check
 
 
@@ -281,7 +299,7 @@ def compute_orthogonal_latent_plane(geom: dict, arm_prefix: str = "qwen3_4b_veri
 # MAIN FIGURE 8: 6-Panel Flagship Atomistic + Closed-Loop Latent Geometry (3x2)
 # ==============================================================================
 
-def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], showcase: list[dict], fig_dir: str):
+def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], showcase: list[dict], fig_dir: str, rev_ctrl: dict | None = None):
     arms = res["rsi_arms"]
     passive = {m["tag"]: m for m in res["passive_ladder"]}
     elem_props = res["element_mace_constants"]
@@ -415,6 +433,9 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
     nll_4b = np.array([r["nll_u_perp"] for r in arm_4b_orth])
     nll_8b = np.array([r["nll_u_perp"] for r in arm_8b_orth])
 
+    p5 = (rev_ctrl or {}).get("phase5_closed_loop_ablations", {})
+    s3 = p5.get("three_seed_active_orthogonal_summary")
+
     ax.axhspan(0.0, wall_nll, color=TINT, alpha=0.36, zorder=0)
     ax.axhline(nll_32b_froz, color=SLATE, ls="--", lw=1.0, zorder=2,
                label=f"Frozen 32B wall ({nll_32b_froz:.2f} nats)")
@@ -426,8 +447,15 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
             label=f"4B unverified self-loop ({nll_self[0]:.2f}$\\to${nll_self[-1]:.2f})")
     ax.plot(gens, nll_06, "-.d", color=OA, lw=1.25, ms=3.6, zorder=4,
             label=f"0.6B verified orthogonal ({nll_06[0]:.2f}$\\to${nll_06[-1]:.2f})")
-    ax.plot(gens, nll_4b, "-o", color=TEAL, lw=1.55, ms=4.0, zorder=5,
-            label=f"4B verified orthogonal ({nll_4b[0]:.2f}$\\to${nll_4b[-1]:.2f})")
+    if s3 and len(s3) == len(gens):
+        nll_s3 = np.array([r["nll_u_perp_mean"] for r in s3])
+        nll_sd = np.array([r["nll_u_perp_sd"] for r in s3])
+        ax.fill_between(gens, nll_s3 - nll_sd, nll_s3 + nll_sd, color=TEAL, alpha=0.22, zorder=4.5)
+        ax.plot(gens, nll_s3, "-o", color=TEAL, lw=1.55, ms=4.0, zorder=5,
+                label=f"4B pure-LoRA 3-seed ({nll_s3[0]:.2f}$\\to${nll_s3[-1]:.2f})")
+    else:
+        ax.plot(gens, nll_4b, "-o", color=TEAL, lw=1.55, ms=4.0, zorder=5,
+                label=f"4B verified orthogonal ({nll_4b[0]:.2f}$\\to${nll_4b[-1]:.2f})")
     ax.plot(gens, nll_8b, "-^", color=INK, lw=1.50, ms=4.0, zorder=5,
             label=f"8B verified orthogonal ({nll_8b[0]:.2f}$\\to${nll_8b[-1]:.2f})")
 
@@ -459,15 +487,31 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
                label=f"Frozen 32B $U_\\perp$ ({mae_32b_perp:.1f} GPa)")
     ax.plot(gens, mae_self_perp, "--s", color=OB, lw=1.35, ms=3.6, zorder=4,
             label=f"4B self-loop $U_\\perp$ ({mae_self_perp[-1]:.1f} GPa)")
-    ax.plot(gens, mae_4b_perp, "-o", color=TEAL, lw=1.55, ms=4.0, zorder=5,
-            label=f"4B orthogonal $U_\\perp$ ({mae_4b_perp[0]:.1f}$\\to${mae_4b_perp[-1]:.2f})")
+    if s3 and len(s3) == len(gens):
+        mae_s3 = np.array([r["u_perp_mae_mean"] for r in s3])
+        mae_sd = np.array([r["u_perp_mae_sd"] for r in s3])
+        ax.fill_between(gens, np.maximum(0.2, mae_s3 - mae_sd), mae_s3 + mae_sd, color=TEAL, alpha=0.22, zorder=4.5)
+        ax.plot(gens, mae_s3, "-o", color=TEAL, lw=1.55, ms=4.0, zorder=5,
+                label=f"4B pure-LoRA $U_\\perp$ ({mae_s3[0]:.1f}$\\to${mae_s3[-1]:.2f})")
+    else:
+        ax.plot(gens, mae_4b_perp, "-o", color=TEAL, lw=1.55, ms=4.0, zorder=5,
+                label=f"4B orthogonal $U_\\perp$ ({mae_4b_perp[0]:.1f}$\\to${mae_4b_perp[-1]:.2f})")
     ax.plot(gens, mae_8b_perp, "-^", color=INK, lw=1.45, ms=3.9, zorder=5,
             label=f"8B orthogonal $U_\\perp$ ({mae_8b_perp[0]:.1f}$\\to${mae_8b_perp[-1]:.2f})")
 
     ax.plot(gens, mae_naiv_par, ":D", color=OA, lw=1.35, ms=3.7, mfc="white", mew=1.1, zorder=4,
             label=f"4B unconstrained $U_\\parallel$ ({mae_naiv_par[0]:.2f}$\\to${mae_naiv_par[-1]:.2f})")
-    ax.plot(gens, mae_8b_par, "-o", color=TEAL_MID, lw=1.30, ms=3.7, mfc="white", mew=1.1, zorder=5,
-            label=f"8B orthogonal $U_\\parallel$ ({mae_8b_par[0]:.2f}$\\to${mae_8b_par[-1]:.2f})")
+    if "active_orthogonal_seed101" in p5:
+        par_s3 = np.mean(
+            [[r["u_parallel"]["mae_joint_GPa"] for r in p5[k]["trajectory"]]
+             for k in ("active_orthogonal_seed101", "active_orthogonal_seed202", "active_orthogonal_seed303")],
+            axis=0,
+        )
+        ax.plot(gens, par_s3, "-o", color=TEAL_MID, lw=1.30, ms=3.7, mfc="white", mew=1.1, zorder=5,
+                label=f"4B/8B orth. $U_\\parallel$ ({par_s3[0]:.2f}$\\to${par_s3[-1]:.2f})")
+    else:
+        ax.plot(gens, mae_8b_par, "-o", color=TEAL_MID, lw=1.30, ms=3.7, mfc="white", mew=1.1, zorder=5,
+                label=f"8B orthogonal $U_\\parallel$ ({mae_8b_par[0]:.2f}$\\to${mae_8b_par[-1]:.2f})")
 
     ax.set_yscale("log")
     ax.set_xticks(gens)
@@ -603,7 +647,7 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
 # SUPPLEMENTARY FIGURE S3: Subspace Orthogonality, d_eff(t), Scale Wall & Parity
 # ==============================================================================
 
-def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str):
+def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str, rev_ctrl: dict | None = None):
     arms = res["rsi_arms"]
     passive_list = res["passive_ladder"]
     hooke_base = res["hooke_linear_baseline"]
@@ -682,10 +726,18 @@ def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str):
     pr_4b_naiv = np.array([r["hidden_diagnostics"]["participation_ratio"] for r in arm_4b_naiv])
     pr_8b_orth = np.array([r["hidden_diagnostics"]["participation_ratio"] for r in arm_8b_orth])
 
+    p5 = (rev_ctrl or {}).get("phase5_closed_loop_ablations", {})
+    s3 = p5.get("three_seed_active_orthogonal_summary")
+
     ax.plot(gens, pr_8b_orth, "-^", color=INK, lw=1.45, ms=4.0, zorder=5,
             label=f"8B verified orthogonal ({pr_8b_orth[0]:.1f}$\\to${pr_8b_orth[-1]:.1f})")
     ax.plot(gens, pr_4b_orth, "-o", color=TEAL, lw=1.55, ms=4.1, zorder=5,
             label=f"4B verified orthogonal ({pr_4b_orth[0]:.1f}$\\to${pr_4b_orth[-1]:.1f})")
+    if s3 and len(s3) == len(gens):
+        d_m = np.array([r["d_eff_mean"] for r in s3])
+        d_sd = np.array([r["d_eff_sd"] for r in s3])
+        ax.errorbar(gens, d_m, yerr=d_sd, fmt="-.v", color=TEAL_MID, lw=1.25, ms=3.5, capsize=1.8, elinewidth=0.7,
+                    zorder=4.5, label=f"4B pure-LoRA 3-seed ({d_m[0]:.1f}$\\to${d_m[-1]:.1f})")
     ax.plot(gens, pr_4b_self, "--s", color=OA, lw=1.35, ms=3.7, zorder=4,
             label=f"4B unverified self-loop ({pr_4b_self[0]:.1f}$\\to${pr_4b_self[-1]:.1f})")
     ax.plot(gens, pr_4b_naiv, ":D", color=OB, lw=1.35, ms=3.7, zorder=4,
@@ -713,12 +765,12 @@ def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str):
     cl_params = np.array([0.60, 4.02, 8.19])
     cl_perp = np.array([
         arm_06_orth[-1]["u_perp"]["mae_joint_GPa"],
-        arm_4b_orth[-1]["u_perp"]["mae_joint_GPa"],
+        float(s3[-1]["u_perp_mae_mean"]) if s3 else arm_4b_orth[-1]["u_perp"]["mae_joint_GPa"],
         arm_8b_orth[-1]["u_perp"]["mae_joint_GPa"],
     ])
     cl_par = np.array([
         arm_06_orth[-1]["u_parallel"]["mae_joint_GPa"],
-        arm_4b_orth[-1]["u_parallel"]["mae_joint_GPa"],
+        float(np.mean([p5[k]["trajectory"][-1]["u_parallel"]["mae_joint_GPa"] for k in ("active_orthogonal_seed101", "active_orthogonal_seed202", "active_orthogonal_seed303")])) if "active_orthogonal_seed101" in p5 else arm_4b_orth[-1]["u_parallel"]["mae_joint_GPa"],
         arm_8b_orth[-1]["u_parallel"]["mae_joint_GPa"],
     ])
 
@@ -942,8 +994,11 @@ def main():
     with open(show_path, "r", encoding="utf-8") as fh:
         showcase = json.load(fh)
 
-    plot_main_alchemi_figure(res, geom, world_rows, showcase, fig_dir)
-    plot_si_alchemi_diagnostics(res, geom, fig_dir)
+    rev_path = os.path.join(ROOT, "results", "reviewer_controls_results.json")
+    rev_ctrl = json.load(open(rev_path, "r", encoding="utf-8")) if os.path.exists(rev_path) else None
+
+    plot_main_alchemi_figure(res, geom, world_rows, showcase, fig_dir, rev_ctrl=rev_ctrl)
+    plot_si_alchemi_diagnostics(res, geom, fig_dir, rev_ctrl=rev_ctrl)
     if os.path.exists(gal_path):
         with open(gal_path, "r", encoding="utf-8") as fh:
             gallery_24 = json.load(fh)

@@ -74,7 +74,7 @@ def _inside_legend(ax, handles=None, labels=None, loc: str = "upper left", fs: f
 # MAIN FIGURE: 4 Regime-Boundary Contrasts (Fig_foundation_scaling.pdf / .png)
 # ===========================================================================
 
-def plot_main_scaling_figure(res: dict, fig_dir: str):
+def plot_main_scaling_figure(res: dict, fig_dir: str, rev_ctrl: dict | None = None):
     llms = res["llm_ladder"]
     plms = res["plm_ladder"]
     base = res["baselines"]
@@ -133,15 +133,19 @@ def plot_main_scaling_figure(res: dict, fig_dir: str):
     ax = axes[0, 1]
     _style_ax(ax, grid_axis="both")
 
-    phys_all = np.array([m["constitutive_physics"]["accuracy"] * 100.0 for m in llms])
-    phys_lo = np.array([m["constitutive_physics"]["ci95"][0] * 100.0 for m in llms])
-    phys_hi = np.array([m["constitutive_physics"]["ci95"][1] * 100.0 for m in llms])
-    phys_inv = np.array([
-        (m["constitutive_physics"]["inverse_acc"]
-         if m["constitutive_physics"].get("parsed_rate_gen64", 1.0) >= 0.90
-         else m["constitutive_physics"]["logprob_constrained"]["inverse_acc"]) * 100.0
-        for m in llms
-    ])
+    # Use uniform exact constrained LogProb across all 6 Qwen3 scales (zero token-limit truncation confound)
+    phys_all = np.array([m["constitutive_physics"]["logprob_constrained"]["accuracy"] * 100.0 for m in llms])
+    phys_lo = np.array([m["constitutive_physics"]["logprob_constrained"]["ci95"][0] * 100.0 for m in llms])
+    phys_hi = np.array([m["constitutive_physics"]["logprob_constrained"]["ci95"][1] * 100.0 for m in llms])
+    p2_models = (rev_ctrl or {}).get("phase2_llm_controls", {}).get("per_model", {})
+    if all(m["tag"] in p2_models for m in llms):
+        phys_neu = np.array([
+            p2_models[m["tag"]]["constitutive_3way_logprob"]["neutral"]["acc"] * 100.0 for m in llms
+        ])
+        sub_lbl = "Causal-invariance laws ($B=1$)"
+    else:
+        phys_neu = np.array([m["constitutive_physics"]["logprob_constrained"]["inverse_acc"] * 100.0 for m in llms])
+        sub_lbl = "Non-direct physical laws ($B=1$)"
     dp_b1 = np.array([m["math500"]["deep_L4_L5"]["greedy_acc"] * 100.0 for m in llms])
     dp_b8 = np.array([m["math500"]["deep_L4_L5"]["verified_pass8"] * 100.0 for m in llms])
 
@@ -151,10 +155,10 @@ def plot_main_scaling_figure(res: dict, fig_dir: str):
     ax.errorbar(q_params_b, phys_all, yerr=[phys_all - phys_lo, phys_hi - phys_all],
                 fmt="-D", color=INK, lw=1.45, ms=3.9, capsize=1.8, elinewidth=0.7, zorder=5,
                 label="Constitutive physics all ($B=1$)")
-    ax.plot(q_params_b, phys_inv, "-o", color=OB, lw=1.5, ms=4.0, zorder=5,
-            label="Inverse physical laws ($B=1$)")
+    ax.plot(q_params_b, phys_neu, "-o", color=OB, lw=1.5, ms=4.0, zorder=5,
+            label=sub_lbl)
     ax.plot(q_params_b, dp_b8, "-^", color=TEAL, lw=1.4, ms=4.0, zorder=4,
-            label="Deep MATH L4–5 (SymPy $B=8$)")
+            label="Deep MATH L4–5 (oracle pass@8)")
     ax.plot(q_params_b, dp_b1, "--s", color=TEAL_MID, lw=1.25, ms=3.6, zorder=4,
             label="Deep MATH L4–5 (greedy $B=1$)")
 
@@ -166,7 +170,7 @@ def plot_main_scaling_figure(res: dict, fig_dir: str):
     ax.set_ylim(0, 105)
     ax.set_xlabel("Language model parameters (Qwen3)", fontsize=7.0, color=INK, fontweight="normal")
     ax.set_ylabel("Task accuracy (%)", fontsize=7.0, color=INK, fontweight="normal")
-    ax.set_title("b  Sharp causal phase transition & external verifier shift", loc="left", fontsize=7.9, color=INK, fontweight="normal", pad=6)
+    ax.set_title("b  Sharp accuracy inflection & oracle pass@8 gain", loc="left", fontsize=7.9, color=INK, fontweight="normal", pad=6)
     _inside_legend(ax, loc="upper left", fs=5.35)
 
     # ------------------------------------------------------------------
@@ -262,7 +266,7 @@ def plot_main_scaling_figure(res: dict, fig_dir: str):
 # SI FIGURE S1: Continuous Underlying Scaling & Verifier Diagnostics
 # ===========================================================================
 
-def plot_si_diagnostics_figure(res: dict, fig_dir: str):
+def plot_si_diagnostics_figure(res: dict, fig_dir: str, rev_ctrl: dict | None = None):
     llms = res["llm_ladder"]
     plms = res["plm_ladder"]
     base = res["baselines"]
@@ -284,10 +288,16 @@ def plot_si_diagnostics_figure(res: dict, fig_dir: str):
         ("total", "Total corpus NLL", INK, "o", "-"),
         ("syntactic", "Syntactic scaffolding NLL", SLATE, "D", "--"),
         ("symbolic", "Mathematical symbol NLL", OA, "v", "-"),
-        ("boxed", "Proof boxed-answer NLL", OB, "^", "-"),
+        ("boxed", "Boxed answer (w/ deriv.)", OB, "^", "-"),
     ]:
         vals = np.array([m["nll"][key]["token_weighted_nll"] for m in llms])
         ax.plot(q_params_b, vals, linestyle=ls, marker=mk, color=col, lw=1.35, ms=3.8, label=lbl)
+
+    p2_models = (rev_ctrl or {}).get("phase2_llm_controls", {}).get("per_model", {})
+    if all(m["tag"] in p2_models for m in llms):
+        ao_vals = np.array([p2_models[m["tag"]]["boxed_nll_answer_only_no_derivation"] for m in llms])
+        ax.plot(q_params_b, ao_vals, linestyle=":", marker="^", color=OB, lw=1.2, ms=3.4, alpha=0.85,
+                label="Boxed answer (no deriv.)")
 
     ax.set_xscale("log")
     ax.set_xticks(q_params_b)
@@ -310,7 +320,7 @@ def plot_si_diagnostics_figure(res: dict, fig_dir: str):
     b_eff = [m["math500"]["overall"]["b_eff_8"] for m in llms]
 
     l1, = ax.plot(q_params_b, sh_b1, ":o", color=SLATE, lw=1.25, ms=3.6, label="Shallow L1–2 ($B=1$)")
-    l2, = ax.plot(q_params_b, v8_ov, "-^", color=OB, lw=1.45, ms=4.0, label="All levels SymPy pass@8")
+    l2, = ax.plot(q_params_b, v8_ov, "-^", color=OB, lw=1.45, ms=4.0, label="All levels oracle pass@8")
     l3, = ax.plot(q_params_b, m8_ov, "--s", color=TEAL_MID, lw=1.25, ms=3.6, label="All levels maj@8")
     l4, = ax.plot(q_params_b, g_ov, "-D", color=TEAL, lw=1.35, ms=3.8, label="All levels greedy $B=1$")
 
@@ -410,7 +420,7 @@ def plot_si_diagnostics_figure(res: dict, fig_dir: str):
 # SI FIGURE S2: 48-Pair Cross-Modal Matrices & Nuisance Controls
 # ===========================================================================
 
-def plot_si_cross_modal_figure(res: dict, fig_dir: str):
+def plot_si_cross_modal_figure(res: dict, fig_dir: str, rev_ctrl: dict | None = None):
     llms = res["llm_ladder"]
     plms = res["plm_ladder"]
     cm = res["cross_modal_matrix"]
@@ -500,8 +510,15 @@ def plot_si_cross_modal_figure(res: dict, fig_dir: str):
         ("ESM-2 8M $\\times$ 32B", grid["esm2_8m"][q_top]["multimodal_bridge"]["recall_at_10"] * 100.0, TEAL_MID),
         ("ESM-2 650M $\\times$ 32B", grid["esm2_650m"][q_top]["multimodal_bridge"]["recall_at_10"] * 100.0, TEAL),
         ("ESM-2 3B $\\times$ 32B", grid["esm2_3b"][q_top]["multimodal_bridge"]["recall_at_10"] * 100.0, "#0F5C45"),
-        ("ESM-C 6B $\\times$ 32B", grid["esmc_6b"][q_top]["multimodal_bridge"]["recall_at_10"] * 100.0, OB),
     ]
+    org_scr = (rev_ctrl or {}).get("phase2_llm_controls", {}).get("organism_scrubbed_pdb_control")
+    if org_scr and "esmc_6b_x_qwen3_32b_organism_scrubbed_bridge" in org_scr:
+        bars.append((
+            "ESM-C 6B $\\times$ 32B (no org.)",
+            org_scr["esmc_6b_x_qwen3_32b_organism_scrubbed_bridge"]["recall_at_10"] * 100.0,
+            OA,
+        ))
+    bars.append(("ESM-C 6B $\\times$ 32B", grid["esmc_6b"][q_top]["multimodal_bridge"]["recall_at_10"] * 100.0, OB))
     y_pos = np.arange(len(bars))
     vals = [b[1] for b in bars]
     cols = [b[2] for b in bars]
@@ -546,13 +563,13 @@ def plot_perplexity_inflection_figure(res: dict, fig_dir: str):
 
     ax.axvspan(q_params_b[2], 38.0, color=WARM, alpha=0.68, zorder=0)
 
-    # Small-scale log-linear extrapolations (0.6B-4B for sem/tot; 0.6B-1.7B for syntax)
+    # Uniform small-scale log-linear extrapolation window (0.6B-4B) for all three curves
     x_grid_b = np.geomspace(q_params_b[0], q_params_b[-1], 60)
     x_grid_log = np.log10(x_grid_b * 1000.0)
 
     c_sem = np.polyfit(log10_n[:3], sem[:3], 1)
     c_tot = np.polyfit(log10_n[:3], tot[:3], 1)
-    c_syn = np.polyfit(log10_n[:2], syn[:2], 1)
+    c_syn = np.polyfit(log10_n[:3], syn[:3], 1)
 
     ax.plot(x_grid_b, np.polyval(c_sem, x_grid_log), ls=":", lw=1.0, color=TEAL, alpha=0.75, zorder=2)
     ax.plot(x_grid_b, np.polyval(c_tot, x_grid_log), ls=":", lw=1.0, color=INK, alpha=0.70, zorder=2,
@@ -598,8 +615,8 @@ def plot_perplexity_inflection_figure(res: dict, fig_dir: str):
     def _rate(arr, i0, i1):
         return float(-(arr[i1] - arr[i0]) / (log10_n[i1] - log10_n[i0]))
 
-    groups = ["Small scale\n(0.6B–4B)", "Inflection step\n(4B–8B)", "Large scale\n(4B–32B)"]
-    idx_pairs = [(0, 2), (2, 3), (2, 5)]
+    groups = ["Small scale\n(0.6B–4B)", "Inflection step\n(4B–8B)", "Post-inflection\n(8B–32B)"]
+    idx_pairs = [(0, 2), (2, 3), (3, 5)]
     series = [
         ("Syntax $H(X \\mid U)$", syn, SLATE),
         ("Math symbols", sym, OA),
@@ -634,11 +651,13 @@ def plot_perplexity_inflection_figure(res: dict, fig_dir: str):
 def main():
     res_path = os.path.join(ROOT, "results", "foundation_scaling_results.json")
     res = json.load(open(res_path, "r", encoding="utf-8"))
+    rev_path = os.path.join(ROOT, "results", "reviewer_controls_results.json")
+    rev_ctrl = json.load(open(rev_path, "r", encoding="utf-8")) if os.path.exists(rev_path) else None
     fig_dir = os.path.join(ROOT, "figures")
     plot_perplexity_inflection_figure(res, fig_dir)
-    plot_main_scaling_figure(res, fig_dir)
-    plot_si_diagnostics_figure(res, fig_dir)
-    plot_si_cross_modal_figure(res, fig_dir)
+    plot_main_scaling_figure(res, fig_dir, rev_ctrl=rev_ctrl)
+    plot_si_diagnostics_figure(res, fig_dir, rev_ctrl=rev_ctrl)
+    plot_si_cross_modal_figure(res, fig_dir, rev_ctrl=rev_ctrl)
 
 
 if __name__ == "__main__":

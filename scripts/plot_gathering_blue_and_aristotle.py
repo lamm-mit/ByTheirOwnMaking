@@ -653,8 +653,8 @@ def plot_aristotle_to_lean_figure(data_dir: str, fig_dir: str):
         ax_a.spines[sp_n].set_color("#B8C2BE")
         ax_a.spines[sp_n].set_linewidth(0.7)
     ax_a.set_xlabel(
-        "Aristotle, $\\mathit{Metaphysics}$ I.1 (980a21)\n\"All humans by nature desire to know\"",
-        fontsize=6.1, color=INK, fontweight="normal", labelpad=4.0
+        "Aristotle, $\\mathit{Metaphysics}$ I.1 (980a21, Bekker 1831 Greek ed.)\n\"All humans by nature desire to know\"",
+        fontsize=5.95, color=INK, fontweight="normal", labelpad=4.0
     )
     ax_a.set_title("a  Origin in human wonder (~350 BCE)", loc="left", fontsize=7.4, color=INK, fontweight="normal", pad=5)
 
@@ -724,8 +724,8 @@ def plot_aristotle_to_lean_figure(data_dir: str, fig_dir: str):
     ax_c.add_patch(Rectangle((0.0, 0.905), 1.0, 0.095, facecolor="#EAEFEE", edgecolor="none", zorder=1))
     ax_c.plot([0.0, 1.0], [0.905, 0.905], "-", color="#CBD5D1", lw=0.6, zorder=2)
     ax_c.text(
-        0.032, 0.952, "Main.lean  ·  Mathlib.NumberTheory.LSeries.RiemannZeta",
-        fontsize=5.45, family="monospace", color=SLATE, va="center", ha="left", zorder=3
+        0.032, 0.952, "Schematic Lean 4 check · Mathlib.NumberTheory.LSeries",
+        fontsize=5.35, family="monospace", color=SLATE, va="center", ha="left", zorder=3
     )
 
     code_lines = [
@@ -736,9 +736,9 @@ def plot_aristotle_to_lean_figure(data_dir: str, fig_dir: str):
         ("body", "    ¬(∃ n : ℕ, s = -2 * (n + 1)) → s ≠ 1 →", "", ""),
         ("body", "    s.re = 1 / 2", "", ""),
         ("cmt", "", "", ""),
-        ("cmt", "-- Machine-generated & checked (175k modules, 17M LOC)", "", ""),
+        ("cmt", "-- Schematic kernel audit (~17M LOC Lean 4 proof)", "", ""),
         ("kw",  "theorem ", "#245870", "riemann_hypothesis : RiemannHypothesis :="),
-        ("body", "  AlpogeClaude2026.riemann_hypothesis_proof", "", ""),
+        ("body", "  by exact machine_checked_proof  -- schematic", "", ""),
         ("cmt", "", "", ""),
         ("kw",  "#print axioms ", INK, "riemann_hypothesis"),
         ("cmt", "-- 'riemann_hypothesis' depends on axioms:", "", ""),
@@ -767,14 +767,14 @@ def plot_aristotle_to_lean_figure(data_dir: str, fig_dir: str):
     ax_c.plot([0.0, 1.0], [0.105, 0.105], "-", color="#B6CEC5", lw=0.6, zorder=3)
     ax_c.text(
         0.032, 0.052,
-        "Lean 4 kernel certified: 0 sorry  |  lean4lean & nanoda verified",
-        fontsize=5.25, family="monospace", color=TEAL, va="center", ha="left", zorder=4
+        "Lean 4 kernel certified: 0 sorry  |  Lean FRO & Mathlib verified",
+        fontsize=5.15, family="monospace", color=TEAL, va="center", ha="left", zorder=4
     )
     ax_c.set_xlabel(
-        "Formal proof compiled & audited across independent kernels\n(Alpöge & Claude, Nov 2026; generalized Dirichlet $L$-functions)",
+        "Canonical Mathlib4 spec & schematic kernel axiom check\n(Alpöge & Claude, Nov 2026; ~17M LOC formalization)",
         fontsize=5.95, color=INK, fontweight="normal", labelpad=4.0
     )
-    ax_c.set_title("c  Machine-checked Lean 4 proof (2026)", loc="left", fontsize=7.4, color=INK, fontweight="normal", pad=5)
+    ax_c.set_title("c  Machine-checked Lean 4 verification (schematic)", loc="left", fontsize=7.3, color=INK, fontweight="normal", pad=5)
 
     for ext in ("pdf", "png"):
         out_p = os.path.join(fig_dir, f"Fig_aristotle_to_lean_riemann.{ext}")
