@@ -6,3 +6,8 @@ sympy>=1.12
 scikit-learn>=1.4.0
 numpy>=1.26.0
 matplotlib>=3.8.0
+# Optional GPU atomistic world packages for src/alchemi_rsi_experiment.py:
+# nvalchemi-toolkit>=0.3.0
+# warp-lang>=1.15.0
+# mace-torch>=0.3.14
+# ase>=3.23.0

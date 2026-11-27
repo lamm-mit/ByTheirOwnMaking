@@ -41,7 +41,9 @@ def main():
     if not args.plot_only:
         run_step([py, "src/foundation_scaling_experiment.py", "--n-math", "60", "--n-rollouts", "8"])
         run_step([py, "scripts/recompute_constitutive_physics.py"])
+        run_step([py, "src/alchemi_rsi_experiment.py"])
     run_step([py, "scripts/plot_foundation_scaling.py"])
+    run_step([py, "scripts/plot_alchemi_discovery.py"])
     print("\nAll requested steps completed successfully.")
 
 
