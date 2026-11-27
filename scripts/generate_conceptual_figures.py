@@ -24,6 +24,7 @@ for sc in [
     "shared_emergence_smooth.py",
     "epistemic_ring_progression.py",
     "discovery_regime_architecture.py",
+    "plot_gathering_blue_and_aristotle.py",
 ]:
     path = os.path.join(SCRIPTS_DIR, sc)
     if os.path.exists(path):

@@ -48,7 +48,18 @@ To test our three information-theoretic propositions directly on real foundation
 </p>
 
 <p align="center">
-  <img src="figures/Fig_alloy_crystal_gallery.png" width="90%" alt="Complete 3D Gallery of All 24 Binary FCC Crystal Alloy Designs (16 Training/Lab vs. 8 Held-Out OOD Test)"/>
+  <img src="figures/Fig_alloy_crystal_gallery.png" width="94%" alt="Complete 3D Gallery of All 24 Binary FCC Crystal Alloy Designs (16 Training/Lab vs. 8 Held-Out OOD Test)"/>
+</p>
+
+6. **Seeing Beyond — Weaving, *Gathering Blue*, and Twenty-Four Centuries from Aristotle to Machine-Checked `Lean 4` (`Fig_gathering_blue_weaving.pdf` & `Fig_aristotle_to_lean_riemann.pdf`)**  
+   Visualizes how macro-scale world structure $I(X; U)$ emerges from local thread crossings $H(X \mid U)$ within an existing palette $\mathcal{Z}_0$ versus how introducing a new primary axis ($\mathcal{Z}_0 \oplus \Delta\mathcal{Z}_\perp$, *woad blue*) opens previously unrepresentable states, alongside the historical arc from Aristotle's *Metaphysics* (`980a21`) and Riemann's critical line $\operatorname{Re}(s) = \tfrac{1}{2}$ to machine-checked `Lean 4` formal verification.
+
+<p align="center">
+  <img src="figures/Fig_gathering_blue_weaving.png" width="94%" alt="Weaving and Gathering Blue: Emergent Macro-Structure vs. Basis Expansion"/>
+</p>
+
+<p align="center">
+  <img src="figures/Fig_aristotle_to_lean_riemann.png" width="94%" alt="From Aristotle's Metaphysics (980a21) to Riemann's Critical Line and Machine-Checked Lean 4 Proof"/>
 </p>
 
 ---
@@ -65,7 +76,8 @@ ByTheirOwnMaking/
 │   ├── silkome_multimodal.jsonl            # 155 spider individuals (SilkomeDB WAXS/Optical + Tensile)
 │   ├── alchemi_mace_alloy_world.jsonl      # 360 MACE-MP-0 + FIRE2 relaxed 3D binary FCC alloy-defect supercells
 │   ├── alchemi_crystal_gallery_24.json     # 3D initial & FIRE2-relaxed structures for all 24 binary FCC alloy designs
-│   └── alchemi_showcase_structures.json    # 3D initial & FIRE2-relaxed atomic coordinates for supercell visualization
+│   ├── alchemi_showcase_structures.json    # 3D initial & FIRE2-relaxed atomic coordinates for supercell visualization
+│   └── aristotle_metaphysica_980a.png      # Public-domain Bekker critical Greek page of Aristotle's Metaphysics I.1 (980a21)
 ├── src/
 │   ├── foundation_scaling_experiment.py    # 14-model GPU evaluation suite (Qwen3 0.6B-32B + ESM-2/ESM-C 8M-6B)
 │   ├── alchemi_rsi_experiment.py           # Closed-loop NVIDIA ALCHEMI + MACE-MP-0 + OrthogonalExpandingLoRALinear suite
@@ -77,7 +89,8 @@ ByTheirOwnMaking/
 │   ├── export_crystal_gallery_24.py        # Exports 3D MACE-MP-0 + FIRE2 structures for all 24 binary alloy designs
 │   ├── plot_foundation_scaling.py          # Generates Fig_perplexity_inflection, Fig_foundation_scaling, Fig_S1, Fig_S2
 │   ├── plot_alchemi_discovery.py           # Generates Fig_alchemi_closed_loop, Fig_alloy_crystal_gallery & Fig_S3
-│   ├── generate_conceptual_figures.py      # Generates conceptual schematics (Figs. 1-5)
+│   ├── plot_gathering_blue_and_aristotle.py# Generates Fig_gathering_blue_weaving & Fig_aristotle_to_lean_riemann
+│   ├── generate_conceptual_figures.py      # Generates conceptual schematics (Figs. 1-5, 10, 11)
 │   └── run_all_experiments.py              # Master CLI entrypoint (--plot-only or full GPU run)
 ├── results/
 │   ├── foundation_scaling_results.json     # Complete 14-model passive scaling metrics, 48-pair matrices & CIs
