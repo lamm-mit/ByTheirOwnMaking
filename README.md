@@ -40,11 +40,15 @@ To test our three information-theoretic propositions directly on real foundation
 4. **The Epistemic Wall Separating Static Corpora ($U_\parallel$) from Unrecorded Physical Processes ($U_\perp$) (`Fig_foundation_scaling.pdf` panel d)**  
    Across $750\times$ protein scale (`8M -> 6B`), linear probes on frozen sequence embeddings recover sequence-encoded 3D X-ray crystallographic secondary structure ($U_\parallel$: $\alpha$-helix $R^2 = 0.892$, $\beta$-sheet $R^2 = 0.856$, per-residue $Q_3 = 86.8\%$, $Q_8 = 76.5\%$), yet remain **pinned at $R^2 \approx 0.00$ (`-0.067` to `-0.045`)** under 5-fold genus-disjoint cross-validation on 155 wet-lab spider-silk fibers (`SilkomeDB` WAXS crystallinity, birefringence, modulus, strength, and toughness, governed by unrecorded spinning-duct conditions $U_\perp$).
 
-5. **Breaking the Passive Wall via Closed-Loop 3D Atomistic Self-Revision & Orthogonal Subspace Expansion (`Fig_alchemi_closed_loop.pdf` & `Fig_S3_alchemi_diagnostics.pdf`)**  
-   Couples `Qwen3` (`0.6B`–`32.8B`) directly to GPU-batched 3D FCC binary-alloy supercell relaxations (`NVIDIA ALCHEMI` + `MACE-MP-0` + `FIRE2`) across 360 crystals spanning 8 transition/simple metals (`Al, Ag, Au, Cu, Pd, Ni, Pt, Rh`; 16 active-laboratory alloys vs. 8 strictly held-out unseen test alloys). Whereas every passive model up to `32.8B` stalls on unseen-alloy finite-strain vacancy softening (`MAE = 8.23–11.41 GPa`, `32B` $\ln\mathcal{P}_{U_\perp} = 1.544$ nats) and unverified `maj@6` synthetic self-loops diverge monotonically (`3.07 -> 8.18` nats), world-verified `OrthogonalExpandingLoRALinear` updates ($\mathcal{Z}_t \hookrightarrow \mathcal{Z}_t \oplus \Delta\mathcal{Z}_{t+1}$; `0.000000` off-diagonal subspace overlap and `0.00000000` $\mathcal{C}_0$ input leakage) drive `4B` and `8B` frontier loss more than $2\times$ below the `32.8B` wall (`3.40 -> 0.63` nats; unseen-alloy `MAE = 1.64 GPa`, $R^2 = 0.58$ on $\sigma_{\mathrm{hyd}}$), double effective latent dimensionality ($d_{\mathrm{eff}}: 10.2 \to 21.3$, `97%` in $\mathcal{Z}_0^\perp$; vs. unconstrained rank-1 collapse `15.8 -> 1.29–3.0` and $20\times$ $U_\parallel$ forgetting), and preserve prior equilibrium mechanics (`8B` $U_\parallel$ `MAE = 0.37 GPa`, $R^2 = 0.923$).
+5. **Breaking the Passive Wall via Closed-Loop 3D Atomistic Self-Revision & Orthogonal Subspace Expansion (`Fig_alchemi_closed_loop.pdf`, `Fig_alloy_crystal_gallery.pdf` & `Fig_S3_alchemi_diagnostics.pdf`)**  
+   Couples `Qwen3` (`0.6B`–`32.8B`) directly to GPU-batched 3D FCC binary-alloy supercell relaxations (`NVIDIA ALCHEMI` + `MACE-MP-0` + `FIRE2`) across 360 crystals spanning 8 transition/simple metals (`Al, Ag, Au, Cu, Pd, Ni, Pt, Rh`) and 24 binary alloy designs (16 training/active-laboratory alloys vs. 8 strictly held-out unseen test alloys). Whereas every passive model up to `32.8B` stalls on unseen-alloy finite-strain vacancy softening (`MAE = 8.23–11.41 GPa`, `32B` $\ln\mathcal{P}_{U_\perp} = 1.544$ nats) and unverified `maj@6` synthetic self-loops diverge monotonically (`3.07 -> 8.18` nats), world-verified `OrthogonalExpandingLoRALinear` updates ($\mathcal{Z}_t \hookrightarrow \mathcal{Z}_t \oplus \Delta\mathcal{Z}_{t+1}$; `0.000000` off-diagonal subspace overlap and `0.00000000` $\mathcal{C}_0$ input leakage) drive `4B` and `8B` frontier loss more than $2\times$ below the `32.8B` wall (`3.40 -> 0.63` nats; unseen-alloy `MAE = 1.64 GPa`, $R^2 = 0.58$ on $\sigma_{\mathrm{hyd}}$), double effective latent dimensionality ($d_{\mathrm{eff}}: 10.2 \to 21.3$, `97%` in $\mathcal{Z}_0^\perp$; vs. unconstrained rank-1 collapse `15.8 -> 1.29–3.0` and $20\times$ $U_\parallel$ forgetting), and preserve prior equilibrium mechanics (`8B` $U_\parallel$ `MAE = 0.37 GPa`, $R^2 = 0.923$).
 
 <p align="center">
   <img src="figures/Fig_alchemi_closed_loop.png" width="94%" alt="Closed-Loop 3D Atomistic Discovery and Orthogonal Subspace Expansion"/>
+</p>
+
+<p align="center">
+  <img src="figures/Fig_alloy_crystal_gallery.png" width="90%" alt="Complete 3D Gallery of All 24 Binary FCC Crystal Alloy Designs (16 Training/Lab vs. 8 Held-Out OOD Test)"/>
 </p>
 
 ---
@@ -60,6 +64,7 @@ ByTheirOwnMaking/
 │   ├── scaling_pdb_30dedup_rcsb.jsonl      # 860 <30%-seq-id RCSB PDB crystal structures + scrubbed prose
 │   ├── silkome_multimodal.jsonl            # 155 spider individuals (SilkomeDB WAXS/Optical + Tensile)
 │   ├── alchemi_mace_alloy_world.jsonl      # 360 MACE-MP-0 + FIRE2 relaxed 3D binary FCC alloy-defect supercells
+│   ├── alchemi_crystal_gallery_24.json     # 3D initial & FIRE2-relaxed structures for all 24 binary FCC alloy designs
 │   └── alchemi_showcase_structures.json    # 3D initial & FIRE2-relaxed atomic coordinates for supercell visualization
 ├── src/
 │   ├── foundation_scaling_experiment.py    # 14-model GPU evaluation suite (Qwen3 0.6B-32B + ESM-2/ESM-C 8M-6B)
@@ -69,8 +74,9 @@ ByTheirOwnMaking/
 │   ├── prepare_scaling_benchmarks.py       # Deterministic curation of NLL, MATH-500, physics & <30%-id PDB splits
 │   ├── enrich_pdb_rcsb_metadata.py         # RCSB GraphQL metadata fetch + zero-match fold-leakage scrubber
 │   ├── recompute_constitutive_physics.py   # Untruncated Gen64 + exact candidate LogProb constitutive evaluation
+│   ├── export_crystal_gallery_24.py        # Exports 3D MACE-MP-0 + FIRE2 structures for all 24 binary alloy designs
 │   ├── plot_foundation_scaling.py          # Generates Fig_perplexity_inflection, Fig_foundation_scaling, Fig_S1, Fig_S2
-│   ├── plot_alchemi_discovery.py           # Generates 6-panel Fig_alchemi_closed_loop and Fig_S3_alchemi_diagnostics
+│   ├── plot_alchemi_discovery.py           # Generates Fig_alchemi_closed_loop, Fig_alloy_crystal_gallery & Fig_S3
 │   ├── generate_conceptual_figures.py      # Generates conceptual schematics (Figs. 1-5)
 │   └── run_all_experiments.py              # Master CLI entrypoint (--plot-only or full GPU run)
 ├── results/

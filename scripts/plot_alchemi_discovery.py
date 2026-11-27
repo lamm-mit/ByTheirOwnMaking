@@ -70,14 +70,14 @@ ORTH_CMAP = LinearSegmentedColormap.from_list(
 )
 
 ELEM_COLORS = {
-    "Rh": ("#5A7684", "#A9C0CC"),
-    "Ni": ("#13795B", "#78C9B0"),
-    "Pt": ("#4A5D66", "#9DB2BC"),
-    "Cu": ("#D67237", "#F7B58D"),
-    "Pd": ("#68827A", "#B7CCC5"),
-    "Au": ("#C9962C", "#F2D488"),
-    "Ag": ("#808E95", "#CBD5DA"),
-    "Al": ("#6E9B8E", "#BCE0D5"),
+    "Al": ("#84B3A6", "#DCF2EC"),
+    "Ag": ("#A4B2B8", "#EDF3F5"),
+    "Au": ("#CF982A", "#F8DF95"),
+    "Cu": ("#D66B32", "#F9B68E"),
+    "Pd": ("#8C7A6B", "#DFD4CA"),
+    "Ni": ("#13795B", "#7BCDB3"),
+    "Pt": ("#3B4F5E", "#96ABB8"),
+    "Rh": ("#5B82A6", "#B8D2E8"),
 }
 
 
@@ -171,15 +171,18 @@ def _draw_single_supercell(
             ax.plot([c_x[u], c_x[v]], [c_y[u], c_y[v]], "--", color="#9CA9A4", lw=0.65, alpha=0.72, zorder=1)
 
     n_at = len(pos_rel)
+    a_eff = float(np.linalg.norm(cell[0])) / 2.0
+    bond_cut = max(3.05, 0.84 * a_eff)
+    host_sym = struct.get("host") or struct.get("spec", {}).get("host", syms[0])
     bonds = []
     for i in range(n_at):
         for j in range(i + 1, n_at):
             dist = float(np.linalg.norm(pos_rel[i] - pos_rel[j]))
-            if dist < 3.18:
+            if dist < bond_cut:
                 bonds.append((0.5 * (a_z[i] + a_z[j]), i, j))
     bonds.sort(key=lambda t: t[0], reverse=True)
     for _, i, j in bonds:
-        ax.plot([a_x[i], a_x[j]], [a_y[i], a_y[j]], "-", color="#B8C4BF", lw=0.62, alpha=0.55, zorder=2)
+        ax.plot([a_x[i], a_x[j]], [a_y[i], a_y[j]], "-", color="#B8C4BF", lw=0.58, alpha=0.55, zorder=2)
 
     order = np.argsort(-a_z)
     r_atom = 0.34 * scale_2d
@@ -187,9 +190,11 @@ def _draw_single_supercell(
         el = syms[idx]
         base_col, hi_col = ELEM_COLORS.get(el, (TEAL, TINT))
         cx, cy = float(a_x[idx]), float(a_y[idx])
-        ax.add_patch(Circle((cx, cy), radius=r_atom, facecolor=base_col, edgecolor=INK, lw=0.38, zorder=4))
+        is_sol = (el != host_sym)
+        ax.add_patch(Circle((cx, cy), radius=r_atom * (1.05 if is_sol else 1.0), facecolor=base_col,
+                            edgecolor=INK, lw=(0.56 if is_sol else 0.36), zorder=4))
         ax.add_patch(Circle((cx - 0.10 * scale_2d, cy + 0.11 * scale_2d), radius=0.13 * scale_2d,
-                            facecolor=hi_col, edgecolor="none", alpha=0.82, zorder=4.2))
+                            facecolor=hi_col, edgecolor="none", alpha=0.84, zorder=4.2))
 
         dx = (a_x[idx] - i_x[idx]) * disp_gain
         dy = (a_y[idx] - i_y[idx]) * disp_gain
@@ -787,11 +792,153 @@ def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str):
     print("[PLOT] Saved Fig_S3_alchemi_diagnostics.pdf/.png")
 
 
+def plot_crystal_gallery_figure(gallery_24: list[dict], elem_props: dict, fig_dir: str):
+    """
+    Render a complete 24-system 3D binary FCC crystal gallery:
+      - Panel (a): All 16 training & active-laboratory alloy designs (4 C_0 equilibrium U_|| + 12 active ALCHEMI U_|_)
+      - Panel (b): All 8 strictly held-out unseen OOD test alloy designs (U_|_, never queried in training/exploration)
+    """
+    train_16 = [g for g in gallery_24 if g["gallery_group"] != "ood_test_u_perp"]
+    ood_8 = [g for g in gallery_24 if g["gallery_group"] == "ood_test_u_perp"]
+
+    fig = plt.figure(figsize=(8.40, 9.25), dpi=300)
+    gs_master = fig.add_gridspec(
+        2, 1, height_ratios=[4.0, 1.98],
+        left=0.020, right=0.980, top=0.900, bottom=0.042, hspace=0.235
+    )
+    gs_top = gs_master[0].subgridspec(4, 4, wspace=0.02, hspace=0.40)
+    gs_bot = gs_master[1].subgridspec(2, 4, wspace=0.02, hspace=0.42)
+
+    # Top two-row element + defect legend (ordered cleanly across rows for ncol=5)
+    elems_sorted = sorted(elem_props.keys(), key=lambda e: elem_props[e]["B0_GPa"])
+    row1_el = elems_sorted[:5]   # Al, Ag, Au, Cu, Pd
+    row2_el = elems_sorted[5:]   # Ni, Pt, Rh
+
+    def _el_handle(el_sym: str):
+        bc, _ = ELEM_COLORS[el_sym]
+        b0 = int(round(elem_props[el_sym]["B0_GPa"]))
+        return Line2D(
+            [0], [0], marker="o", color="none", mfc=bc, mec=INK, mew=0.45, ms=5.5,
+            label=f"{el_sym} ($B_0={b0}$ GPa)"
+        )
+
+    h_vac = Line2D([0], [0], marker="s", color="none", mfc=WARM, mec=OB, mew=0.9, ms=5.3, label="Vacancy cage $V$")
+    h_rel = Line2D([0], [0.5], color=OB, lw=1.05, marker=">", mfc=OB, mec=OB, ms=3.8, label="FIRE2 shell $\\Delta\\mathbf{r}$")
+
+    row2_items = [_el_handle(e) for e in row2_el] + [h_vac, h_rel]
+    col_major_handles = []
+    for col_i in range(5):
+        col_major_handles.append(_el_handle(row1_el[col_i]))
+        col_major_handles.append(row2_items[col_i])
+
+    leg = fig.legend(
+        handles=col_major_handles,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.992),
+        ncol=5,
+        frameon=True,
+        facecolor="white",
+        edgecolor=GRID,
+        fontsize=5.55,
+        handlelength=1.45,
+        handletextpad=0.40,
+        columnspacing=1.05,
+        borderpad=0.38,
+        labelspacing=0.32,
+    )
+    leg.get_frame().set_linewidth(0.6)
+
+    def _render_card(ax, item: dict, is_ood: bool = False):
+        ax.set_xticks([])
+        ax.set_yticks([])
+        is_c0 = (item["gallery_group"] == "train_c0_u_parallel")
+        if is_ood:
+            bg_col, bd_col, bd_lw = "#FCF7F2", OB, 0.80
+        elif is_c0:
+            bg_col, bd_col, bd_lw = "#F3F8F6", "#A9C5BB", 0.68
+        else:
+            bg_col, bd_col, bd_lw = "#FAFBFA", "#CED7D3", 0.60
+
+        ax.set_facecolor(bg_col)
+        for sp_n in ("top", "right", "left", "bottom"):
+            ax.spines[sp_n].set_visible(True)
+            ax.spines[sp_n].set_color(bd_col)
+            ax.spines[sp_n].set_linewidth(bd_lw)
+
+        cell = np.array(item["cell"], dtype=np.float64)
+        a_eff = float(np.linalg.norm(cell[0])) / 2.0
+        sc_2d = 0.72 * ((3.95 / max(a_eff, 3.2)) ** 0.62)
+        _draw_single_supercell(ax, item, x_offset=0.0, scale_2d=sc_2d, disp_gain=5.8)
+
+        ax.set_xlim(-5.75, 5.75)
+        ax.set_ylim(-4.85, 4.95)
+        ax.set_aspect("equal", adjustable="box")
+
+        h, s = item["host"], item["solute"]
+        nh, ns, nv = item["n_host"], item["n_sol"], item["n_vac"]
+        ev, gm = item["eps_v"], item["gamma"]
+        sig, drp = item["sigma_hyd_GPa"], item["anharmonic_drop_GPa"]
+
+        if is_c0:
+            lbl = (
+                f"$\\mathrm{{{h}}}_{{{nh}}}\\mathrm{{{s}}}_{{{ns}}}$ ($U_\\parallel$: $\\varepsilon_v={ev:.2f}$)\n"
+                f"$\\sigma={sig:.1f}$ GPa ($\\Delta\\sigma={drp:+.1f}$)"
+            )
+        else:
+            star = "$^*$" if is_ood else ""
+            lbl = (
+                f"$\\mathrm{{{h}}}_{{{nh}}}\\mathrm{{{s}}}_{{{ns}}}V_{{{nv}}}${star} ($\\varepsilon_v={ev:.2f}, \\gamma={gm:.2f}$)\n"
+                f"$\\sigma={sig:.1f}$ GPa ($\\Delta\\sigma_{{\\mathrm{{anh}}}}={drp:.1f}$)"
+            )
+        ax.set_xlabel(lbl, fontsize=5.55, color=INK, fontweight="normal", labelpad=2.3, linespacing=1.16)
+
+    top_axes = []
+    for idx, item in enumerate(train_16):
+        ax = fig.add_subplot(gs_top[idx // 4, idx % 4])
+        _render_card(ax, item, is_ood=False)
+        top_axes.append(ax)
+
+    bot_axes = []
+    for idx, item in enumerate(ood_8):
+        ax = fig.add_subplot(gs_bot[idx // 4, idx % 4])
+        _render_card(ax, item, is_ood=True)
+        bot_axes.append(ax)
+
+    # Trigger layout draw so aspect='equal' box coordinates are exact before placing section headers
+    fig.canvas.draw()
+    x_left = top_axes[0].get_position().x0
+    x_right = top_axes[3].get_position().x1
+    y_top_a = top_axes[0].get_position().y1
+    y_bot_a = top_axes[-1].get_position().y0
+    y_top_b = bot_axes[0].get_position().y1
+
+    fig.text(
+        x_left, y_top_a + 0.011,
+        "a  Training & active-laboratory binary FCC alloy designs (16 pairs: row 1 equilibrium $\\mathcal{C}_0$ [$U_\\parallel$]; rows 2–4 active ALCHEMI pool [$U_\\perp$])",
+        fontsize=7.60, color=INK, fontweight="normal", ha="left", va="bottom"
+    )
+
+    y_div = 0.5 * ((y_bot_a - 0.032) + (y_top_b + 0.025))
+    fig.add_artist(Line2D([x_left, x_right], [y_div, y_div], transform=fig.transFigure, color=GRID, ls="--", lw=0.80))
+    fig.text(
+        x_left, y_top_b + 0.011,
+        "b  Strictly held-out out-of-distribution (OOD) test alloy designs (8 unseen pairs $*$, never queried in training or active exploration)",
+        fontsize=7.60, color=INK, fontweight="normal", ha="left", va="bottom"
+    )
+
+    for ext in ("pdf", "png"):
+        out_p = os.path.join(fig_dir, f"Fig_alloy_crystal_gallery.{ext}")
+        fig.savefig(out_p, dpi=300)
+    plt.close(fig)
+    print("[PLOT] Saved 24-system Fig_alloy_crystal_gallery.pdf/.png")
+
+
 def main():
     res_path = os.path.join(ROOT, "results", "alchemi_rsi_results.json")
     geom_path = os.path.join(ROOT, "results", "alchemi_latent_geometry.npz")
     world_path = os.path.join(ROOT, "data", "alchemi_mace_alloy_world.jsonl")
     show_path = os.path.join(ROOT, "data", "alchemi_showcase_structures.json")
+    gal_path = os.path.join(ROOT, "data", "alchemi_crystal_gallery_24.json")
     fig_dir = os.path.join(ROOT, "figures")
     os.makedirs(fig_dir, exist_ok=True)
 
@@ -804,6 +951,10 @@ def main():
 
     plot_main_alchemi_figure(res, geom, world_rows, showcase, fig_dir)
     plot_si_alchemi_diagnostics(res, geom, fig_dir)
+    if os.path.exists(gal_path):
+        with open(gal_path, "r", encoding="utf-8") as fh:
+            gallery_24 = json.load(fh)
+        plot_crystal_gallery_figure(gallery_24, res["element_mace_constants"], fig_dir)
 
 
 if __name__ == "__main__":
