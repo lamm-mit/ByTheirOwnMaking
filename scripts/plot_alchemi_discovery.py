@@ -355,7 +355,7 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
         Line2D([0], [0], marker="s", color="none", mfc=WARM, mec=OB, mew=0.85, ms=5.0, label="Vacancy $V$ + FIRE2 $\\Delta\\mathbf{r}$"),
     ]
     _inside_legend(ax, handles=leg_handles, loc="upper left", fs=4.95, ncol=3, columnspacing=0.55)
-    ax.set_title("a  3D MACE-MP-0 + FIRE2 relaxed FCC alloy supercells", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=5)
+    ax.set_title("a  3D MACE-MP-0 + FIRE2 partially relaxed (35-step) supercells", loc="left", fontsize=7.6, color=INK, fontweight="normal", pad=5)
 
     # ------------------------------------------------------------------
     # Panel (b): 8-Element Binary FCC Alloy Map (Lab Pool vs. Unseen Test)
@@ -475,7 +475,11 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
     ax = axes[1, 1]
     _style_ax(ax, grid_axis="both")
 
-    mae_32b_perp = passive["qwen3_32b"]["u_perp"]["mae_joint_GPa"]
+    p6_lad = (rev_ctrl or {}).get("phase6_round2_critical_controls", {}).get("truncation_free_passive_ladder", {}).get("ladder", [])
+    if p6_lad:
+        mae_32b_perp = next(m["prefill_boxed"]["u_perp"]["mae_joint_GPa"] for m in p6_lad if m["tag"] == "qwen3_32b")
+    else:
+        mae_32b_perp = passive["qwen3_32b"]["u_perp"]["mae_joint_GPa"]
     mae_self_perp = np.array([r["u_perp"]["mae_joint_GPa"] for r in arm_4b_self])
     mae_4b_perp = np.array([r["u_perp"]["mae_joint_GPa"] for r in arm_4b_orth])
     mae_8b_perp = np.array([r["u_perp"]["mae_joint_GPa"] for r in arm_8b_orth])
@@ -499,8 +503,15 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
     ax.plot(gens, mae_8b_perp, "-^", color=INK, lw=1.45, ms=3.9, zorder=5,
             label=f"8B orthogonal $U_\\perp$ ({mae_8b_perp[0]:.1f}$\\to${mae_8b_perp[-1]:.2f})")
 
-    ax.plot(gens, mae_naiv_par, ":D", color=OA, lw=1.35, ms=3.7, mfc="white", mew=1.1, zorder=4,
-            label=f"4B unconstrained $U_\\parallel$ ({mae_naiv_par[0]:.2f}$\\to${mae_naiv_par[-1]:.2f})")
+    p6_abl = (rev_ctrl or {}).get("phase6_round2_critical_controls", {}).get("frozen_base_4b_lora_ablations", {})
+    if "frozen_base_unconstrained_no_replay_lr2e4" in p6_abl:
+        fb_unc = p6_abl["frozen_base_unconstrained_no_replay_lr2e4"]["trajectory"]
+        mae_fb_unc = np.array([r["u_parallel"]["mae_joint_GPa"] for r in fb_unc])
+        ax.plot(gens, mae_fb_unc, ":D", color=OA, lw=1.35, ms=3.7, mfc="white", mew=1.1, zorder=4,
+                label=f"4B unconst. no-rep $U_\\parallel$ (pk {np.max(mae_fb_unc):.2f})")
+    else:
+        ax.plot(gens, mae_naiv_par, ":D", color=OA, lw=1.35, ms=3.7, mfc="white", mew=1.1, zorder=4,
+                label=f"4B unconstrained $U_\\parallel$ ({mae_naiv_par[0]:.2f}$\\to${mae_naiv_par[-1]:.2f})")
     if "active_orthogonal_seed101" in p5:
         par_s3 = np.mean(
             [[r["u_parallel"]["mae_joint_GPa"] for r in p5[k]["trajectory"]]
@@ -758,9 +769,17 @@ def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str, rev_ctrl: d
     ax = axes[1, 0]
     _style_ax(ax, grid_axis="both")
 
-    p_params = np.array([m["params_b"] for m in passive_list])
-    p_labels = [m["label"] for m in passive_list]
-    p_mae_perp = np.array([m["u_perp"]["mae_joint_GPa"] for m in passive_list])
+    p6_lad = (rev_ctrl or {}).get("phase6_round2_critical_controls", {}).get("truncation_free_passive_ladder", {}).get("ladder", [])
+    if p6_lad and len(p6_lad) == len(passive_list):
+        p_params = np.array([m["params_b"] for m in p6_lad])
+        p_labels = [m["label"] for m in p6_lad]
+        p_mae_perp = np.array([m["prefill_boxed"]["u_perp"]["mae_joint_GPa"] for m in p6_lad])
+        p_mae_par = np.array([m["prefill_boxed"]["u_parallel"]["mae_joint_GPa"] for m in p6_lad])
+    else:
+        p_params = np.array([m["params_b"] for m in passive_list])
+        p_labels = [m["label"] for m in passive_list]
+        p_mae_perp = np.array([m["u_perp"]["mae_joint_GPa"] for m in passive_list])
+        p_mae_par = None
 
     cl_params = np.array([0.60, 4.02, 8.19])
     cl_perp = np.array([
@@ -777,7 +796,10 @@ def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str, rev_ctrl: d
     ax.axhline(hooke_base["test_u_perp"]["mae_joint_GPa"], color=SLATE, ls=":", lw=0.95, zorder=1,
                label=f"Linear Hooke $U_\\perp$ ({hooke_base['test_u_perp']['mae_joint_GPa']:.1f} GPa)")
     ax.plot(p_params, p_mae_perp, "--s", color=OB, lw=1.35, ms=3.8, zorder=4,
-            label="Passive Qwen3 $U_\\perp$ wall (0.6B–32B)")
+            label="Passive Qwen3 $U_\\perp$ wall (100% parsed)")
+    if p_mae_par is not None:
+        ax.plot(p_params, p_mae_par, ":d", color=OA, lw=1.15, ms=3.4, mfc="white", mew=0.95, zorder=3.5,
+                label="Passive Qwen3 $U_\\parallel$ (100% parsed)")
     if "qwen3_32b_c0_adapted_ceiling" in arms:
         c32_mae = arms["qwen3_32b_c0_adapted_ceiling"]["trajectory"][0]["u_perp"]["mae_joint_GPa"]
         ax.scatter([32.76], [c32_mae], marker="P", s=34, facecolors=WARM, edgecolors=OB, linewidths=1.0, zorder=5,
@@ -832,7 +854,7 @@ def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str, rev_ctrl: d
 
     ax.set_xlim(0, lim_hi)
     ax.set_ylim(0, lim_hi)
-    ax.set_xlabel("MACE-MP-0 relaxed $\\sigma_{\\mathrm{hyd}}$ across 8 unseen alloys (GPa)", fontsize=6.7, color=INK, fontweight="normal")
+    ax.set_xlabel("MACE-MP-0 partially relaxed (35-step) $\\sigma_{\\mathrm{hyd}}$ on 8 unseen alloys (GPa)", fontsize=6.5, color=INK, fontweight="normal")
     ax.set_ylabel("Predicted $\\sigma_{\\mathrm{hyd}}$ (GPa)", fontsize=6.9, color=INK, fontweight="normal")
     ax.set_title("d  3D virial stress parity on unseen binary alloys", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=6)
     _inside_legend(ax, loc="upper left", fs=5.0)
