@@ -62,23 +62,10 @@ WOAD_RGB  = np.array([0.204, 0.439, 0.549], dtype=np.float64)      # #34708C liv
 # 1. Procedural Jacquard Warp-and-Weft Tapestry Engine
 # ==============================================================================
 
-def _render_woven_fabric(
-    motif_map: np.ndarray,
-    px_per_thread: int = 10,
-    seed: int = 42,
-) -> np.ndarray:
-    """
-    Render a realistic 3D-shaded warp-and-weft woven textile from `motif_map` (Ny x Nx):
-      0 = linen-dominant background weave (linen warp + terracotta weft)
-      1 = terracotta weft-faced motif (terracotta weft floats + linen warp ties)
-      2 = woad-blue weft-faced motif (woad-blue weft floats + linen warp ties)
-    """
+def _compute_weave_schedule(motif_map: np.ndarray, seed: int = 42) -> np.ndarray:
+    """Deterministic structured + organic Jacquard interlacing schedule (`warp_on_top` Ny x Nx)."""
     rng = np.random.default_rng(seed)
     ny, nx = motif_map.shape
-    p = px_per_thread
-    H, W = ny * p, nx * p
-
-    # Deterministic structured + jittered Jacquard interlacing schedule (warp_on_top boolean Ny x Nx)
     warp_on_top = np.zeros((ny, nx), dtype=bool)
     noise_grid = rng.uniform(0.0, 1.0, size=(ny, nx))
     for r in range(ny):
@@ -96,6 +83,28 @@ def _render_woven_fabric(
                 if noise_grid[r, c] < 0.05:
                     base_top = not base_top
                 warp_on_top[r, c] = base_top
+    return warp_on_top
+
+
+def _render_woven_fabric(
+    motif_map: np.ndarray,
+    px_per_thread: int = 8,
+    seed: int = 42,
+    warp_on_top: np.ndarray | None = None,
+) -> np.ndarray:
+    """
+    Render a realistic macro-scale warp-and-weft woven textile from `motif_map` (Ny x Nx):
+      0 = linen-dominant background weave (linen warp + terracotta weft)
+      1 = terracotta weft-faced motif (terracotta weft floats + linen warp ties)
+      2 = woad-blue weft-faced motif (woad-blue weft floats + linen warp ties)
+    """
+    rng = np.random.default_rng(seed)
+    ny, nx = motif_map.shape
+    p = px_per_thread
+    H, W = ny * p, nx * p
+
+    if warp_on_top is None:
+        warp_on_top = _compute_weave_schedule(motif_map, seed=seed)
 
     # Per-thread subtle dye/yarn variation for organic hand-spun realism
     warp_tone = 1.0 + rng.normal(0.0, 0.022, size=(1, nx))
@@ -106,17 +115,13 @@ def _render_woven_fabric(
     yy_sub, xx_sub = np.meshgrid(sub, sub, indexing="ij")  # (p, p)
 
     # Cylindrical yarn crown + spun fiber twist striations + dark edge groove
-    warp_profile = (1.03 - 0.24 * (xx_sub ** 2)) + 0.032 * np.sin(np.pi * (2.5 * xx_sub + 0.8 * yy_sub))
-    weft_profile = (1.03 - 0.24 * (yy_sub ** 2)) + 0.032 * np.sin(np.pi * (0.8 * xx_sub - 2.5 * yy_sub))
-    warp_edge = np.where(np.abs(xx_sub) > 0.83, 0.74, 1.0)
-    weft_edge = np.where(np.abs(yy_sub) > 0.83, 0.74, 1.0)
+    warp_profile = (1.04 - 0.25 * (xx_sub ** 2)) + 0.036 * np.sin(np.pi * (2.5 * xx_sub + 0.8 * yy_sub))
+    weft_profile = (1.04 - 0.25 * (yy_sub ** 2)) + 0.036 * np.sin(np.pi * (0.8 * xx_sub - 2.5 * yy_sub))
+    warp_edge = np.where(np.abs(xx_sub) > 0.82, 0.72, 1.0)
+    weft_edge = np.where(np.abs(yy_sub) > 0.82, 0.72, 1.0)
 
-    # Crossing shadow cast near the boundary where the under-thread dives beneath the over-thread
-    under_dip_warp = 1.0 - 0.16 * (yy_sub ** 2)
-    under_dip_weft = 1.0 - 0.16 * (xx_sub ** 2)
-
-    warp_tile = warp_profile * warp_edge * under_dip_warp
-    weft_tile = weft_profile * weft_edge * under_dip_weft
+    warp_base = warp_profile * warp_edge
+    weft_base = weft_profile * weft_edge
 
     img = np.zeros((H, W, 3), dtype=np.float64)
     for r in range(ny):
@@ -127,23 +132,245 @@ def _render_woven_fabric(
             m = int(motif_map[r, c])
             weft_col = WOAD_RGB if m == 2 else TERRA_RGB
             if warp_on_top[r, c]:
-                shade = warp_tile * warp_tone[0, c]
-                # Extra pinch shadow if neighbor above/below has weft on top
+                shade = warp_base * warp_tone[0, c]
+                # Crimp shadow only where float actually dives beneath neighbor weft
                 if r > 0 and not warp_on_top[r - 1, c]:
-                    shade = shade * (0.88 + 0.12 * np.clip((yy_sub + 1.0) * 1.4, 0.0, 1.0))
+                    shade = shade * (0.76 + 0.24 * np.clip((yy_sub + 1.0) * 0.85, 0.0, 1.0))
                 if r + 1 < ny and not warp_on_top[r + 1, c]:
-                    shade = shade * (0.88 + 0.12 * np.clip((1.0 - yy_sub) * 1.4, 0.0, 1.0))
+                    shade = shade * (0.76 + 0.24 * np.clip((1.0 - yy_sub) * 0.85, 0.0, 1.0))
                 cell_rgb = LINEN_RGB[None, None, :] * shade[:, :, None]
             else:
-                shade = weft_tile * wt_r
+                shade = weft_base * wt_r
                 if c > 0 and warp_on_top[r, c - 1]:
-                    shade = shade * (0.86 + 0.14 * np.clip((xx_sub + 1.0) * 1.4, 0.0, 1.0))
+                    shade = shade * (0.74 + 0.26 * np.clip((xx_sub + 1.0) * 0.85, 0.0, 1.0))
                 if c + 1 < nx and warp_on_top[r, c + 1]:
-                    shade = shade * (0.86 + 0.14 * np.clip((1.0 - xx_sub) * 1.4, 0.0, 1.0))
+                    shade = shade * (0.74 + 0.26 * np.clip((1.0 - xx_sub) * 0.85, 0.0, 1.0))
                 cell_rgb = weft_col[None, None, :] * shade[:, :, None]
             img[y0:y1, x0:x1, :] = cell_rgb
 
     return np.clip(img, 0.0, 1.0)
+
+
+def _smooth_crimp_1d(signs_1d: np.ndarray, coords: np.ndarray) -> np.ndarray:
+    """
+    Evaluate smooth continuous over (+1) / under (-1) yarn centerline height along `coords` in [0, N].
+    Multi-thread floats stay smoothly arched (+1) without artificial seams, plunging smoothly at crossings.
+    """
+    n = len(signs_1d)
+    k0 = np.clip(np.floor(coords - 0.5).astype(np.int32), 0, n - 1)
+    k1 = np.clip(k0 + 1, 0, n - 1)
+    # Boundary between cell k0 and k1 sits at u = 0.5
+    u = np.clip((coords - 0.5) - k0, 0.0, 1.0)
+    tau = np.clip((u - 0.20) / 0.60, 0.0, 1.0)
+    w_step = tau * tau * (3.0 - 2.0 * tau)
+    s0 = signs_1d[k0]
+    s1 = signs_1d[k1]
+    base = (1.0 - w_step) * s0 + w_step * s1
+    # Gentle arch relaxation along continuous floats so multi-cell floats breathe organically
+    same_float = (s0 == s1).astype(np.float64)
+    arch = 0.055 * s0 * same_float * np.cos(np.pi * (u - 0.5))
+    return base + arch
+
+
+def _render_micro_fiber_weave(
+    motif_sub: np.ndarray,
+    warp_top_sub: np.ndarray,
+    px_per_thread: int = 72,
+    seed: int = 101,
+) -> np.ndarray:
+    """
+    Stereomicroscope-grade 3D heightfield & spun-fiber renderer for Panel (a):
+    resolves continuous multi-stitch yarn floats, 3D crimp & interstitial pores,
+    2-ply S/Z twist lobes, ~22 individual spun micro-fibers per thread, raking-light
+    surface normals, crevice ambient occlusion, and delicate flyaway halo fibrils.
+    """
+    rng = np.random.default_rng(seed + 777)
+    ny, nx = motif_sub.shape
+    p = px_per_thread
+    H, W = ny * p, nx * p
+
+    yg = (np.arange(H, dtype=np.float64) + 0.5) / p  # (H,) in [0, ny]
+    xg = (np.arange(W, dtype=np.float64) + 0.5) / p  # (W,) in [0, nx]
+
+    z_warp = np.full((H, W), -10.0, dtype=np.float64)
+    crimp_warp_map = np.full((H, W), -1.0, dtype=np.float64)
+    alb_warp = np.zeros((H, W, 3), dtype=np.float64)
+    halo_warp = np.zeros((H, W), dtype=np.float64)
+
+    # 1. Build all vertical flax-linen warp yarns (2-ply S-twist + individual bast micro-fibers)
+    for c in range(nx):
+        x_lo = max(0, int(np.floor((c - 0.15) * p)))
+        x_hi = min(W, int(np.ceil((c + 1.15) * p)))
+        xs = xg[x_lo:x_hi][None, :]          # (1, w_slice)
+        ys = yg[:, None]                     # (H, 1)
+
+        ph_c = rng.uniform(0.0, 2.0 * np.pi)
+        ph_fib = rng.uniform(0.0, 2.0 * np.pi, size=4)
+        tone_c = 1.0 + rng.normal(0.0, 0.028)
+
+        signs_c = np.where(warp_top_sub[:, c], 1.0, -1.0)
+        crimp_y = _smooth_crimp_1d(signs_c, yg)[:, None]  # (H, 1)
+
+        # Slight organic centerline wander + 2-ply scalloped half-width (~85% fill -> crisp interstitial pores)
+        xc = (c + 0.5) + 0.014 * np.sin(2.0 * np.pi * (0.37 * ys + ph_c))
+        hw = 0.422 + 0.019 * np.cos(2.0 * np.pi * (1.75 * ys + ph_c)) + 0.012 * np.maximum(crimp_y, 0.0)
+        ux = (xs - xc) / hw
+        abs_ux = np.abs(ux)
+        inside = abs_ux <= 1.0
+
+        crown = np.sqrt(np.clip(1.0 - ux * ux, 0.0, 1.0))
+        # 2-ply S-twist helical rope modulation
+        ply_lobe = 0.058 * np.cos(2.0 * np.pi * (1.05 * ux + 0.88 * ys + ph_c)) * (crown ** 0.55)
+
+        # ~22 individual spun flax micro-fibers twisting diagonally along the thread
+        s_fib = ux * 10.8 + ys * 3.85 + 0.16 * np.sin(2.0 * np.pi * (0.63 * ys + ph_fib[0]))
+        fib_profile = (
+            0.52 * np.cos(2.0 * np.pi * (s_fib + ph_fib[1]))
+            + 0.31 * np.cos(2.0 * np.pi * (1.91 * s_fib + ph_fib[2]))
+            + 0.17 * np.cos(2.0 * np.pi * (3.13 * s_fib - 0.35 * ys + ph_fib[3]))
+        )
+        # Fine micro-striation sheen along fiber length
+        micro_grain = 0.025 * np.sin(2.0 * np.pi * (21.0 * ux + 7.4 * ys + ph_fib[0]))
+
+        z_local = 0.36 * crimp_y + 0.34 * crown + ply_lobe + 0.044 * fib_profile * (crown ** 0.35)
+        # Per-fiber natural flax color variation (warm ivory crowns + slightly cooler taupe grooves)
+        fib_tint = tone_c * (1.0 + 0.072 * fib_profile + micro_grain + 0.032 * np.cos(2.0 * np.pi * (1.05 * ux + 0.88 * ys + ph_c)))
+        col_local = LINEN_RGB[None, None, :] * fib_tint[:, :, None]
+        # Subtle warm golden/taupe hue shift between individual flax fibers
+        col_local[:, :, 2] *= (1.0 - 0.028 * fib_profile)
+
+        sub_z = z_warp[:, x_lo:x_hi]
+        take = inside & (z_local > sub_z)
+        sub_z[take] = z_local[take]
+        crimp_warp_map[:, x_lo:x_hi][take] = np.broadcast_to(crimp_y, z_local.shape)[take]
+        alb_warp[:, x_lo:x_hi, :][take] = col_local[take]
+
+        # Delicate flyaway surface micro-fibrils extending slightly into interstitial gap
+        fringe_band = (abs_ux > 1.0) & (abs_ux < 1.13) & (crimp_y > -0.25)
+        wisp = np.sin(2.0 * np.pi * (16.5 * ys - 3.2 * ux + ph_fib[2])) * np.cos(2.0 * np.pi * (27.0 * ys + ph_fib[3]))
+        fringe_mask = fringe_band & (wisp > 0.84)
+        fade = np.clip((1.13 - abs_ux) / 0.13, 0.0, 1.0) * 0.65
+        halo_warp[:, x_lo:x_hi] = np.maximum(halo_warp[:, x_lo:x_hi], np.where(fringe_mask, fade, 0.0))
+
+    z_weft = np.full((H, W), -10.0, dtype=np.float64)
+    crimp_weft_map = np.full((H, W), -1.0, dtype=np.float64)
+    alb_weft = np.zeros((H, W, 3), dtype=np.float64)
+    halo_weft = np.zeros((H, W), dtype=np.float64)
+
+    # 2. Build all horizontal madder-terracotta weft yarns (Z-twist + rich spun wool/bast micro-fibers)
+    for r in range(ny):
+        y_lo = max(0, int(np.floor((r - 0.15) * p)))
+        y_hi = min(H, int(np.ceil((r + 1.15) * p)))
+        ys = yg[y_lo:y_hi][:, None]          # (h_slice, 1)
+        xs = xg[None, :]                     # (1, W)
+
+        ph_r = rng.uniform(0.0, 2.0 * np.pi)
+        ph_fib = rng.uniform(0.0, 2.0 * np.pi, size=4)
+        tone_r = 1.0 + rng.normal(0.0, 0.032)
+
+        signs_r = np.where(warp_top_sub[r, :], -1.0, 1.0)
+        crimp_x = _smooth_crimp_1d(signs_r, xg)[None, :]  # (1, W)
+
+        # Check motif code per column (allows clean woad/terracotta weft color)
+        col_idx = np.clip(np.floor(xg).astype(np.int32), 0, nx - 1)
+        row_motifs = motif_sub[r, col_idx]  # (W,)
+        base_weft_rgb = np.where(row_motifs[:, None] == 2, WOAD_RGB[None, :], TERRA_RGB[None, :])[None, :, :]
+
+        yr = (r + 0.5) + 0.015 * np.sin(2.0 * np.pi * (0.33 * xs + ph_r))
+        hw = 0.432 + 0.020 * np.cos(2.0 * np.pi * (1.65 * xs + ph_r)) + 0.014 * np.maximum(crimp_x, 0.0)
+        uy = (ys - yr) / hw
+        abs_uy = np.abs(uy)
+        inside = abs_uy <= 1.0
+
+        crown = np.sqrt(np.clip(1.0 - uy * uy, 0.0, 1.0))
+        # Soft 2-ply Z-twist helical rope modulation
+        ply_lobe = 0.062 * np.cos(2.0 * np.pi * (1.02 * uy - 0.84 * xs + ph_r)) * (crown ** 0.55)
+
+        # ~22 individual spun wool/madder micro-fibers twisting along weft axis
+        s_fib = uy * 10.4 - xs * 3.70 + 0.18 * np.sin(2.0 * np.pi * (0.58 * xs + ph_fib[0]))
+        fib_profile = (
+            0.50 * np.cos(2.0 * np.pi * (s_fib + ph_fib[1]))
+            + 0.33 * np.cos(2.0 * np.pi * (1.87 * s_fib + ph_fib[2]))
+            + 0.17 * np.cos(2.0 * np.pi * (3.09 * s_fib + 0.31 * xs + ph_fib[3]))
+        )
+        micro_grain = 0.028 * np.sin(2.0 * np.pi * (20.0 * uy - 7.1 * xs + ph_fib[0]))
+
+        z_local = 0.36 * crimp_x + 0.35 * crown + ply_lobe + 0.046 * fib_profile * (crown ** 0.35)
+        fib_tint = tone_r * (1.0 + 0.082 * fib_profile + micro_grain + 0.035 * np.cos(2.0 * np.pi * (1.02 * uy - 0.84 * xs + ph_r)))
+        col_local = base_weft_rgb * fib_tint[:, :, None]
+        # Rich natural madder dye warmth in sunlit fibers vs deeper rust in fiber valleys
+        col_local[:, :, 0] *= (1.0 + 0.026 * fib_profile)
+        col_local[:, :, 2] *= (1.0 - 0.022 * fib_profile)
+
+        sub_z = z_weft[y_lo:y_hi, :]
+        take = inside & (z_local > sub_z)
+        sub_z[take] = z_local[take]
+        crimp_weft_map[y_lo:y_hi, :][take] = np.broadcast_to(crimp_x, z_local.shape)[take]
+        alb_weft[y_lo:y_hi, :, :][take] = col_local[take]
+
+        fringe_band = (abs_uy > 1.0) & (abs_uy < 1.14) & (crimp_x > -0.25)
+        wisp = np.sin(2.0 * np.pi * (15.8 * xs + 3.4 * uy + ph_fib[2])) * np.cos(2.0 * np.pi * (26.0 * xs + ph_fib[3]))
+        fringe_mask = fringe_band & (wisp > 0.83)
+        fade = np.clip((1.14 - abs_uy) / 0.14, 0.0, 1.0) * 0.65
+        halo_weft[y_lo:y_hi, :] = np.maximum(halo_weft[y_lo:y_hi, :], np.where(fringe_mask, fade, 0.0))
+
+    # 3. Composite 3D heightfields, compute exact surface normals, raking light & crevice AO
+    has_warp = z_warp > -5.0
+    has_weft = z_weft > -5.0
+    warp_wins = has_warp & (~has_weft | (z_warp >= z_weft))
+    weft_wins = has_weft & (~warp_wins)
+    void_mask = ~(has_warp | has_weft)
+
+    z_void = -0.68
+    z_surf = np.where(warp_wins, z_warp, np.where(weft_wins, z_weft, z_void))
+    albedo = np.where(
+        warp_wins[:, :, None],
+        alb_warp,
+        np.where(weft_wins[:, :, None], alb_weft, np.array([0.16, 0.12, 0.10])[None, None, :]),
+    )
+
+    # Surface gradients in thread-pitch units (step = 1/p)
+    dz_dy, dz_dx = np.gradient(z_surf, 1.0 / p, 1.0 / p)
+    normal_scale = 0.52
+    nx_s = -normal_scale * dz_dx
+    ny_s = -normal_scale * dz_dy
+    nz_s = np.ones_like(z_surf)
+    inv_norm = 1.0 / np.sqrt(nx_s * nx_s + ny_s * ny_s + nz_s * nz_s)
+    nx_s *= inv_norm
+    ny_s *= inv_norm
+    nz_s *= inv_norm
+
+    # Raking studio key light from upper-left + soft warm fill + subtle natural fiber sheen
+    lx, ly, lz = -0.45, -0.55, 0.703
+    ndotl = np.clip(nx_s * lx + ny_s * ly + nz_s * lz, 0.0, 1.0)
+    # Half-vector between L and viewer V=(0,0,1)
+    hx, hy, hz = lx, ly, lz + 1.0
+    h_norm = np.sqrt(hx * hx + hy * hy + hz * hz)
+    ndoth = np.clip((nx_s * hx + ny_s * hy + nz_s * hz) / h_norm, 0.0, 1.0)
+    sheen = 0.085 * (ndoth ** 14)
+
+    # Recessed under-thread occlusion + thread-crossing pinch crevice AO
+    active_crimp = np.where(warp_wins, crimp_warp_map, np.where(weft_wins, crimp_weft_map, -1.0))
+    under_ao = 0.54 + 0.46 * np.clip((active_crimp + 0.95) / 1.65, 0.0, 1.0)
+
+    both_present = has_warp & has_weft
+    gap_dz = np.abs(z_warp - z_weft)
+    pinch_ao = np.where(both_present, 0.74 + 0.26 * np.clip(gap_dz / 0.17, 0.0, 1.0), 1.0)
+
+    illum = (0.40 + 0.68 * ndotl) * under_ao * pinch_ao
+    rgb = albedo * illum[:, :, None] + sheen[:, :, None] * under_ao[:, :, None] * np.array([1.0, 0.96, 0.90])[None, None, :]
+
+    # Deep loom pore shadow in the tiny interstitial voids between crossing reversals
+    rgb = np.where(void_mask[:, :, None], np.array([0.14, 0.10, 0.08])[None, None, :], rgb)
+
+    # Subtle backlit flyaway micro-fibrils catching light in interstitial gaps
+    in_recess = void_mask | (active_crimp < -0.25)
+    w_halo = np.where(in_recess, halo_warp, 0.0)[:, :, None]
+    f_halo = np.where(in_recess, halo_weft, 0.0)[:, :, None]
+    rgb = rgb * (1.0 - 0.55 * w_halo) + LINEN_RGB[None, None, :] * (0.52 * w_halo)
+    rgb = rgb * (1.0 - 0.55 * f_halo) + TERRA_RGB[None, None, :] * (0.50 * f_halo)
+
+    return np.clip(rgb, 0.0, 1.0)
 
 
 def _point_in_poly(xx: np.ndarray, yy: np.ndarray, poly: list[tuple[float, float]]) -> np.ndarray:
@@ -281,30 +508,38 @@ def _build_landscape_motif(ny: int = 76, nx: int = 136, with_blue_river: bool = 
 
 def plot_gathering_blue_figure(fig_dir: str):
     bird_motif = _build_bird_motif(ny=88, nx=158)
-    # Exact micro-crop window across neck/chest transition where global bird form is unrecognizable locally
-    r0, r1, c0, c1 = 30, 50, 74, 110  # 20 x 36 threads
+    bird_schedule = _compute_weave_schedule(bird_motif, seed=101)
+    # High-magnification micro-crop (11 weft x 19 warp threads) across chest/neck transition:
+    # individual spun fibers, 2-ply twist, and over/under crimp are vivid while the bird is invisible locally
+    r0, r1, c0, c1 = 33, 44, 80, 99  # 11 x 19 threads
 
-    img_bird_macro = _render_woven_fabric(bird_motif, px_per_thread=6, seed=101)
-    # Render zoomed patch from the exact same motif slice at higher pixels-per-thread for crisp fiber detail
-    img_bird_micro = _render_woven_fabric(bird_motif[r0:r1, c0:c1], px_per_thread=20, seed=101)
+    p_macro = 7
+    img_bird_macro = _render_woven_fabric(bird_motif, px_per_thread=p_macro, seed=101, warp_on_top=bird_schedule)
+    img_bird_micro = _render_micro_fiber_weave(
+        bird_motif[r0:r1, c0:c1],
+        bird_schedule[r0:r1, c0:c1],
+        px_per_thread=72,
+        seed=101,
+    )
 
     land_earth = _build_landscape_motif(ny=88, nx=158, with_blue_river=False)
     land_woad = _build_landscape_motif(ny=88, nx=158, with_blue_river=True)
-    img_land_earth = _render_woven_fabric(land_earth, px_per_thread=6, seed=202)
-    img_land_woad = _render_woven_fabric(land_woad, px_per_thread=6, seed=202)
+    img_land_earth = _render_woven_fabric(land_earth, px_per_thread=p_macro, seed=202)
+    img_land_woad = _render_woven_fabric(land_woad, px_per_thread=p_macro, seed=202)
 
     fig, axes = plt.subplots(2, 2, figsize=(8.55, 5.15), dpi=300)
     plt.subplots_adjust(left=0.020, right=0.980, top=0.925, bottom=0.045, wspace=0.065, hspace=0.22)
 
     panels = [
-        (axes[0, 0], img_bird_micro, "a  Micro-level view: local warp/weft rules $H(X \\mid U)$ (global form invisible)"),
+        (axes[0, 0], img_bird_micro, "a  Micro-fiber view: spun plies & local weave rules $H(X \\mid U)$ (global form invisible)"),
         (axes[0, 1], img_bird_macro, "b  Stepping back in $\\mathcal{Z}_0$: emergent second-ring pattern $I(X; U)$ from thread correlations"),
         (axes[1, 0], img_land_earth, "c  Legacy two-color palette $\\mathcal{Z}_0$: mending the record in earth tones ($U_\\parallel$ ceiling)"),
         (axes[1, 1], img_land_woad,  "d  Basis expansion $\\mathcal{Z}_0 \\oplus \\Delta\\mathcal{Z}_\\perp$: gathering blue opens unrepresentable states ($U_\\perp$)"),
     ]
 
-    for ax, im_arr, title_str in panels:
-        ax.imshow(im_arr, interpolation="bilinear", aspect="auto")
+    for k_idx, (ax, im_arr, title_str) in enumerate(panels):
+        interp_mode = "lanczos" if k_idx == 0 else "bilinear"
+        ax.imshow(im_arr, interpolation=interp_mode, aspect="auto")
         ax.set_xticks([])
         ax.set_yticks([])
         for sp_n in ("top", "right", "left", "bottom"):
@@ -312,26 +547,25 @@ def plot_gathering_blue_figure(fig_dir: str):
             ax.spines[sp_n].set_linewidth(0.75)
         ax.set_title(title_str, loc="left", fontsize=7.25, color=INK, fontweight="normal", pad=4.5)
 
-    # Mark exact zoom window on Panel (b) showing where Panel (a) is sampled from
-    p_macro = 6
+    # Mark exact zoom window on Panel (b) showing where Panel (a) is magnified from
     rect_zoom = Rectangle(
         (c0 * p_macro, r0 * p_macro),
         (c1 - c0) * p_macro,
         (r1 - r0) * p_macro,
         facecolor="none",
         edgecolor="#FAF7F0",
-        lw=1.15,
+        lw=1.25,
         ls="--",
         zorder=5,
     )
     axes[0, 1].add_patch(rect_zoom)
     axes[0, 1].add_patch(Rectangle(
-        (c0 * p_macro - 1, r0 * p_macro - 1),
-        (c1 - c0) * p_macro + 2,
-        (r1 - r0) * p_macro + 2,
+        (c0 * p_macro - 1.2, r0 * p_macro - 1.2),
+        (c1 - c0) * p_macro + 2.4,
+        (r1 - r0) * p_macro + 2.4,
         facecolor="none",
         edgecolor=INK,
-        lw=0.45,
+        lw=0.55,
         ls="--",
         zorder=4.9,
     ))
