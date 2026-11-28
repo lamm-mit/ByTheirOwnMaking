@@ -123,4 +123,4 @@ python3 scripts/run_all_experiments.py
 
 ## License
 
-MIT License. Copyright (c) 2026 Markus J. Buehler, Laboratory for Atomistic and Molecular Mechanics (LAMM), MIT.
+Licensed under the Apache License, Version 2.0 (`Apache-2.0`). Copyright 2026 Markus J. Buehler, Laboratory for Atomistic and Molecular Mechanics (LAMM), Massachusetts Institute of Technology (MIT). See [`LICENSE`](LICENSE) for the full text.
