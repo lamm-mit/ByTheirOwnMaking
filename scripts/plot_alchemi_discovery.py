@@ -742,7 +742,7 @@ def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str, rev_ctrl: d
 
     p6_abl = (rev_ctrl or {}).get("phase6_round2_critical_controls", {}).get("frozen_base_4b_lora_ablations", {})
     ax.plot(gens, pr_8b_orth, "-^", color=INK, lw=1.45, ms=4.0, zorder=5,
-            label=f"8B frozen orth. ({pr_8b_orth[0]:.1f}$\\to${pr_8b_orth[-1]:.1f})")
+            label=f"8B unfrozen orth. ({pr_8b_orth[0]:.1f}$\\to${pr_8b_orth[-1]:.1f})")
     ax.plot(gens, pr_4b_orth, "-o", color=TEAL, lw=1.55, ms=4.1, zorder=5,
             label=f"4B unfrozen orth. ({pr_4b_orth[0]:.1f}$\\to${pr_4b_orth[-1]:.1f})")
     if s3 and len(s3) == len(gens):
