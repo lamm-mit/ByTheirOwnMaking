@@ -424,9 +424,12 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
     ax = axes[1, 0]
     _style_ax(ax, grid_axis="both")
 
-    nll_32b_froz = passive["qwen3_32b"]["nll_u_perp"]
-    nll_32b_c0 = ceil_32b["nll_u_perp"]
-    wall_nll = min(nll_32b_froz, nll_32b_c0)
+    p6_lad = (rev_ctrl or {}).get("phase6_round2_critical_controls", {}).get("truncation_free_passive_ladder", {}).get("ladder", [])
+    if p6_lad:
+        nll_32b_froz = next(m["nll_u_perp"] for m in p6_lad if m["tag"] == "qwen3_32b")
+    else:
+        nll_32b_froz = passive["qwen3_32b"]["nll_u_perp"]
+    wall_nll = nll_32b_froz
 
     nll_self = np.array([r["nll_u_perp"] for r in arm_4b_self])
     nll_06 = np.array([r["nll_u_perp"] for r in arm_06_orth])
@@ -439,9 +442,6 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
     ax.axhspan(0.0, wall_nll, color=TINT, alpha=0.36, zorder=0)
     ax.axhline(nll_32b_froz, color=SLATE, ls="--", lw=1.0, zorder=2,
                label=f"Frozen 32B wall ({nll_32b_froz:.2f} nats)")
-    if abs(nll_32b_c0 - nll_32b_froz) > 0.05:
-        ax.axhline(nll_32b_c0, color=INK2, ls=":", lw=0.95, zorder=2,
-                   label=f"$\\mathcal{{C}}_0$-adapted 32B ({nll_32b_c0:.2f} nats)")
 
     ax.plot(gens, nll_self, "--s", color=OB, lw=1.35, ms=3.7, zorder=4,
             label=f"4B unverified self-loop ({nll_self[0]:.2f}$\\to${nll_self[-1]:.2f})")
@@ -519,7 +519,7 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
             axis=0,
         )
         ax.plot(gens, par_s3, "-o", color=TEAL_MID, lw=1.30, ms=3.7, mfc="white", mew=1.1, zorder=5,
-                label=f"4B/8B orth. $U_\\parallel$ ({par_s3[0]:.2f}$\\to${par_s3[-1]:.2f})")
+                label=f"4B orth.+rep $U_\\parallel$ ({par_s3[0]:.2f}$\\to${par_s3[-1]:.2f})")
     else:
         ax.plot(gens, mae_8b_par, "-o", color=TEAL_MID, lw=1.30, ms=3.7, mfc="white", mew=1.1, zorder=5,
                 label=f"8B orthogonal $U_\\parallel$ ({mae_8b_par[0]:.2f}$\\to${mae_8b_par[-1]:.2f})")
@@ -533,7 +533,7 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
     ax.minorticks_off()
     ax.set_xlabel("Closed-loop generation $t$", fontsize=6.8, color=INK, fontweight="normal")
     ax.set_ylabel("Unseen-alloy 3D stress MAE (GPa, log)", fontsize=6.8, color=INK, fontweight="normal")
-    ax.set_title("d  Frontier error drop & orthogonal $U_\\parallel$ preservation", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=5)
+    ax.set_title("d  World-verified error drop & $U_\\parallel$ retention", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=5)
     _inside_legend(ax, loc="upper right", fs=4.85, ncol=2, columnspacing=0.55)
 
     # ------------------------------------------------------------------
@@ -629,7 +629,7 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
 
     ax.fill_between(ks, sp0, sp5, where=(sp5 >= sp0), color=TINT, alpha=0.55, interpolate=True, zorder=1)
     ax.plot(ks, sp_naiv5, "--s", color=OB, lw=1.30, ms=3.2, zorder=3,
-            label=f"Unconstrained $t=5$ collapse ($d_{{\\mathrm{{eff}}}}={pr_naiv5:.1f}$)")
+            label=f"Unfrozen unconst. $t=5$ ($d_{{\\mathrm{{eff}}}}={pr_naiv5:.1f}$)")
     ax.plot(ks, sp0, ":o", color=SLATE, lw=1.30, ms=3.3, zorder=4,
             label=f"Initial $\\mathcal{{Z}}_0$ $t=0$ ($d_{{\\mathrm{{eff}}}}={pr0:.1f}$)")
     ax.plot(ks, sp1, "-^", color=TEAL_MID, lw=1.28, ms=3.3, zorder=4,
@@ -644,7 +644,7 @@ def plot_main_alchemi_figure(res: dict, geom: dict, world_rows: list[dict], show
     ax.set_ylim(ymin_f, 1.0)
     ax.set_xlabel("Latent covariance principal mode index $k$", fontsize=6.8, color=INK, fontweight="normal")
     ax.set_ylabel("Normalized eigenvalue $\\tilde{\\lambda}_k = \\lambda_k / \\sum_j \\lambda_j$", fontsize=6.8, color=INK, fontweight="normal")
-    ax.set_title("f  Spectral tail expansion vs. unconstrained rank collapse", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=5)
+    ax.set_title("f  Spectral tail vs. unfrozen unconstrained collapse", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=5)
     _inside_legend(ax, loc="upper right", fs=4.95)
 
     for ext in ("pdf", "png"):
@@ -740,28 +740,33 @@ def plot_si_alchemi_diagnostics(res: dict, geom: dict, fig_dir: str, rev_ctrl: d
     p5 = (rev_ctrl or {}).get("phase5_closed_loop_ablations", {})
     s3 = p5.get("three_seed_active_orthogonal_summary")
 
+    p6_abl = (rev_ctrl or {}).get("phase6_round2_critical_controls", {}).get("frozen_base_4b_lora_ablations", {})
     ax.plot(gens, pr_8b_orth, "-^", color=INK, lw=1.45, ms=4.0, zorder=5,
-            label=f"8B verified orthogonal ({pr_8b_orth[0]:.1f}$\\to${pr_8b_orth[-1]:.1f})")
+            label=f"8B frozen orth. ({pr_8b_orth[0]:.1f}$\\to${pr_8b_orth[-1]:.1f})")
     ax.plot(gens, pr_4b_orth, "-o", color=TEAL, lw=1.55, ms=4.1, zorder=5,
-            label=f"4B verified orthogonal ({pr_4b_orth[0]:.1f}$\\to${pr_4b_orth[-1]:.1f})")
+            label=f"4B unfrozen orth. ({pr_4b_orth[0]:.1f}$\\to${pr_4b_orth[-1]:.1f})")
     if s3 and len(s3) == len(gens):
         d_m = np.array([r["d_eff_mean"] for r in s3])
         d_sd = np.array([r["d_eff_sd"] for r in s3])
         ax.errorbar(gens, d_m, yerr=d_sd, fmt="-.v", color=TEAL_MID, lw=1.25, ms=3.5, capsize=1.8, elinewidth=0.7,
-                    zorder=4.5, label=f"4B pure-LoRA 3-seed ({d_m[0]:.1f}$\\to${d_m[-1]:.1f})")
+                    zorder=4.5, label=f"4B frozen orth. 3-seed ({d_m[0]:.1f}$\\to${d_m[-1]:.1f})")
+    if "frozen_base_unconstrained_no_replay_lr2e4" in p6_abl:
+        d_fb_u = np.array([r["d_eff"] for r in p6_abl["frozen_base_unconstrained_no_replay_lr2e4"]["trajectory"]])
+        ax.plot(gens, d_fb_u, "--d", color=SLATE, lw=1.20, ms=3.4, mfc="white", mew=0.9, zorder=4.2,
+                label=f"4B frozen unconst. ({d_fb_u[0]:.1f}$\\to${d_fb_u[-1]:.1f})")
     ax.plot(gens, pr_4b_self, "--s", color=OA, lw=1.35, ms=3.7, zorder=4,
             label=f"4B unverified self-loop ({pr_4b_self[0]:.1f}$\\to${pr_4b_self[-1]:.1f})")
     ax.plot(gens, pr_4b_naiv, ":D", color=OB, lw=1.35, ms=3.7, zorder=4,
-            label=f"4B unconstrained collapse ({pr_4b_naiv[0]:.1f}$\\to${pr_4b_naiv[-1]:.1f})")
+            label=f"4B unfrozen unconst. ({pr_4b_naiv[0]:.1f}$\\to${pr_4b_naiv[-1]:.1f})")
 
     ax.set_xticks(gens)
     ax.set_xlim(-0.2, 5.2)
     p_max = float(max(np.max(pr_4b_orth), np.max(pr_4b_self), np.max(pr_8b_orth), np.max(pr_4b_naiv)))
-    ax.set_ylim(0.0, p_max * 1.38)
+    ax.set_ylim(0.0, p_max * 1.44)
     ax.set_xlabel("Closed-loop generation $t$", fontsize=6.9, color=INK, fontweight="normal")
     ax.set_ylabel("Frontier effective dimensionality $d_{\\mathrm{eff}}(t)$", fontsize=6.9, color=INK, fontweight="normal")
-    ax.set_title("b  Subspace expansion vs. unconstrained rank-1 collapse", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=6)
-    _inside_legend(ax, loc="upper left", fs=5.05)
+    ax.set_title("b  Latent dimensionality $d_{\\mathrm{eff}}(t)$: frozen vs. unfrozen arms", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=6)
+    _inside_legend(ax, loc="upper left", fs=4.75, ncol=2, columnspacing=0.5)
 
     # ------------------------------------------------------------------
     # Panel (c): 55x Qwen3 Parameter Scaling (0.6B-32.8B): Passive Wall vs. ALCHEMI
