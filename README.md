@@ -1,7 +1,8 @@
 # By Their Own Making: Shared Representations, Emergent Capabilities, and the Discovery Regime in Science
 
 **Markus J. Buehler**  
-*Laboratory for Atomistic and Molecular Mechanics (LAMM), Massachusetts Institute of Technology (MIT)*
+*Laboratory for Atomistic and Molecular Mechanics (LAMM), Massachusetts Institute of Technology (MIT)*  
+**Preprint:** [https://www.alphaxiv.org/abs/2611.shared-representations-scientific-discovery](https://www.alphaxiv.org/abs/2611.shared-representations-scientific-discovery)
 
 <p align="center">
   <img src="figures/Fig_discovery_regime_architecture.png" width="92%" alt="Architecture of the Discovery Regime"/>
@@ -119,6 +120,20 @@ Re-run the full 14-model GPU scaling evaluation (`~90 GB` VRAM / unified memory 
 
 ```bash
 python3 scripts/run_all_experiments.py
+```
+
+## Citation
+
+If you find this repository or perspective useful in your research, please cite:
+
+```bibtex
+@misc{2611.shared-representations-scientific-discovery,
+      title={By Their Own Making: Shared Representations, Emergent Capabilities, and the Discovery Regime in Science},
+      author={Markus J. Buehler},
+      year={2026},
+      publisher={alphaXiv},
+      url={https://www.alphaxiv.org/abs/2611.shared-representations-scientific-discovery},
+}
 ```
 
 ## License
