@@ -52,7 +52,18 @@ To test the scaling and closed-loop predictions of our three information-theoret
   <img src="figures/Fig_alloy_crystal_gallery.png" width="94%" alt="Complete 3D Gallery of All 24 Binary FCC Crystal Alloy Designs (16 Training/Lab vs. 8 Held-Out OOD Test)"/>
 </p>
 
-6. **Seeing Beyond — Weaving, *Gathering Blue*, and Twenty-Four Centuries from Aristotle to Machine-Checked `Lean 4` (`Fig_gathering_blue_weaving.pdf` & `Fig_aristotle_to_lean_riemann.pdf`)**  
+6. **Multi-Agent 3D Coordinate Invention & Shared vs. Siloed Weight Consolidation (`Fig_multiagent_alchemi.pdf` & `Fig_lora_weight_geometry.pdf`)**  
+   Escalates from single-agent calibration to a 6-arm, 4-role `Qwen3-8B` discovery collective (*Experimentalist*, *3D Structural Microscopist* over raw 3D coordinates, *Symbolic Theorist*, and *Predictor & Consolidator*) confronting `150` strictly held-out OOD `108`–`128`-atom 3D supercells across `12` FCC + refractory BCC metals (`Al, Ag, Au, Cu, Pd, Ni, Pt, Rh, V, Nb, Mo, Ta`) and `5` hidden 3D defect regimes (`void clusters`, `<100>/octahedral interstitials`, `quaternary MPEA + chemical SRO`, `planar stacking-fault slip`, and `refractory BCC shear-dilation`) relaxed for `40` `FIRE2` steps in `NVIDIA ALCHEMI` + `MACE-MP-0`. With zero formula hints, consolidating all four roles into **one shared `OrthogonalExpandingLoRALinear` subspace** ($\mathcal{Z}_t \hookrightarrow \mathcal{Z}_t \oplus \Delta\mathcal{Z}_{t+1}$, $\max_{i\neq j}\|Q_i^\top Q_j\| = 7.4\times 10^{-8}$ across `2.57B` wrapped parameters) achieves strict Pareto dominance (**`4.49 ± 0.15 GPa` converged 3D MAE**, **`4.24 GPa` best**, autonomous Python constitutive law **`R² = 0.612`**, overall neural **`R²_3D = +0.32`**, prior $U_\parallel$ **`1.39 GPa`**), outperforming **siloed 4-adapter LoRAs** (`4.94 ± 0.23 GPa`, law `R² = 0.390`, `R²_3D = -0.10`), **single-agent macroscopic $\mathcal{Z}_0$** (`5.81 ± 0.47 GPa`; chemical SRO error cut `6.04 -> 2.36 GPa` and void clusters `5.38 -> 2.90 GPa`), **unconstrained continual LoRA** (`6.24 ± 0.26 GPa`, $d_{\mathrm{eff}}: 2.2 \to 6.1$), **frozen multi-agent prompting** (`7.50 ± 0.22 GPa`), and **unverified multi-agent self-play** (`8.14 ± 0.07 GPa`).
+
+<p align="center">
+  <img src="figures/Fig_multiagent_alchemi.png" width="94%" alt="Multi-Agent 3D Coordinate Invention and Six-Arm Dominance of Shared Orthogonal LoRA"/>
+</p>
+
+<p align="center">
+  <img src="figures/Fig_lora_weight_geometry.png" width="94%" alt="Behavioral, Transformer-Activation, and 2.57B-Parameter LoRA Weight-Space Geometry"/>
+</p>
+
+7. **Seeing Beyond — Weaving, *Gathering Blue*, and Twenty-Four Centuries from Aristotle to Machine-Checked `Lean 4` (`Fig_gathering_blue_weaving.pdf` & `Fig_aristotle_to_lean_riemann.pdf`)**  
    Visualizes how macro-scale world structure $I(X; U)$ emerges from local thread crossings $H(X \mid U)$ within an existing palette $\mathcal{Z}_0$ versus how introducing a new primary axis ($\mathcal{Z}_0 \oplus \Delta\mathcal{Z}_\perp$, *woad blue*) opens previously unrepresentable states, alongside the historical arc from Aristotle's *Metaphysics* (`980a21`) and Riemann's critical line $\operatorname{Re}(s) = \tfrac{1}{2}$ to machine-checked `Lean 4` formal verification.
 
 <p align="center">
@@ -81,7 +92,10 @@ ByTheirOwnMaking/
 │   └── aristotle_metaphysica_980a.png      # Public-domain Bekker critical Greek page of Aristotle's Metaphysics I.1 (980a21)
 ├── src/
 │   ├── foundation_scaling_experiment.py    # 14-model GPU evaluation suite (Qwen3 0.6B-32B + ESM-2/ESM-C 8M-6B)
-│   ├── alchemi_rsi_experiment.py           # Closed-loop NVIDIA ALCHEMI + MACE-MP-0 + OrthogonalExpandingLoRALinear suite
+│   ├── alchemi_rsi_experiment.py           # Single-loop NVIDIA ALCHEMI + MACE-MP-0 + OrthogonalExpandingLoRALinear suite
+│   ├── multiagent_alchemi_v3.py            # 4-role Qwen3-8B + NVIDIA ALCHEMI 12-metal 3D defect-discovery engine
+│   ├── multiagent_shared_vs_isolated_v3.py # Shared vs. siloed 4-adapter & unconstrained continual LoRA ablations
+│   ├── capture_lora_activation_geometry_v3.py # Exact 2.57B-parameter Frobenius Gram & Qwen3-8B hidden-state probe
 │   └── scaling_utils.py                    # Token taxonomy, SymPy verifier, unbiased HSIC/CKA & bootstrap CIs
 ├── scripts/
 │   ├── prepare_scaling_benchmarks.py       # Deterministic curation of NLL, MATH-500, physics & <30%-id PDB splits
@@ -90,6 +104,10 @@ ByTheirOwnMaking/
 │   ├── export_crystal_gallery_24.py        # Exports 3D MACE-MP-0 + FIRE2 structures for all 24 binary alloy designs
 │   ├── plot_foundation_scaling.py          # Generates Fig_perplexity_inflection, Fig_foundation_scaling, Fig_S1, Fig_S2
 │   ├── plot_alchemi_discovery.py           # Generates Fig_alchemi_closed_loop, Fig_alloy_crystal_gallery & Fig_S3
+│   ├── plot_multiagent_alchemi_v3.py       # Generates 3x3 Fig_multiagent_alchemi (network, trajectories & Pareto proof)
+│   ├── plot_lora_weight_geometry_v3.py     # Generates 1x3 Fig_lora_weight_geometry (embedding, dH & 2.57B dW)
+│   ├── plot_6arm_dominance_proof.py        # Generates standalone 1x3 Fig_proof_shared_orthogonal_dominance
+│   ├── render_discovery_animations_v3.py   # Renders all 4 HD (16:9 & 9:16, Dark & Light) multi-agent animations
 │   ├── plot_gathering_blue_and_aristotle.py# Generates Fig_gathering_blue_weaving & Fig_aristotle_to_lean_riemann
 │   ├── generate_conceptual_figures.py      # Generates conceptual schematics (Figs. 1-5)
 │   ├── run_reviewer_controls.py            # Phases 1-5 statistical, bio, atomistic & 3-seed closed-loop control suite
@@ -98,6 +116,8 @@ ByTheirOwnMaking/
 ├── results/
 │   ├── foundation_scaling_results.json     # Complete 14-model passive scaling metrics, 48-pair matrices & CIs
 │   ├── alchemi_rsi_results.json            # Passive 0.6B-32B + 5-generation ALCHEMI closed-loop metrics
+│   ├── multiagent_alchemi_v3_complete_6arms.json # Complete 6-arm 10-gen Qwen3-8B multi-agent ALCHEMI results & code
+│   ├── v3_lora_and_activation_geometry_s101.npz  # Exact 89x89 2.57B-param Frobenius Gram & Qwen3-8B activation shifts
 │   ├── reviewer_controls_results.json      # 3-way physics, answer-only NLL, org-scrubbed PDB, Silkome & ALCHEMI controls
 │   └── alchemi_latent_geometry.npz         # Per-crystal hidden-state trajectories & 6x6 LoRA subspace matrices
 ├── figures/                                # Vector PDF and 300-DPI PNG figures
