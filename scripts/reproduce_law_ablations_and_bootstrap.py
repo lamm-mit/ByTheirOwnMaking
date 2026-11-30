@@ -19,8 +19,8 @@ defect regimes):
      and neural vs. symbolic-law `R^2_dE`.
   5. Per-regime Generation-10 and Rounds 7-10 tail means for both Joint Stress
      MAE (`GPa`) and Combined 3D MAE (`GPa`).
-  6. Chemical short-range-order (`SRO`) sign split (`15` clustered `SRO > 0`
-     vs. `15` ordered `SRO < 0` 4-element MPEA test supercells), exact site-
+  6. Chemical short-range-order (`SRO`) sign split (`15` clustered `SRO = +0.9`
+     vs. `15` ordered `SRO = -0.9` 4-element MPEA test supercells), exact site-
      permutation invariance check of `phi_1..3`, and FCC (`N=108`) vs. BCC
      (`N=128`) cell-volume coupling of `phi_1`.
 """
