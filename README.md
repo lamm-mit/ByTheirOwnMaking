@@ -109,6 +109,7 @@ ByTheirOwnMaking/
 │   ├── plot_6arm_dominance_proof.py        # Generates standalone 1x3 Fig_proof_shared_orthogonal_dominance
 │   ├── render_discovery_animations_v3.py   # Renders all 4 HD (16:9 & 9:16, Dark & Light) multi-agent animations
 │   ├── render_dominance_win_animations.py  # Renders 4 HD animations of the 6-arm Pareto & dominance comparison
+│   ├── render_2panel_widescreen_win.py     # Renders 2-panel widescreen (3D crystal error + Pareto frontier) animations
 │   ├── plot_gathering_blue_and_aristotle.py# Generates Fig_gathering_blue_weaving & Fig_aristotle_to_lean_riemann
 │   ├── generate_conceptual_figures.py      # Generates conceptual schematics (Figs. 1-5)
 │   ├── run_reviewer_controls.py            # Phases 1-5 statistical, bio, atomistic & 3-seed closed-loop control suite
