@@ -53,7 +53,7 @@ To test the scaling and closed-loop predictions of our three information-theoret
 </p>
 
 6. **Multi-Agent 3D Coordinate Invention & Shared vs. Siloed Weight Consolidation (`Fig_multiagent_alchemi.pdf` & `Fig_lora_weight_geometry.pdf`)**  
-   Escalates from single-agent calibration to a 6-arm, 4-role `Qwen3-8B` discovery collective (*Experimentalist*, *3D Structural Microscopist* over raw 3D coordinates, *Symbolic Theorist*, and *Predictor & Consolidator*) confronting `150` strictly held-out OOD `108`–`128`-atom 3D supercells across `12` FCC + refractory BCC metals (`Al, Ag, Au, Cu, Pd, Ni, Pt, Rh, V, Nb, Mo, Ta`) and `5` hidden 3D defect regimes (`void clusters`, `<100>/octahedral interstitials`, `quaternary MPEA + chemical SRO`, `planar stacking-fault slip`, and `refractory BCC shear-dilation`) relaxed for `40` `FIRE2` steps in `NVIDIA ALCHEMI` + `MACE-MP-0`. With zero formula hints, consolidating all four roles into **one shared `OrthogonalExpandingLoRALinear` subspace** ($\mathcal{Z}_t \hookrightarrow \mathcal{Z}_t \oplus \Delta\mathcal{Z}_{t+1}$, $\max_{i\neq j}\|Q_i^\top Q_j\| = 7.4\times 10^{-8}$ across `2.57B` wrapped parameters) achieves strict Pareto dominance (**`4.49 ± 0.15 GPa` converged 3D MAE**, **`4.24 GPa` best**, autonomous Python constitutive law **`R² = 0.612`**, overall neural **`R²_3D = +0.32`**, prior $U_\parallel$ **`1.39 GPa`**), outperforming **siloed 4-adapter LoRAs** (`4.94 ± 0.23 GPa`, law `R² = 0.390`, `R²_3D = -0.10`), **single-agent macroscopic $\mathcal{Z}_0$** (`5.81 ± 0.47 GPa`; chemical SRO error cut `6.04 -> 2.36 GPa` and void clusters `5.38 -> 2.90 GPa`), **unconstrained continual LoRA** (`6.24 ± 0.26 GPa`, $d_{\mathrm{eff}}: 2.2 \to 6.1$), **frozen multi-agent prompting** (`7.50 ± 0.22 GPa`), and **unverified multi-agent self-play** (`8.14 ± 0.07 GPa`).
+   Escalates in one matched-seed run (`s = 101`; `±` denotes spread over Generations `7–10`) from single-agent calibration to a 6-arm, 4-role `Qwen3-8B` discovery collective (*Experimentalist*, *3D Structural Microscopist* over raw 3D coordinates, *Symbolic Theorist*, and *Predictor & Consolidator*) confronting `150` strictly held-out OOD `108`–`128`-atom 3D supercells (`294` static + `160` active = `454` total supercells) across `12` FCC + refractory BCC metals (`Al, Ag, Au, Cu, Pd, Ni, Pt, Rh, V, Nb, Mo, Ta`) and `5` 3D defect regimes (`void clusters`, `<100>/octahedral interstitials`, `quaternary MPEA + chemical SRO`, `planar stacking-fault slip`, and `refractory BCC shear-dilation`) relaxed for `40` `FIRE2` steps in `NVIDIA ALCHEMI` + `MACE-MP-0`. With zero formula hints, the collective's strongest product is an **explicit Python constitutive law** reaching **`2.10 GPa` joint stress error** (`MAE_3D = 3.21 GPa`, `R² = 0.612`; Rounds `3–10` mean `R² = 0.586 ± 0.015`) under **shared `OrthogonalExpandingLoRALinear` consolidation** ($\mathcal{Z}_t \hookrightarrow \mathcal{Z}_t \oplus \Delta\mathcal{Z}_{t+1}$)—ahead of every neural predictor and beating **siloed 4-adapter laws** (`2.39 GPa` stress, `MAE_3D = 4.33 GPa`, `R² = 0.390`, Rounds `3–10` mean `0.432 ± 0.034`), **unconstrained stream laws** (`2.50 GPa` stress, `R² = 0.490`), **frozen laws** on Rounds `3–10` mean `R²` (`0.492 ± 0.190`; Gen-10 `2.31 GPa` stress, `R² = 0.647`), and **Hooke** (`6.89 GPa` stress, `7.55 GPa` 3D)—while world-verified LoRA calibrates neural joint stress (`3.19 ± 0.14 GPa` shared and `3.33 ± 0.24 GPa` single-agent vs. `3.66 ± 0.26 GPa` siloed, `5.41 ± 0.39 GPa` unconstrained stream, `6.93 ± 0.02 GPa` frozen, and `7.91 ± 0.12 GPa` self-play) and lowers $\Delta E_{\mathrm{relax}}$ error (`71.0 ± 1.9 meV/atom` vs. `73.2 meV/atom` validation-median baseline and `107.7 ± 14.0 meV/atom` single-agent).
 
 <p align="center">
   <img src="figures/Fig_multiagent_alchemi.png" width="94%" alt="Multi-Agent 3D Coordinate Invention and Six-Arm Dominance of Shared Orthogonal LoRA"/>
@@ -93,8 +93,11 @@ ByTheirOwnMaking/
 ├── src/
 │   ├── foundation_scaling_experiment.py    # 14-model GPU evaluation suite (Qwen3 0.6B-32B + ESM-2/ESM-C 8M-6B)
 │   ├── alchemi_rsi_experiment.py           # Single-loop NVIDIA ALCHEMI + MACE-MP-0 + OrthogonalExpandingLoRALinear suite
+│   ├── run_multiagent_alchemi_rsi.py       # 12-metal 108/128-atom OpenCrystalMaceWorld & multi-agent helper core
+│   ├── elem_constants_12metals.json        # Calibrated MACE-MP-0 (medium) a0, B0, and C44 (G0) for 12 FCC/BCC metals
 │   ├── multiagent_alchemi_v3.py            # 4-role Qwen3-8B + NVIDIA ALCHEMI 12-metal 3D defect-discovery engine
-│   ├── multiagent_shared_vs_isolated_v3.py # Shared vs. siloed 4-adapter & unconstrained continual LoRA ablations
+│   ├── multiagent_shared_vs_isolated_v3.py # Shared vs. siloed 4-adapter & unconstrained stream LoRA ablations
+│   ├── capture_lora_weight_trajectory.py   # Exact low-rank Frobenius Gram & increment-cosine helper primitives
 │   ├── capture_lora_activation_geometry_v3.py # Exact 2.57B-parameter Frobenius Gram & Qwen3-8B hidden-state probe
 │   └── scaling_utils.py                    # Token taxonomy, SymPy verifier, unbiased HSIC/CKA & bootstrap CIs
 ├── scripts/
@@ -104,12 +107,13 @@ ByTheirOwnMaking/
 │   ├── export_crystal_gallery_24.py        # Exports 3D MACE-MP-0 + FIRE2 structures for all 24 binary alloy designs
 │   ├── plot_foundation_scaling.py          # Generates Fig_perplexity_inflection, Fig_foundation_scaling, Fig_S1, Fig_S2
 │   ├── plot_alchemi_discovery.py           # Generates Fig_alchemi_closed_loop, Fig_alloy_crystal_gallery & Fig_S3
-│   ├── plot_multiagent_alchemi_v3.py       # Generates 3x3 Fig_multiagent_alchemi (network, trajectories & Pareto proof)
+│   ├── plot_multiagent_alchemi_v3.py       # Generates 3x3 Fig_multiagent_alchemi (network, trajectories & law/neural view)
 │   ├── plot_lora_weight_geometry_v3.py     # Generates 1x3 Fig_lora_weight_geometry (embedding, dH & 2.57B dW)
 │   ├── plot_6arm_dominance_proof.py        # Generates standalone 1x3 Fig_proof_shared_orthogonal_dominance
+│   ├── reproduce_law_ablations_and_bootstrap.py # Zero-training CPU law ablations, Z0-Ridge, 150-crystal CIs & SRO audit
 │   ├── render_discovery_animations_v3.py   # Renders all 4 HD (16:9 & 9:16, Dark & Light) multi-agent animations
-│   ├── render_dominance_win_animations.py  # Renders 4 HD animations of the 6-arm Pareto & dominance comparison
-│   ├── render_2panel_widescreen_win.py     # Renders 2-panel widescreen (3D crystal error + Pareto frontier) animations
+│   ├── render_dominance_win_animations.py  # Renders 4 HD animations of the 6-arm neural + law comparison
+│   ├── render_2panel_widescreen_win.py     # Renders 2-panel widescreen (3D crystal error + joint frontier) animations
 │   ├── plot_gathering_blue_and_aristotle.py# Generates Fig_gathering_blue_weaving & Fig_aristotle_to_lean_riemann
 │   ├── generate_conceptual_figures.py      # Generates conceptual schematics (Figs. 1-5)
 │   ├── run_reviewer_controls.py            # Phases 1-5 statistical, bio, atomistic & 3-seed closed-loop control suite
@@ -119,6 +123,7 @@ ByTheirOwnMaking/
 │   ├── foundation_scaling_results.json     # Complete 14-model passive scaling metrics, 48-pair matrices & CIs
 │   ├── alchemi_rsi_results.json            # Passive 0.6B-32B + 5-generation ALCHEMI closed-loop metrics
 │   ├── multiagent_alchemi_v3_complete_6arms.json # Complete 6-arm 10-gen Qwen3-8B multi-agent ALCHEMI results & code
+│   ├── multiagent_v3_law_ablations_and_controls.json # Zero-training CPU law ablations, paired 150-crystal CIs & SRO split
 │   ├── v3_lora_and_activation_geometry_s101.npz  # Exact 89x89 2.57B-param Frobenius Gram & Qwen3-8B activation shifts
 │   ├── reviewer_controls_results.json      # 3-way physics, answer-only NLL, org-scrubbed PDB, Silkome & ALCHEMI controls
 │   └── alchemi_latent_geometry.npz         # Per-crystal hidden-state trajectories & 6x6 LoRA subspace matrices

@@ -125,7 +125,7 @@ def _extract_arm_curves(data: dict[str, Any], th: dict[str, Any]) -> list[dict[s
     specs = [
         ("multiagent_no_alchemi_selfplay_s101", "Multi-Agent w/o ALCHEMI", "Self-play consensus", th["rust"], "square"),
         ("frozen_multiagent_alchemi_s101", "Frozen Multi-Agent", "dW = 0 (4-shot ICL)", th["slate"], "tri_up"),
-        ("unconstrained_lora_multiagent_alchemi_s101", "Unconstrained LoRA MA", "Rank-8 continual drift", th["sand"], "tri_dn"),
+        ("unconstrained_lora_multiagent_alchemi_s101", "Unconstrained LoRA MA", "Rank-8 stream (no replay)", th["sand"], "tri_dn"),
         ("single_agent_alchemi_s101", "Single-Agent + Orth. LoRA", "Macroscopic Z_0 wall", th["orange"], "diamond"),
         ("isolated_4adapters_multiagent_alchemi_s101", "Isolated 4-Adapter MA", "Siloed per-role LoRAs", th["sage"], "plus"),
         ("full_multiagent_alchemi_rsi_s101", "Shared Orth. LoRA MA", "Z_t (+) dZ_{t+1} (Ours)", th["teal"], "circle"),
@@ -230,7 +230,7 @@ def draw_panel_error_race(
     # Compact legend strip above bars
     ly = y0 + 60
     draw.rounded_rectangle([x0 + 20, ly, x0 + 36, ly + 10], radius=3, fill=th["teal"] + (240,))
-    draw.text((x0 + 42, ly - 2), "Windowed 3D MAE (Gen 7-10 at end)", font=F_SMALL, fill=th["txt_dim"])
+    draw.text((x0 + 42, ly - 2), "Gen 7-10 mean +/- spread (1 run)", font=F_SMALL, fill=th["txt_dim"])
     dx_leg = x0 + 258
     _draw_marker(draw, "diamond", dx_leg, ly + 5, 5.2, th["diamond_fill"], th["diamond_edge"], width=1)
     draw.text((dx_leg + 10, ly - 2), "Best generation", font=F_SMALL, fill=th["txt_dim"])
@@ -346,13 +346,13 @@ def draw_panel_pareto(
         draw.line([(px0, gy), (px1, gy)], fill=th["grid"], width=1)
         draw.text((px0 - 8, gy), f"{yt:.0f}", font=F_SMALL, fill=th["txt_muted"], anchor="rm")
 
-    draw.text(((px0 + px1) * 0.5, y1 - 14), "Autonomous Un-Hinted Python Law R^2", font=F_SMALL, fill=th["txt_dim"], anchor="mm")
+    draw.text(((px0 + px1) * 0.5, y1 - 14), "Mean Symbolic Law R^2 (Rounds 3-10)", font=F_SMALL, fill=th["txt_dim"], anchor="mm")
 
-    # Shaded Pareto-optimal top-right corner (`R^2 >= 0.51`, `MAE <= 4.78 GPa`)
+    # Shaded top-right frontier corner (`R^2 >= 0.51`, `MAE <= 4.78 GPa`)
     bx0, by0 = _mxy(0.51, 4.05)
     bx1_p, by1_p = _mxy(0.72, 4.78)
     draw.rounded_rectangle([bx0, by0, bx1_p, by1_p], radius=8, fill=th["pareto_fill"], outline=th["pareto_edge"], width=1)
-    draw.text((bx1_p - 8, by0 + 8), "Pareto Optimum", font=F_BADGE, fill=th["teal"], anchor="rt")
+    draw.text((bx1_p - 8, by0 + 8), "Joint Frontier", font=F_BADGE, fill=th["teal"], anchor="rt")
 
     glow = Image.new("RGBA", canvas.size, (0, 0, 0, 0)) if th["use_glow"] else None
     gdraw = ImageDraw.Draw(glow) if glow is not None else None

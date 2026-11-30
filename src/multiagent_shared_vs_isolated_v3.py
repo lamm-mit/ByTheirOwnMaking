@@ -40,7 +40,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
-from run_multiagent_alchemi_v3 import (
+from multiagent_alchemi_v3 import (
     BOX_3_RE,
     MACRO_FEATURE_NAMES,
     OpenCrystalMaceWorld,

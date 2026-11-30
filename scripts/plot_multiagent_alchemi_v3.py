@@ -3,11 +3,14 @@ Generates the unified 9-panel (`3x3`) flagship Figure 10 (`v3.2`):
 `Fig_multiagent_alchemi.{pdf,png}` (and `Fig_proposed_multiagent_alchemi.{pdf,png}`)
 using the exact visual style and mineral color palette of `main.pdf`:
   - Row 1 (`a-c`): Self-organizing epistemic discovery network at Round 0, Round 4, Round 10
-  - Row 2 (`d-f`): 10-round 150-crystal 3D MAE across all 6 arms (`d`), autonomous symbolic
-    law R^2 + frontier NLL inset (`e`), and 5-regime 3D defect aliasing resolution (`f`)
-  - Row 3 (`g-i`): Head-to-head 6-arm dominance proof — ranked converged 3D error Gen 7-10 +/- SD
-    & best generation (`g`), 2D joint neural + symbolic Pareto frontier (`h`), and #1 skill across
-    stress, 3D dE_relax, equilibrium prior U_||, and overall unseen 3D R^2 (`i`).
+  - Row 2 (`d-f`): 10-round 150-crystal Joint Stress MAE across all 6 neural arms + explicit
+    Shared Symbolic Law (`d`), autonomous symbolic law R^2 + full frontier NLL trajectory (`e`),
+    and 5-regime stress-only defect breakdown (Gen 7-10 bars + Gen-10 markers) (`f`)
+  - Row 3 (`g-i`): 6-arm neural + symbolic law comparison — ranked neural joint stress MAE
+    (Gen 7-10 spread, 1 run) alongside explicit Gen-10 symbolic law stress stars (`g`),
+    2D joint neural stress + Rounds 3-10 symbolic law R^2 frontier (`h`), and 4-metric
+    comparison across symbolic law stress, neural stress, 3D dE_relax (with 73.2 meV/atom
+    val-median baseline), and equilibrium prior U_|| (`i`).
 """
 
 from __future__ import annotations
@@ -89,11 +92,11 @@ def main():
     ma_arm = arms["full_multiagent_alchemi_rsi_s101"]
     n_final_dim = ma_arm["trajectory"][-1]["basis_dim"]
 
-    fig = plt.figure(figsize=(10.9, 9.25), dpi=300)
+    fig = plt.figure(figsize=(10.9, 9.30), dpi=300)
     gs = fig.add_gridspec(
         3, 3, height_ratios=[1.03, 1.00, 1.00],
-        hspace=0.35, wspace=0.29,
-        left=0.095, right=0.980, top=0.935, bottom=0.062,
+        hspace=0.36, wspace=0.29,
+        left=0.098, right=0.980, top=0.935, bottom=0.062,
     )
 
     # ==================================================================
@@ -198,7 +201,7 @@ def main():
             leg_h = [
                 Line2D([0], [0], marker="o", color="w", markerfacecolor=OA, markeredgecolor=INK, markersize=5.2, label="NVIDIA ALCHEMI 3D oracle"),
                 Line2D([0], [0], marker="o", color="w", markerfacecolor=SLATE, markeredgecolor=INK, markersize=4.8, label="Specialist agent hub"),
-                Line2D([0], [0], marker="h", color="w", markerfacecolor=TEAL, markeredgecolor=INK, markersize=5.2, label="Invented 3D order parameter $\\phi_k$"),
+                Line2D([0], [0], marker="h", color="w", markerfacecolor=TEAL, markeredgecolor=INK, markersize=5.2, label="Invented 3D descriptor $\\phi_k$"),
                 Line2D([0], [0], marker="D", color="w", markerfacecolor=TEAL_MID, markeredgecolor=INK, markersize=4.2, label="Symbolic invariant $\\psi_m$"),
                 Line2D([0], [0], marker="o", color="w", markerfacecolor=OB, markersize=4.0, label="Evaluated 108/128-atom supercell"),
             ]
@@ -211,53 +214,55 @@ def main():
         return np.array([x["generation"] for x in tr]), np.array([fn(x) for x in tr], dtype=float)
 
     # ==================================================================
-    # Row 2 (d-f): 10-Generation Trajectories & 5-Regime Aliasing Breakdown
+    # Row 2 (d-f): Joint Stress Trajectories, Symbolic Law R^2 & Stress-Only Regimes
     # ==================================================================
     axd = fig.add_subplot(gs[1, 0])
     _style_ax(axd)
-    m_fn = lambda s: s["u_perp"]["mae_3d_GPa"]
-    hooke_ref = 7.55
-    axd.axhline(hooke_ref, color=INK2, ls=":", lw=0.85, label="Linear Hooke (7.55 GPa)")
+    m_fn = lambda s: s["u_perp"]["mae_joint_GPa"]
+    hooke_sv = 6.8933
+    axd.axhline(hooke_sv, color=INK2, ls=":", lw=0.85, label="Linear Hooke (6.89 GPa)")
 
     arm_d_specs = [
-        ("multiagent_no_alchemi_selfplay_s101", OB, "--s", 1.2, 2.9, "Multi-agent w/o ALCHEMI"),
-        ("frozen_multiagent_alchemi_s101", SLATE, "--^", 1.2, 3.0, "Frozen MA ($\\Delta W = 0$)"),
-        ("unconstrained_lora_multiagent_alchemi_s101", OCe, ":v", 1.25, 3.0, "Unconstrained LoRA MA"),
-        ("single_agent_alchemi_s101", OA, "-.d", 1.25, 3.0, "Single-agent + LoRA ($\\mathcal{Z}_0$)"),
-        ("isolated_4adapters_multiagent_alchemi_s101", TEAL_MID, "-P", 1.3, 3.2, "Isolated 4-adapter MA"),
-        ("full_multiagent_alchemi_rsi_s101", TEAL, "-o", 1.55, 3.4, "Shared Orth. LoRA MA"),
+        ("multiagent_no_alchemi_selfplay_s101", OB, "--s", 1.15, 2.8, "MA w/o ALCHEMI"),
+        ("frozen_multiagent_alchemi_s101", SLATE, "--^", 1.15, 2.9, "Frozen MA ($\\Delta W = 0$)"),
+        ("unconstrained_lora_multiagent_alchemi_s101", OCe, ":v", 1.2, 2.9, "Unconst. stream LoRA"),
+        ("isolated_4adapters_multiagent_alchemi_s101", TEAL_MID, "-P", 1.25, 3.0, "Isolated 4-LoRA MA"),
+        ("single_agent_alchemi_s101", OA, "-.d", 1.25, 3.0, "Single-agent ($\\mathcal{Z}_0$)"),
+        ("full_multiagent_alchemi_rsi_s101", TEAL, "-o", 1.5, 3.3, "Shared Orth. neural"),
     ]
-    y_all_max, y_all_min = hooke_ref, hooke_ref
     for ak, col, fmt, lw, ms, base_lbl in arm_d_specs:
         g, y = _xy(ak, m_fn)
-        y_all_max = max(y_all_max, float(np.max(y)))
-        y_all_min = min(y_all_min, float(np.min(y)))
-        axd.plot(g, y, fmt, color=col, lw=lw, ms=ms, label=f"{base_lbl} ({y[-1]:.2f})",
+        axd.plot(g, y, fmt, color=col, lw=lw, ms=ms, label=f"{base_lbl} ({y[7:].mean():.2f})",
                  zorder=5 if ak.startswith("full_") else 4)
 
-    g_ma, y_ma = _xy("full_multiagent_alchemi_rsi_s101", m_fn)
-    g_fr, y_fr = _xy("frozen_multiagent_alchemi_s101", m_fn)
-    axd.fill_between(g_ma, y_ma, y_fr, where=(y_fr >= y_ma), color=TEAL, alpha=0.10, zorder=2)
-    span_d = max(2.0, y_all_max - y_all_min)
-    axd.set_ylim(max(0.4, y_all_min - 0.10 * span_d), y_all_max + 0.72 * span_d)
-    axd.set_xlabel("Discovery generation $t$ ($16$ ALCHEMI supercells/gen)", fontsize=6.5, color=INK)
-    axd.set_ylabel("Unseen 150-crystal 3D MAE (GPa)", fontsize=6.6, color=INK)
-    axd.set_title("d  Shared multi-role LoRA breaks frozen & $\\mathcal{Z}_0$ ceilings", loc="left", fontsize=7.15, fontweight="normal", color=INK, pad=4)
-    axd.legend(loc="upper right", bbox_to_anchor=(0.99, 0.99), fontsize=4.35, frameon=True,
-               facecolor="white", edgecolor=GRID, framealpha=0.96, labelspacing=0.32, borderpad=0.28)
+    g_law, y_law = _xy("full_multiagent_alchemi_rsi_s101", lambda s: s["theorist_agent"]["ood_law_mae_GPa"])
+    axd.plot(g_law, y_law, "-*", color="#0A4F3C", lw=1.45, ms=4.8,
+             label=f"Shared explicit law ({y_law[-1]:.2f})", zorder=6)
 
-    # Panel e: Autonomous Un-Hinted 3D Symbolic Law R^2 + Frontier NLL Inset
+    g_ma, y_ma = _xy("full_multiagent_alchemi_rsi_s101", m_fn)
+    axd.fill_between(g_ma, y_law, y_ma, where=(y_ma >= y_law), color=TEAL, alpha=0.10, zorder=2)
+    axd.set_ylim(1.55, 11.75)
+    axd.set_xlabel("Discovery generation $t$ ($16$ ALCHEMI supercells/gen)", fontsize=6.5, color=INK)
+    axd.set_ylabel("Unseen 150-crystal joint stress MAE (GPa)", fontsize=6.5, color=INK)
+    axd.set_title("d  Explicit law (2.10 GPa) & neural LoRA calibration", loc="left", fontsize=7.1, fontweight="normal", color=INK, pad=4)
+    axd.legend(loc="upper right", bbox_to_anchor=(0.99, 0.99), ncol=2, fontsize=4.05, frameon=True,
+               facecolor="white", edgecolor=GRID, framealpha=0.96, labelspacing=0.28,
+               columnspacing=0.55, handletextpad=0.3, borderpad=0.26)
+
+    # Panel e: Autonomous Un-Hinted 3D Symbolic Law R^2 + Full Frontier NLL Trajectory
     axe = fig.add_subplot(gs[1, 1])
     _style_ax(axe)
     g_t, r2_ma = _xy("full_multiagent_alchemi_rsi_s101", lambda s: s["theorist_agent"]["ood_law_r2"])
     _, r2_fr = _xy("frozen_multiagent_alchemi_s101", lambda s: s["theorist_agent"]["ood_law_r2"])
     g_iso, r2_iso = _xy("isolated_4adapters_multiagent_alchemi_s101", lambda s: s["theorist_agent"]["ood_law_r2"])
+    _, r2_unc = _xy("unconstrained_lora_multiagent_alchemi_s101", lambda s: s["theorist_agent"]["ood_law_r2"])
 
     axe.axhline(0.028, color=INK2, ls=":", lw=0.8, label="Macroscopic Hooke ($R^2{=}0.03$)")
-    axe.plot(g_t, r2_fr, "--^", color=SLATE, lw=1.2, ms=3.1, label=f"Frozen MA ({r2_fr[-1]:.2f})", zorder=4)
-    axe.plot(g_iso, r2_iso, "-P", color=TEAL_MID, lw=1.25, ms=3.2, label=f"Isolated 4-adapter MA ({r2_iso[-1]:.2f})", zorder=4.5)
-    axe.plot(g_t, r2_ma, "-o", color=TEAL, lw=1.55, ms=3.5, label=f"Shared Orth. LoRA MA ({r2_ma[-1]:.2f})", zorder=5)
-    axe.fill_between(g_t, r2_fr, r2_ma, where=(r2_ma >= r2_fr), color=TEAL, alpha=0.11, zorder=2)
+    axe.plot(g_t, r2_fr, "--^", color=SLATE, lw=1.15, ms=2.9, label=f"Frozen MA (R3–10: {r2_fr[3:].mean():.2f}; end {r2_fr[-1]:.2f})", zorder=4)
+    axe.plot(g_t, r2_unc, ":v", color=OCe, lw=1.15, ms=2.9, label=f"Unconst. LoRA (R3–10: {r2_unc[3:].mean():.2f}; end {r2_unc[-1]:.2f})", zorder=4.2)
+    axe.plot(g_iso, r2_iso, "-P", color=TEAL_MID, lw=1.25, ms=3.1, label=f"Isolated 4-LoRA (R3–10: {r2_iso[3:].mean():.2f}; end {r2_iso[-1]:.2f})", zorder=4.5)
+    axe.plot(g_t, r2_ma, "-o", color=TEAL, lw=1.55, ms=3.5, label=f"Shared Orth. (R3–10: {r2_ma[3:].mean():.2f}; end {r2_ma[-1]:.2f})", zorder=5)
+    axe.fill_between(g_t, r2_iso, r2_ma, where=(r2_ma >= r2_iso), color=TEAL, alpha=0.10, zorder=2)
 
     acc_cnt = 0
     for tr_step in ma_arm["trajectory"]:
@@ -266,19 +271,20 @@ def main():
             if acc_cnt <= 3:
                 gt_i = tr_step["generation"]
                 yv_i = tr_step["theorist_agent"]["ood_law_r2"]
-                axe.annotate(f"$+\\phi_{{{acc_cnt}}}$", (gt_i, yv_i), xytext=(0, 9),
-                             textcoords="offset points", ha="center", fontsize=5.0, color=TEAL,
+                dx_a, dy_a = (0, 8) if gt_i < 10 else (-6, 8)
+                axe.annotate(f"$+\\phi_{{{acc_cnt}}}$", (gt_i, yv_i), xytext=(dx_a, dy_a),
+                             textcoords="offset points", ha="center", fontsize=4.9, color=TEAL,
                              arrowprops=dict(arrowstyle="-", lw=0.45, color=TEAL))
 
-    axe.set_xlim(-0.4, 10.5)
-    axe.set_ylim(-0.20, 1.08)
+    axe.set_xlim(-0.4, 10.6)
+    axe.set_ylim(-0.20, 1.12)
     axe.set_xlabel("Discovery generation $t$ (un-hinted code synthesis)", fontsize=6.5, color=INK)
     axe.set_ylabel("Unseen 150-crystal symbolic law $R^2$", fontsize=6.6, color=INK)
-    axe.set_title("e  Autonomous symbolic law $R^2$ & frontier NLL", loc="left", fontsize=7.15, fontweight="normal", color=INK, pad=4)
-    axe.legend(loc="upper left", bbox_to_anchor=(0.01, 0.99), fontsize=4.55, frameon=True,
-               facecolor="white", edgecolor=GRID, framealpha=0.96, labelspacing=0.38, borderpad=0.30)
+    axe.set_title("e  Symbolic law $R^2$ & full frontier NLL trajectory", loc="left", fontsize=7.1, fontweight="normal", color=INK, pad=4)
+    axe.legend(loc="upper left", bbox_to_anchor=(0.01, 0.99), fontsize=4.15, frameon=True,
+               facecolor="white", edgecolor=GRID, framealpha=0.96, labelspacing=0.30, borderpad=0.26)
 
-    ax_nll = inset_axes(axe, width="40%", height="27%", loc="lower right",
+    ax_nll = inset_axes(axe, width="41%", height="27%", loc="lower right",
                         bbox_to_anchor=(0.0, 0.05, 0.98, 0.90), bbox_transform=axe.transAxes, borderpad=0.3)
     ax_nll.set_facecolor("white")
     for ak, col, ls in [
@@ -288,119 +294,128 @@ def main():
     ]:
         gn, yn = _xy(ak, lambda s: s["u_perp"]["nll"])
         ax_nll.plot(gn, yn, ls=ls, color=col, lw=1.05)
-    ax_nll.set_title("Frontier NLL (nats/tok)", fontsize=4.4, fontweight="normal", color=INK, pad=1.6)
-    ax_nll.tick_params(labelsize=4.0, colors=INK2, length=1.6, width=0.5)
+    ax_nll.set_title("Frontier NLL (0.77→0.72→0.89)", fontsize=4.2, fontweight="normal", color=INK, pad=1.5)
+    ax_nll.tick_params(labelsize=3.9, colors=INK2, length=1.6, width=0.5)
     ax_nll.spines["top"].set_visible(False); ax_nll.spines["right"].set_visible(False)
     ax_nll.spines["left"].set_color("#B8C2BE"); ax_nll.spines["bottom"].set_color("#B8C2BE")
 
-    # Panel f: 5-Regime Hidden 3D Defect Aliasing Resolution
+    # Panel f: 5-Regime Stress-Only Breakdown (Gen 7-10 Bars + Gen-10 Open Circles)
     axf = fig.add_subplot(gs[1, 2])
     _style_ax(axf, grid_axis="y")
     reg_keys = ["void_clusters", "hea_sro", "bcc_refractory", "interstitials", "planar_slip_comp"]
-    reg_lbls = ["Void\nclusters", "HEA +\nSRO", "BCC\nrefract.", "Octa/dumb.\ninterstit.", "Planar\nslip"]
+    reg_lbls = ["Void\nclusters", "MPEA\n+ SRO", "BCC\nrefract.", "Octa/dumb.\ninterstit.", "Planar\nslip"]
     xi = np.arange(len(reg_keys))
     wb = 0.20
 
     bar_max = 1.0
     for off, k, col, lbl in [
-        (-1.5 * wb, "multiagent_no_alchemi_selfplay_s101", OB, "Multi-agent w/o ALCHEMI"),
+        (-1.5 * wb, "multiagent_no_alchemi_selfplay_s101", OB, "MA w/o ALCHEMI"),
         (-0.5 * wb, "frozen_multiagent_alchemi_s101", SLATE, "Frozen MA ($\\Delta W = 0$)"),
-        ( 0.5 * wb, "single_agent_alchemi_s101", OA, "Single-agent ($\\mathcal{Z}_0$ wall)"),
+        ( 0.5 * wb, "single_agent_alchemi_s101", OA, "Single-agent ($\\mathcal{Z}_0$)"),
         ( 1.5 * wb, "full_multiagent_alchemi_rsi_s101", TEAL, "Shared Orth. LoRA MA"),
     ]:
-        tail = list(arms[k]["trajectory"][-3:])
-        vals = [float(np.mean([t["u_perp"]["regime_mae_3d_GPa"][rk] for t in tail])) for rk in reg_keys]
-        bar_max = max(bar_max, max(vals))
-        axf.bar(xi + off, vals, width=wb, color=col, alpha=0.92, label=lbl, zorder=3)
+        tail = list(arms[k]["trajectory"][7:11])
+        g10_reg = arms[k]["trajectory"][10]["u_perp"]["regime_mae_GPa"]
+        vals = [float(np.mean([t["u_perp"]["regime_mae_GPa"][rk] for t in tail])) for rk in reg_keys]
+        v10 = [float(g10_reg[rk]) for rk in reg_keys]
+        bar_max = max(bar_max, max(vals), max(v10))
+        axf.bar(xi + off, vals, width=wb, color=col, alpha=0.90, label=lbl, zorder=3)
+        axf.scatter(xi + off, v10, s=11, marker="o", facecolor="white", edgecolor=INK, linewidths=0.55, zorder=5)
 
+    axf.scatter([], [], s=12, marker="o", facecolor="white", edgecolor=INK, linewidths=0.55, label="Gen-10 stress MAE")
     axf.set_ylim(0, bar_max * 1.38)
     axf.set_xticks(xi)
     axf.set_xticklabels(reg_lbls, fontsize=5.6, color=INK)
-    axf.set_ylabel("Converged 3D MAE (GPa)", fontsize=6.6, color=INK)
-    axf.set_title("f  3D probes resolve void, SRO & slip aliasing", loc="left", fontsize=7.15, fontweight="normal", color=INK, pad=4)
-    axf.legend(loc="upper left", fontsize=4.55, frameon=True, facecolor="white", edgecolor=GRID, framealpha=0.95, labelspacing=0.35)
+    axf.set_ylabel("Joint stress MAE (GPa)", fontsize=6.6, color=INK)
+    axf.set_title("f  Per-regime stress MAE (Gen 7–10 bars & Gen 10)", loc="left", fontsize=7.1, fontweight="normal", color=INK, pad=4)
+    axf.legend(loc="upper left", fontsize=4.25, frameon=True, facecolor="white", edgecolor=GRID, framealpha=0.95, labelspacing=0.30)
 
     # ==================================================================
-    # Row 3 (g-i): 6-Arm Dominance Proof (Converged Error, Pareto, 4-Metric Skill)
+    # Row 3 (g-i): Neural Stress + Explicit Law Comparison, Frontier, 4-Metric View
     # ==================================================================
     specs_dom = [
-        ("multiagent_no_alchemi_selfplay_s101", "w/o ALCHEMI", "Multi-agent w/o ALCHEMI", OB, "s"),
-        ("frozen_multiagent_alchemi_s101", "Frozen MA", "Frozen multi-agent", SLATE, "^"),
-        ("unconstrained_lora_multiagent_alchemi_s101", "Unconst. LoRA", "Unconstrained LoRA MA", OCe, "v"),
-        ("single_agent_alchemi_s101", "Single ($\\mathcal{Z}_0$)", "Single-agent + Orth. LoRA", OA, "d"),
-        ("isolated_4adapters_multiagent_alchemi_s101", "Isolated 4-LoRA", "Isolated 4-adapter MA", TEAL_MID, "P"),
-        ("full_multiagent_alchemi_rsi_s101", "Shared Orth.", "Shared Orth. LoRA MA", TEAL, "o"),
+        ("multiagent_no_alchemi_selfplay_s101", "w/o ALCHEMI", "MA w/o ALCHEMI", OB, "s", False),
+        ("frozen_multiagent_alchemi_s101", "Frozen MA", "Frozen MA", SLATE, "^", True),
+        ("unconstrained_lora_multiagent_alchemi_s101", "Unconst. LoRA", "Unconst. LoRA MA", OCe, "v", True),
+        ("isolated_4adapters_multiagent_alchemi_s101", "Isolated 4-LoRA", "Isolated 4-LoRA MA", TEAL_MID, "P", True),
+        ("single_agent_alchemi_s101", "Single ($\\mathcal{Z}_0$)", "Single-agent ($\\mathcal{Z}_0$)", OA, "d", False),
+        ("full_multiagent_alchemi_rsi_s101", "Shared Orth.", "Shared Orth. LoRA MA", TEAL, "o", True),
     ]
     stats = []
-    for ak, ylbl, short_lbl, col, mk in specs_dom:
+    for ak, ylbl, short_lbl, col, mk, has_law in specs_dom:
         tr = arms[ak]["trajectory"]
-        m3d = np.array([x["u_perp"]["mae_3d_GPa"] for x in tr], dtype=float)
         msv = np.array([x["u_perp"]["mae_joint_GPa"] for x in tr], dtype=float)
+        m3d = np.array([x["u_perp"]["mae_3d_GPa"] for x in tr], dtype=float)
         mde = np.array([x["u_perp"]["mae_dE_meV"] for x in tr], dtype=float)
-        r2_3d = np.array([x["u_perp"].get("r2_3d", np.nan) for x in tr], dtype=float)
         upar = np.array([x["u_parallel"]["mae_3d_GPa"] for x in tr], dtype=float)
-        law = np.array([x["theorist_agent"]["ood_law_r2"] if "theorist_agent" in x else 0.028 for x in tr], dtype=float)
+        law_r2 = np.array([x["theorist_agent"]["ood_law_r2"] if "theorist_agent" in x else 0.028 for x in tr], dtype=float)
+        law_sv = float(tr[-1]["theorist_agent"]["ood_law_mae_GPa"])
         stats.append({
-            "key": ak, "ylbl": ylbl, "short": short_lbl, "color": col, "marker": mk,
-            "m3d_tail": float(m3d[7:].mean()), "m3d_sd": float(m3d[7:].std()), "m3d_best": float(m3d.min()),
-            "msv_tail": float(msv[7:].mean()), "mde_tail": float(mde[7:].mean()),
-            "upar_tail": float(upar[7:].mean()), "r2_3d_end": float(r2_3d[-1]),
-            "law_auc": float(law[3:].mean()), "law_sd": float(law[3:].std()),
+            "key": ak, "ylbl": ylbl, "short": short_lbl, "color": col, "marker": mk, "has_law": has_law,
+            "msv_tail": float(msv[7:].mean()), "msv_sd": float(msv[7:].std()), "msv_best": float(msv.min()),
+            "m3d_tail": float(m3d[7:].mean()), "mde_tail": float(mde[7:].mean()),
+            "upar_tail": float(upar[7:].mean()),
+            "law_sv_end": law_sv,
+            "law_auc": float(law_r2[3:].mean()), "law_sd": float(law_r2[3:].std()),
         })
 
-    # Panel g: Ranked 6-Arm Converged 3D Error (Gen 7-10 +/- SD & Best)
+    # Panel g: Neural Joint Stress MAE (Gen 7-10 spread, 1 run) + Explicit Symbolic Law Stars
     axg = fig.add_subplot(gs[2, 0])
     _style_ax(axg, grid_axis="x")
     ys = np.arange(len(stats))[::-1]
-    axg.axvline(7.55, color=INK2, ls=":", lw=0.8, zorder=1)
-    axg.text(7.48, 5.38, "Hooke", fontsize=4.6, color=INK2, ha="right", va="bottom")
+    axg.axvline(hooke_sv, color=INK2, ls=":", lw=0.8, zorder=1)
+    axg.text(hooke_sv - 0.08, 5.40, "Hooke (6.89)", fontsize=4.4, color=INK2, ha="right", va="bottom")
     axg.axhspan(-0.44, 0.44, color="#E7F3EE", alpha=0.85, zorder=0.5)
 
     for idx, st_i in enumerate(stats):
         yi = ys[idx]
         is_win = (st_i["key"] == "full_multiagent_alchemi_rsi_s101")
-        axg.barh(yi, st_i["m3d_tail"], height=0.54, color=st_i["color"],
-                 alpha=0.92 if is_win else 0.78, edgecolor=INK if is_win else "none",
+        axg.barh(yi, st_i["msv_tail"], height=0.54, color=st_i["color"],
+                 alpha=0.90 if is_win else 0.76, edgecolor=INK if is_win else "none",
                  linewidth=0.75 if is_win else 0.0, zorder=3)
-        axg.errorbar(st_i["m3d_tail"], yi, xerr=st_i["m3d_sd"], fmt="none",
-                     ecolor=INK, elinewidth=0.9, capsize=2.4, capthick=0.8, zorder=5)
-        axg.scatter([st_i["m3d_best"]], [yi], marker="D", s=19, facecolor="white",
-                    edgecolor=INK, linewidths=0.8, zorder=6)
-        axg.text(st_i["m3d_tail"] + st_i["m3d_sd"] + 0.13, yi,
-                 f"{st_i['m3d_tail']:.2f}$\\pm${st_i['m3d_sd']:.2f}",
-                 va="center", ha="left", fontsize=4.85, color=TEAL if is_win else INK,
-                 bbox=dict(boxstyle="round,pad=0.09", fc="#EEF5F2", ec=TEAL_MID, lw=0.4) if is_win else None)
+        axg.errorbar(st_i["msv_tail"], yi, xerr=st_i["msv_sd"], fmt="none",
+                     ecolor=INK, elinewidth=0.85, capsize=2.3, capthick=0.75, zorder=5)
+        if st_i["has_law"]:
+            axg.scatter([st_i["law_sv_end"]], [yi], marker="*", s=46 if is_win else 34,
+                        facecolor="#FFF7CC" if is_win else "white", edgecolor=INK, linewidths=0.7, zorder=7)
+        lbl_g = (
+            f"{st_i['msv_tail']:.2f} (law {st_i['law_sv_end']:.2f})"
+            if st_i["has_law"] else f"{st_i['msv_tail']:.2f}$\\pm${st_i['msv_sd']:.2f}"
+        )
+        axg.text(st_i["msv_tail"] + st_i["msv_sd"] + 0.12, yi, lbl_g,
+                 va="center", ha="left", fontsize=4.55, color=TEAL if is_win else INK,
+                 bbox=dict(boxstyle="round,pad=0.08", fc="#EEF5F2", ec=TEAL_MID, lw=0.4) if is_win else None)
 
     axg.set_yticks(ys)
     axg.set_yticklabels([s["ylbl"] for s in stats], fontsize=5.35, color=INK)
-    axg.set_xlim(3.2, 10.05)
-    axg.set_ylim(-0.58, 5.65)
-    axg.set_xlabel("Converged 3D MAE (GPa, Gen 7–10)", fontsize=6.5, color=INK)
-    axg.set_title("g  Ranked 6-arm 3D error (mean $\\pm$ SD & best)", loc="left", fontsize=7.15, fontweight="normal", color=INK, pad=4)
+    axg.set_xlim(1.75, 9.75)
+    axg.set_ylim(-0.58, 5.68)
+    axg.set_xlabel("Joint stress MAE (GPa; bars Gen 7–10, $\\star$ Gen-10 law)", fontsize=6.2, color=INK)
+    axg.set_title("g  Neural stress vs. explicit symbolic law ($\\star$)", loc="left", fontsize=7.1, fontweight="normal", color=INK, pad=4)
     leg_g = [
-        Line2D([0], [0], color=TEAL, lw=4.5, label="Mean $\\pm$ SD"),
-        Line2D([0], [0], marker="D", color="w", markerfacecolor="white", markeredgecolor=INK, markersize=4.2, label="Best gen."),
+        Line2D([0], [0], color=TEAL, lw=4.5, label="Neural (Gen 7–10 $\\pm$ spread)"),
+        Line2D([0], [0], marker="*", color="w", markerfacecolor="#FFF7CC", markeredgecolor=INK, markersize=6.2, label="Explicit symbolic law"),
     ]
-    axg.legend(handles=leg_g, loc="lower right", bbox_to_anchor=(0.99, 0.01), fontsize=4.4,
-               frameon=True, facecolor="white", edgecolor=GRID, framealpha=0.96, borderpad=0.28)
+    axg.legend(handles=leg_g, loc="lower right", bbox_to_anchor=(0.99, 0.01), fontsize=4.25,
+               frameon=True, facecolor="white", edgecolor=GRID, framealpha=0.96, borderpad=0.26)
 
-    # Panel h: 2D Joint Neural + Symbolic Pareto Frontier
+    # Panel h: 2D Joint Neural Stress + Symbolic Law R^2 (Rounds 3-10) Frontier
     axh = fig.add_subplot(gs[2, 1])
     _style_ax(axh)
-    axh.fill_between([0.52, 0.72], [4.05, 4.05], [4.75, 4.75], color="#E4F1EC", alpha=0.72, zorder=0.5)
-    axh.text(0.705, 4.15, "Pareto\noptimum", fontsize=4.6, color=TEAL, ha="right", va="top")
+    axh.fill_between([0.52, 0.72], [2.75, 2.75], [3.55, 3.55], color="#E4F1EC", alpha=0.72, zorder=0.5)
+    axh.text(0.705, 2.86, "Joint neural\n+ law frontier", fontsize=4.45, color=TEAL, ha="right", va="top")
 
     offsets_h = {
-        "multiagent_no_alchemi_selfplay_s101": (7, -4, "left", "center"),
-        "frozen_multiagent_alchemi_s101": (-9, -11, "right", "top"),
-        "unconstrained_lora_multiagent_alchemi_s101": (-9, -11, "right", "top"),
-        "single_agent_alchemi_s101": (7, -2, "left", "center"),
-        "isolated_4adapters_multiagent_alchemi_s101": (-14, -14, "right", "top"),
-        "full_multiagent_alchemi_rsi_s101": (-16, 2, "right", "center"),
+        "multiagent_no_alchemi_selfplay_s101": (7, -3, "left", "center"),
+        "frozen_multiagent_alchemi_s101": (-10, -10, "right", "top"),
+        "unconstrained_lora_multiagent_alchemi_s101": (-10, -10, "right", "top"),
+        "single_agent_alchemi_s101": (8, 3, "left", "center"),
+        "isolated_4adapters_multiagent_alchemi_s101": (-12, -13, "right", "top"),
+        "full_multiagent_alchemi_rsi_s101": (-15, -2, "right", "center"),
     }
     for st_i in stats:
         xv, xs = st_i["law_auc"], st_i["law_sd"]
-        yv, ys_e = st_i["m3d_tail"], st_i["m3d_sd"]
+        yv, ys_e = st_i["msv_tail"], st_i["msv_sd"]
         is_win = (st_i["key"] == "full_multiagent_alchemi_rsi_s101")
         axh.errorbar(xv, yv, xerr=xs, yerr=ys_e, fmt="none", ecolor=st_i["color"],
                      elinewidth=0.9, capsize=2.2, alpha=0.85, zorder=4)
@@ -409,33 +424,33 @@ def main():
         dx_t, dy_t, ha_t, va_t = offsets_h[st_i["key"]]
         axh.annotate(
             st_i["short"], (xv, yv), xytext=(dx_t, dy_t), textcoords="offset points",
-            fontsize=4.65 if is_win else 4.45, color=TEAL if is_win else INK, ha=ha_t, va=va_t,
+            fontsize=4.55 if is_win else 4.35, color=TEAL if is_win else INK, ha=ha_t, va=va_t,
             arrowprops=dict(arrowstyle="-", lw=0.42, color=st_i["color"]),
             bbox=dict(boxstyle="round,pad=0.10", fc="#EEF5F2" if is_win else "white",
                       ec=TEAL_MID if is_win else "none", lw=0.4, alpha=0.92),
         )
     axh.set_xlim(-0.04, 0.72)
-    axh.set_ylim(8.65, 4.05)
-    axh.set_xlabel("Autonomous symbolic law $R^2$ (Rounds 3–10)", fontsize=6.5, color=INK)
-    axh.set_ylabel("Neural 3D MAE (GPa, up = better)", fontsize=6.5, color=INK)
-    axh.set_title("h  Joint neural + symbolic Pareto frontier", loc="left", fontsize=7.15, fontweight="normal", color=INK, pad=4)
+    axh.set_ylim(8.45, 2.70)
+    axh.set_xlabel("Mean symbolic law $R^2$ (Rounds 3–10 $\\pm$ spread)", fontsize=6.4, color=INK)
+    axh.set_ylabel("Neural joint stress MAE (GPa, up = better)", fontsize=6.4, color=INK)
+    axh.set_title("h  Neural stress calibration vs. symbolic law $R^2$", loc="left", fontsize=7.1, fontweight="normal", color=INK, pad=4)
 
-    # Panel i: #1 Across Stress, dE_relax, Prior U_|| & Unseen 3D R^2
+    # Panel i: 4-Observable Comparison (Law Stress, Neural Stress, dE_relax w/ 73.2 median, Prior U_||)
     axi = fig.add_subplot(gs[2, 2])
     _style_ax(axi, grid_axis="y")
     comp_keys = [
         ("frozen_multiagent_alchemi_s101", "Frozen MA ($\\Delta W{=}0$)", SLATE),
-        ("unconstrained_lora_multiagent_alchemi_s101", "Unconstrained LoRA", OCe),
+        ("unconstrained_lora_multiagent_alchemi_s101", "Unconst. LoRA", OCe),
         ("single_agent_alchemi_s101", "Single-agent ($\\mathcal{Z}_0$)", OA),
-        ("isolated_4adapters_multiagent_alchemi_s101", "Isolated 4-adapter", TEAL_MID),
+        ("isolated_4adapters_multiagent_alchemi_s101", "Isolated 4-LoRA", TEAL_MID),
         ("full_multiagent_alchemi_rsi_s101", "Shared Orth. LoRA", TEAL),
     ]
     st_map = {s["key"]: s for s in stats}
     metrics_i = [
-        ("Joint stress\n(GPa)", "msv_tail", 7.50, 2.80, "{:.2f}"),
-        ("3D $\\Delta E_{\\mathrm{relax}}$\n(meV/at.)", "mde_tail", 112.0, 65.0, "{:.0f}"),
-        ("Prior $U_\\parallel$\n(GPa)", "upar_tail", 2.60, 1.20, "{:.2f}"),
-        ("Unseen 3D\n$R^2$ (end)", "r2_3d_end", -0.45, 0.40, "{:+.2f}"),
+        ("Law stress\n(GPa)", "law_sv_end", 7.10, 1.90, "{:.2f}"),
+        ("Neural stress\n(GPa)", "msv_tail", 7.20, 2.90, "{:.2f}"),
+        ("3D $\\Delta E_{\\mathrm{relax}}$\n(meV/at.)", "mde_tail", 112.0, 66.0, "{:.0f}"),
+        ("Prior $U_\\parallel$\n(GPa)", "upar_tail", 2.60, 1.25, "{:.2f}"),
     ]
     xc = np.arange(len(metrics_i))
     wb_i = 0.15
@@ -455,23 +470,28 @@ def main():
                 linewidth=0.65 if is_win else 0.0, label=blbl, zorder=4 if is_win else 3)
         if is_win:
             for bx_p, bh_p, rstr in zip(xc + offs_i[bi], norm_heights, raw_strs):
-                axi.text(bx_p, bh_p + 0.02, f"#1\n{rstr}", ha="center", va="bottom", fontsize=4.2, color=TEAL)
+                axi.text(bx_p, bh_p + 0.02, rstr, ha="center", va="bottom", fontsize=4.35, color=TEAL)
+
+    # Mark the validation-median baseline (73.2 meV/atom) across the dE_relax cluster (xc = 2)
+    h_med = 0.08 + 0.87 * ((73.2 - 112.0) / (66.0 - 112.0))
+    axi.plot([2 - 0.36, 2 + 0.36], [h_med, h_med], color=OB, ls="--", lw=0.95, zorder=6)
+    axi.text(2 - 0.36, h_med + 0.025, "Val med. (73)", fontsize=4.0, color=OB, ha="left", va="bottom")
 
     axi.set_xticks(xc)
-    axi.set_xticklabels([m[0] for m in metrics_i], fontsize=5.5, color=INK)
+    axi.set_xticklabels([m[0] for m in metrics_i], fontsize=5.45, color=INK)
     axi.set_ylim(0.0, 1.25)
     axi.set_yticks([0.0, 0.5, 1.0])
     axi.set_yticklabels(["Worst", "0.5", "Best"], fontsize=5.6, color=INK2)
-    axi.set_ylabel("Normalized physical skill (up = better)", fontsize=6.5, color=INK)
-    axi.set_title("i  #1 across stress, $\\Delta E_{\\mathrm{relax}}$, $U_\\parallel$ & 3D $R^2$", loc="left", fontsize=7.1, fontweight="normal", color=INK, pad=4)
-    axi.legend(loc="upper left", bbox_to_anchor=(0.01, 0.99), ncol=2, fontsize=4.2,
+    axi.set_ylabel("Normalized skill (up = lower error)", fontsize=6.4, color=INK)
+    axi.set_title("i  Explicit law, stress, $\\Delta E_{\\mathrm{relax}}$ & prior $U_\\parallel$", loc="left", fontsize=7.1, fontweight="normal", color=INK, pad=4)
+    axi.legend(loc="upper left", bbox_to_anchor=(0.01, 0.99), ncol=2, fontsize=4.15,
                frameon=True, facecolor="white", edgecolor=GRID, framealpha=0.95,
-               columnspacing=0.65, handletextpad=0.32, borderpad=0.26)
+               columnspacing=0.62, handletextpad=0.30, borderpad=0.25)
 
     for ext in ("pdf", "png"):
-        fig.savefig(os.path.join(out_dir, f"Fig_proposed_multiagent_alchemi.{ext}"), dpi=300)
+        fig.savefig(os.path.join(out_dir, f"Fig_multiagent_alchemi.{ext}"), dpi=300)
     plt.close(fig)
-    print("SAVED 3x3 Fig_proposed_multiagent_alchemi.{pdf,png}")
+    print("SAVED 3x3 Fig_multiagent_alchemi.{pdf,png}")
 
 
 if __name__ == "__main__":

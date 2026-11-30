@@ -1,0 +1,592 @@
+{
+  "arm_trajectory_summary": {
+    "full_multiagent_alchemi_rsi_s101": {
+      "neural_tail_stress_mean_GPa": 3.191,
+      "neural_tail_stress_sd_GPa": 0.141,
+      "neural_gen10_stress_GPa": 3.283,
+      "neural_best_stress_GPa": 2.846,
+      "neural_tail_3d_mean_GPa": 4.494,
+      "neural_tail_3d_sd_GPa": 0.15,
+      "neural_gen10_3d_GPa": 4.583,
+      "neural_best_3d_GPa": 4.237,
+      "neural_tail_dE_mean_meV": 71.0,
+      "neural_tail_dE_sd_meV": 1.94,
+      "neural_gen10_dE_meV": 71.82,
+      "neural_best_r2_dE": -0.1027,
+      "neural_gen10_r2_dE": -0.1027,
+      "nll_gen0": 0.7709,
+      "nll_best": 0.7186,
+      "nll_best_gen": 4,
+      "nll_gen10": 0.8861,
+      "u_par_gen10_3d_GPa": 1.385,
+      "u_par_tail_3d_mean_GPa": 1.387,
+      "saved_law_gen10_stress_GPa": 2.099,
+      "saved_law_gen10_3d_GPa": 3.205,
+      "saved_law_gen10_r2": 0.6115,
+      "saved_law_gen10_r2_stress": 0.8502,
+      "saved_law_gen10_r2_dE": 0.1342,
+      "saved_law_rounds3_10_r2_mean": 0.5864,
+      "saved_law_rounds3_10_r2_sd": 0.0148,
+      "saved_law_tail_stress_mean_GPa": 2.152,
+      "saved_law_tail_3d_mean_GPa": 3.364,
+      "regime_gen10_stress_GPa": {
+        "bcc_refractory": 2.571,
+        "hea_sro": 1.532,
+        "interstitials": 4.274,
+        "planar_slip_comp": 6.124,
+        "void_clusters": 1.915
+      },
+      "regime_gen10_3d_GPa": {
+        "bcc_refractory": 3.337,
+        "hea_sro": 3.352,
+        "interstitials": 5.22,
+        "planar_slip_comp": 7.114,
+        "void_clusters": 3.89
+      },
+      "regime_tail_stress_mean_GPa": {
+        "bcc_refractory": 2.635,
+        "hea_sro": 1.526,
+        "interstitials": 4.238,
+        "planar_slip_comp": 5.781,
+        "void_clusters": 1.776
+      },
+      "regime_tail_3d_mean_GPa": {
+        "bcc_refractory": 3.436,
+        "hea_sro": 2.365,
+        "interstitials": 6.293,
+        "planar_slip_comp": 7.477,
+        "void_clusters": 2.902
+      }
+    },
+    "frozen_multiagent_alchemi_s101": {
+      "neural_tail_stress_mean_GPa": 6.935,
+      "neural_tail_stress_sd_GPa": 0.018,
+      "neural_gen10_stress_GPa": 6.932,
+      "neural_best_stress_GPa": 6.893,
+      "neural_tail_3d_mean_GPa": 7.505,
+      "neural_tail_3d_sd_GPa": 0.222,
+      "neural_gen10_3d_GPa": 7.351,
+      "neural_best_3d_GPa": 7.273,
+      "neural_tail_dE_mean_meV": 86.45,
+      "neural_tail_dE_sd_meV": 6.33,
+      "neural_gen10_dE_meV": 81.89,
+      "neural_best_r2_dE": -0.5536,
+      "neural_gen10_r2_dE": -0.7882,
+      "nll_gen0": 1.2899,
+      "nll_best": 1.1118,
+      "nll_best_gen": 6,
+      "nll_gen10": 1.1429,
+      "u_par_gen10_3d_GPa": 1.475,
+      "u_par_tail_3d_mean_GPa": 1.504,
+      "saved_law_gen10_stress_GPa": 2.314,
+      "saved_law_gen10_3d_GPa": 3.411,
+      "saved_law_gen10_r2": 0.6466,
+      "saved_law_gen10_r2_stress": 0.8096,
+      "saved_law_gen10_r2_dE": 0.3206,
+      "saved_law_rounds3_10_r2_mean": 0.4924,
+      "saved_law_rounds3_10_r2_sd": 0.1904,
+      "saved_law_tail_stress_mean_GPa": 2.352,
+      "saved_law_tail_3d_mean_GPa": 3.439,
+      "regime_gen10_stress_GPa": {
+        "bcc_refractory": 4.924,
+        "hea_sro": 6.584,
+        "interstitials": 3.914,
+        "planar_slip_comp": 9.209,
+        "void_clusters": 10.031
+      },
+      "regime_gen10_3d_GPa": {
+        "bcc_refractory": 4.928,
+        "hea_sro": 6.984,
+        "interstitials": 6.368,
+        "planar_slip_comp": 10.067,
+        "void_clusters": 8.409
+      },
+      "regime_tail_stress_mean_GPa": {
+        "bcc_refractory": 4.897,
+        "hea_sro": 6.584,
+        "interstitials": 3.954,
+        "planar_slip_comp": 9.209,
+        "void_clusters": 10.031
+      },
+      "regime_tail_3d_mean_GPa": {
+        "bcc_refractory": 5.212,
+        "hea_sro": 7.459,
+        "interstitials": 6.036,
+        "planar_slip_comp": 9.965,
+        "void_clusters": 8.851
+      }
+    },
+    "single_agent_alchemi_s101": {
+      "neural_tail_stress_mean_GPa": 3.331,
+      "neural_tail_stress_sd_GPa": 0.242,
+      "neural_gen10_stress_GPa": 3.217,
+      "neural_best_stress_GPa": 3.147,
+      "neural_tail_3d_mean_GPa": 5.81,
+      "neural_tail_3d_sd_GPa": 0.474,
+      "neural_gen10_3d_GPa": 4.998,
+      "neural_best_3d_GPa": 4.998,
+      "neural_tail_dE_mean_meV": 107.67,
+      "neural_tail_dE_sd_meV": 14.01,
+      "neural_gen10_dE_meV": 85.59,
+      "neural_best_r2_dE": -0.1483,
+      "neural_gen10_r2_dE": -0.6846,
+      "nll_gen0": 0.7713,
+      "nll_best": 0.716,
+      "nll_best_gen": 5,
+      "nll_gen10": 0.7451,
+      "u_par_gen10_3d_GPa": 1.434,
+      "u_par_tail_3d_mean_GPa": 1.7,
+      "saved_law_gen10_stress_GPa": 6.893,
+      "saved_law_gen10_3d_GPa": 7.55,
+      "saved_law_gen10_r2": 0.028,
+      "saved_law_gen10_r2_stress": 0.03,
+      "saved_law_gen10_r2_dE": 0.0,
+      "saved_law_rounds3_10_r2_mean": 0.028,
+      "saved_law_rounds3_10_r2_sd": 0.0,
+      "saved_law_tail_stress_mean_GPa": 6.893,
+      "saved_law_tail_3d_mean_GPa": 7.55,
+      "regime_gen10_stress_GPa": {
+        "bcc_refractory": 2.41,
+        "hea_sro": 2.142,
+        "interstitials": 3.891,
+        "planar_slip_comp": 5.681,
+        "void_clusters": 1.962
+      },
+      "regime_gen10_3d_GPa": {
+        "bcc_refractory": 3.362,
+        "hea_sro": 4.814,
+        "interstitials": 5.742,
+        "planar_slip_comp": 7.109,
+        "void_clusters": 3.963
+      },
+      "regime_tail_stress_mean_GPa": {
+        "bcc_refractory": 2.731,
+        "hea_sro": 2.056,
+        "interstitials": 3.948,
+        "planar_slip_comp": 5.994,
+        "void_clusters": 1.929
+      },
+      "regime_tail_3d_mean_GPa": {
+        "bcc_refractory": 3.998,
+        "hea_sro": 6.045,
+        "interstitials": 5.456,
+        "planar_slip_comp": 8.172,
+        "void_clusters": 5.381
+      }
+    },
+    "isolated_4adapters_multiagent_alchemi_s101": {
+      "neural_tail_stress_mean_GPa": 3.66,
+      "neural_tail_stress_sd_GPa": 0.257,
+      "neural_gen10_stress_GPa": 3.713,
+      "neural_best_stress_GPa": 3.203,
+      "neural_tail_3d_mean_GPa": 4.937,
+      "neural_tail_3d_sd_GPa": 0.229,
+      "neural_gen10_3d_GPa": 5.073,
+      "neural_best_3d_GPa": 4.398,
+      "neural_tail_dE_mean_meV": 74.9,
+      "neural_tail_dE_sd_meV": 3.46,
+      "neural_gen10_dE_meV": 77.93,
+      "neural_best_r2_dE": -0.2047,
+      "neural_gen10_r2_dE": -0.6922,
+      "nll_gen0": 0.7709,
+      "nll_best": 0.7022,
+      "nll_best_gen": 4,
+      "nll_gen10": 0.7733,
+      "u_par_gen10_3d_GPa": 1.532,
+      "u_par_tail_3d_mean_GPa": 1.645,
+      "saved_law_gen10_stress_GPa": 2.393,
+      "saved_law_gen10_3d_GPa": 4.326,
+      "saved_law_gen10_r2": 0.3904,
+      "saved_law_gen10_r2_stress": 0.769,
+      "saved_law_gen10_r2_dE": -0.367,
+      "saved_law_rounds3_10_r2_mean": 0.4321,
+      "saved_law_rounds3_10_r2_sd": 0.0335,
+      "saved_law_tail_stress_mean_GPa": 2.419,
+      "saved_law_tail_3d_mean_GPa": 4.217,
+      "regime_gen10_stress_GPa": {
+        "bcc_refractory": 3.074,
+        "hea_sro": 1.66,
+        "interstitials": 4.745,
+        "planar_slip_comp": 7.259,
+        "void_clusters": 1.829
+      },
+      "regime_gen10_3d_GPa": {
+        "bcc_refractory": 3.425,
+        "hea_sro": 3.042,
+        "interstitials": 6.671,
+        "planar_slip_comp": 8.754,
+        "void_clusters": 3.474
+      },
+      "regime_tail_stress_mean_GPa": {
+        "bcc_refractory": 2.953,
+        "hea_sro": 1.827,
+        "interstitials": 4.511,
+        "planar_slip_comp": 6.858,
+        "void_clusters": 2.153
+      },
+      "regime_tail_3d_mean_GPa": {
+        "bcc_refractory": 3.344,
+        "hea_sro": 3.358,
+        "interstitials": 6.269,
+        "planar_slip_comp": 8.067,
+        "void_clusters": 3.646
+      }
+    },
+    "unconstrained_lora_multiagent_alchemi_s101": {
+      "neural_tail_stress_mean_GPa": 5.412,
+      "neural_tail_stress_sd_GPa": 0.388,
+      "neural_gen10_stress_GPa": 5.992,
+      "neural_best_stress_GPa": 3.576,
+      "neural_tail_3d_mean_GPa": 6.236,
+      "neural_tail_3d_sd_GPa": 0.258,
+      "neural_gen10_3d_GPa": 6.579,
+      "neural_best_3d_GPa": 4.86,
+      "neural_tail_dE_mean_meV": 78.83,
+      "neural_tail_dE_sd_meV": 1.76,
+      "neural_gen10_dE_meV": 77.52,
+      "neural_best_r2_dE": -0.3348,
+      "neural_gen10_r2_dE": -0.684,
+      "nll_gen0": 0.772,
+      "nll_best": 0.7193,
+      "nll_best_gen": 2,
+      "nll_gen10": 1.2988,
+      "u_par_gen10_3d_GPa": 1.351,
+      "u_par_tail_3d_mean_GPa": 2.461,
+      "saved_law_gen10_stress_GPa": 2.504,
+      "saved_law_gen10_3d_GPa": 4.079,
+      "saved_law_gen10_r2": 0.4896,
+      "saved_law_gen10_r2_stress": 0.7783,
+      "saved_law_gen10_r2_dE": -0.0876,
+      "saved_law_rounds3_10_r2_mean": 0.498,
+      "saved_law_rounds3_10_r2_sd": 0.0607,
+      "saved_law_tail_stress_mean_GPa": 2.469,
+      "saved_law_tail_3d_mean_GPa": 3.938,
+      "regime_gen10_stress_GPa": {
+        "bcc_refractory": 4.559,
+        "hea_sro": 3.01,
+        "interstitials": 6.554,
+        "planar_slip_comp": 10.801,
+        "void_clusters": 5.035
+      },
+      "regime_gen10_3d_GPa": {
+        "bcc_refractory": 5.278,
+        "hea_sro": 3.031,
+        "interstitials": 8.492,
+        "planar_slip_comp": 11.299,
+        "void_clusters": 4.794
+      },
+      "regime_tail_stress_mean_GPa": {
+        "bcc_refractory": 3.88,
+        "hea_sro": 2.771,
+        "interstitials": 5.865,
+        "planar_slip_comp": 9.909,
+        "void_clusters": 4.636
+      },
+      "regime_tail_3d_mean_GPa": {
+        "bcc_refractory": 4.457,
+        "hea_sro": 3.692,
+        "interstitials": 7.27,
+        "planar_slip_comp": 10.287,
+        "void_clusters": 5.474
+      }
+    },
+    "multiagent_no_alchemi_selfplay_s101": {
+      "neural_tail_stress_mean_GPa": 7.91,
+      "neural_tail_stress_sd_GPa": 0.116,
+      "neural_gen10_stress_GPa": 7.965,
+      "neural_best_stress_GPa": 7.71,
+      "neural_tail_3d_mean_GPa": 8.141,
+      "neural_tail_3d_sd_GPa": 0.07,
+      "neural_gen10_3d_GPa": 8.185,
+      "neural_best_3d_GPa": 8.02,
+      "neural_tail_dE_mean_meV": 86.03,
+      "neural_tail_dE_sd_meV": 0.37,
+      "neural_gen10_dE_meV": 86.27,
+      "neural_best_r2_dE": -0.9724,
+      "neural_gen10_r2_dE": -1.0217,
+      "nll_gen0": 0.7713,
+      "nll_best": 0.7713,
+      "nll_best_gen": 0,
+      "nll_gen10": 1.0159,
+      "u_par_gen10_3d_GPa": 1.517,
+      "u_par_tail_3d_mean_GPa": 1.543,
+      "saved_law_gen10_stress_GPa": 6.893,
+      "saved_law_gen10_3d_GPa": 7.55,
+      "saved_law_gen10_r2": 0.028,
+      "saved_law_gen10_r2_stress": 0.03,
+      "saved_law_gen10_r2_dE": 0.0,
+      "saved_law_rounds3_10_r2_mean": 0.028,
+      "saved_law_rounds3_10_r2_sd": 0.0,
+      "saved_law_tail_stress_mean_GPa": 6.893,
+      "saved_law_tail_3d_mean_GPa": 7.55,
+      "regime_gen10_stress_GPa": {
+        "bcc_refractory": 5.677,
+        "hea_sro": 6.586,
+        "interstitials": 5.569,
+        "planar_slip_comp": 11.945,
+        "void_clusters": 10.045
+      },
+      "regime_gen10_3d_GPa": {
+        "bcc_refractory": 6.215,
+        "hea_sro": 5.32,
+        "interstitials": 8.639,
+        "planar_slip_comp": 12.92,
+        "void_clusters": 7.833
+      },
+      "regime_tail_stress_mean_GPa": {
+        "bcc_refractory": 5.699,
+        "hea_sro": 6.586,
+        "interstitials": 5.569,
+        "planar_slip_comp": 11.881,
+        "void_clusters": 9.815
+      },
+      "regime_tail_3d_mean_GPa": {
+        "bcc_refractory": 6.234,
+        "hea_sro": 5.32,
+        "interstitials": 8.619,
+        "planar_slip_comp": 12.853,
+        "void_clusters": 7.678
+      }
+    }
+  },
+  "split_counts": {
+    "c0_archive": 64,
+    "val_split": 48,
+    "test_u_parallel": 32,
+    "test_u_perp": 150,
+    "static_total": 294,
+    "active_alchemi_queries_per_arm": 160,
+    "grand_total_with_active_pool": 454
+  },
+  "baselines_on_150_ood_crystals": {
+    "hooke_joint_stress_MAE_GPa": 6.8933,
+    "hooke_3d_MAE_GPa_zero_dE": 7.5709,
+    "dE_test_mean_meV": 89.26,
+    "dE_test_median_meV": 60.49,
+    "dE_MAE_predicting_c0_median_meV": 81.72,
+    "dE_MAE_predicting_val_median_meV": 73.2,
+    "dE_MAE_predicting_c0_plus_val_median_meV": 67.02,
+    "dE_MAE_predicting_oracle_test_median_meV": 57.4,
+    "dE_MAE_predicting_oracle_test_mean_meV": 61.93
+  },
+  "static_112crystal_symbolic_law_eval": {
+    "z0_only_ridge": {
+      "cv_r2": 0.6132,
+      "ood_law_r2": 0.1363,
+      "ood_law_r2_stress": 0.5476,
+      "ood_law_r2_dE": -0.6863,
+      "ood_law_mae_GPa": 3.2665,
+      "ood_law_mae_3d_GPa": 5.2604,
+      "ood_law_mae_dE_meV": 92.48
+    },
+    "full_multiagent_alchemi_rsi_s101": {
+      "cv_r2": 0.7107,
+      "ood_law_r2": 0.5947,
+      "ood_law_r2_stress": 0.833,
+      "ood_law_r2_dE": 0.1181,
+      "ood_law_mae_GPa": 2.2205,
+      "ood_law_mae_3d_GPa": 3.763,
+      "ood_law_mae_dE_meV": 68.48
+    },
+    "isolated_4adapters_multiagent_alchemi_s101": {
+      "cv_r2": 0.6568,
+      "ood_law_r2": 0.5119,
+      "ood_law_r2_stress": 0.819,
+      "ood_law_r2_dE": -0.1025,
+      "ood_law_mae_GPa": 2.081,
+      "ood_law_mae_3d_GPa": 4.0444,
+      "ood_law_mae_dE_meV": 79.71
+    },
+    "frozen_multiagent_alchemi_s101": {
+      "cv_r2": 0.7511,
+      "ood_law_r2": 0.5625,
+      "ood_law_r2_stress": 0.7029,
+      "ood_law_r2_dE": 0.2815,
+      "ood_law_mae_GPa": 2.754,
+      "ood_law_mae_3d_GPa": 3.7819,
+      "ood_law_mae_dE_meV": 58.38
+    },
+    "unconstrained_lora_multiagent_alchemi_s101": {
+      "cv_r2": 0.6667,
+      "ood_law_r2": 0.4824,
+      "ood_law_r2_stress": 0.7456,
+      "ood_law_r2_dE": -0.0441,
+      "ood_law_mae_GPa": 2.8253,
+      "ood_law_mae_3d_GPa": 4.3618,
+      "ood_law_mae_dE_meV": 74.35
+    }
+  },
+  "paired_150crystal_law_bootstrap": {
+    "shared_vs_z0_ridge_stress_GPa": {
+      "mean_gain_b_minus_a": 1.046,
+      "ci95_low": 0.8518,
+      "ci95_high": 1.2594,
+      "p_two_sided_boot": 0.0
+    },
+    "shared_vs_z0_ridge_3d_GPa": {
+      "mean_gain_b_minus_a": 1.4974,
+      "ci95_low": 1.1977,
+      "ci95_high": 1.8149,
+      "p_two_sided_boot": 0.0
+    },
+    "shared_vs_isolated_stress_GPa": {
+      "mean_gain_b_minus_a": -0.1396,
+      "ci95_low": -0.2742,
+      "ci95_high": -0.0014,
+      "p_two_sided_boot": 0.0482
+    },
+    "shared_vs_isolated_3d_GPa": {
+      "mean_gain_b_minus_a": 0.2814,
+      "ci95_low": 0.1036,
+      "ci95_high": 0.4566,
+      "p_two_sided_boot": 0.0012
+    },
+    "shared_vs_unconstrained_stress_GPa": {
+      "mean_gain_b_minus_a": 0.6047,
+      "ci95_low": 0.4633,
+      "ci95_high": 0.7506,
+      "p_two_sided_boot": 0.0
+    },
+    "shared_vs_unconstrained_3d_GPa": {
+      "mean_gain_b_minus_a": 0.5989,
+      "ci95_low": 0.4544,
+      "ci95_high": 0.7469,
+      "p_two_sided_boot": 0.0
+    },
+    "shared_vs_frozen_stress_GPa": {
+      "mean_gain_b_minus_a": 0.5334,
+      "ci95_low": 0.3544,
+      "ci95_high": 0.7179,
+      "p_two_sided_boot": 0.0
+    },
+    "shared_vs_frozen_3d_GPa": {
+      "mean_gain_b_minus_a": 0.0189,
+      "ci95_low": -0.2544,
+      "ci95_high": 0.2948,
+      "p_two_sided_boot": 0.9206
+    }
+  },
+  "shared_law_drop_one_ablation": {
+    "full_6feature_law": {
+      "cv_r2": 0.7107,
+      "ood_law_r2": 0.5947,
+      "ood_law_r2_stress": 0.833,
+      "ood_law_r2_dE": 0.1181,
+      "ood_law_mae_GPa": 2.2205,
+      "ood_law_mae_3d_GPa": 3.763,
+      "ood_law_mae_dE_meV": 68.48
+    },
+    "z0_only_no_features": {
+      "cv_r2": 0.6132,
+      "ood_law_r2": 0.1363,
+      "ood_law_r2_stress": 0.5476,
+      "ood_law_r2_dE": -0.6863,
+      "ood_law_mae_GPa": 3.2665,
+      "ood_law_mae_3d_GPa": 5.2604,
+      "ood_law_mae_dE_meV": 92.48
+    },
+    "drop_phi_1": {
+      "cv_r2": 0.718,
+      "ood_law_r2": 0.5402,
+      "ood_law_r2_stress": 0.8085,
+      "ood_law_r2_dE": 0.0036,
+      "ood_law_mae_GPa": 2.3591,
+      "ood_law_mae_3d_GPa": 3.9388,
+      "ood_law_mae_dE_meV": 70.98,
+      "delta_r2": -0.0545,
+      "delta_stress_MAE_GPa": 0.1386,
+      "delta_3d_MAE_GPa": 0.1758
+    },
+    "drop_phi_2": {
+      "cv_r2": 0.7111,
+      "ood_law_r2": 0.5921,
+      "ood_law_r2_stress": 0.8312,
+      "ood_law_r2_dE": 0.1141,
+      "ood_law_mae_GPa": 2.2475,
+      "ood_law_mae_3d_GPa": 3.7909,
+      "ood_law_mae_dE_meV": 68.78,
+      "delta_r2": -0.0026,
+      "delta_stress_MAE_GPa": 0.027,
+      "delta_3d_MAE_GPa": 0.0279
+    },
+    "drop_phi_3": {
+      "cv_r2": 0.6976,
+      "ood_law_r2": 0.5185,
+      "ood_law_r2_stress": 0.8294,
+      "ood_law_r2_dE": -0.1035,
+      "ood_law_mae_GPa": 2.1695,
+      "ood_law_mae_3d_GPa": 4.0333,
+      "ood_law_mae_dE_meV": 77.61,
+      "delta_r2": -0.0762,
+      "delta_stress_MAE_GPa": -0.051,
+      "delta_3d_MAE_GPa": 0.2703
+    },
+    "drop_psi_1": {
+      "cv_r2": 0.694,
+      "ood_law_r2": 0.5293,
+      "ood_law_r2_stress": 0.792,
+      "ood_law_r2_dE": 0.004,
+      "ood_law_mae_GPa": 2.5439,
+      "ood_law_mae_3d_GPa": 4.0645,
+      "ood_law_mae_dE_meV": 71.06,
+      "delta_r2": -0.0654,
+      "delta_stress_MAE_GPa": 0.3234,
+      "delta_3d_MAE_GPa": 0.3015
+    },
+    "drop_psi_2": {
+      "cv_r2": 0.6754,
+      "ood_law_r2": 0.4775,
+      "ood_law_r2_stress": 0.6918,
+      "ood_law_r2_dE": 0.0489,
+      "ood_law_mae_GPa": 2.6606,
+      "ood_law_mae_3d_GPa": 4.1332,
+      "ood_law_mae_dE_meV": 70.79,
+      "delta_r2": -0.1172,
+      "delta_stress_MAE_GPa": 0.4401,
+      "delta_3d_MAE_GPa": 0.3702
+    },
+    "drop_psi_3": {
+      "cv_r2": 0.7194,
+      "ood_law_r2": 0.5751,
+      "ood_law_r2_stress": 0.8266,
+      "ood_law_r2_dE": 0.0722,
+      "ood_law_mae_GPa": 2.3103,
+      "ood_law_mae_3d_GPa": 3.9199,
+      "ood_law_mae_dE_meV": 71.39,
+      "delta_r2": -0.0196,
+      "delta_stress_MAE_GPa": 0.0898,
+      "delta_3d_MAE_GPa": 0.1569
+    }
+  },
+  "sro_and_descriptor_physics_audit": {
+    "n_sro_positive_clustered": 15,
+    "n_sro_negative_ordered": 15,
+    "hooke_stress_MAE_sro_pos_GPa": 7.718,
+    "hooke_stress_MAE_sro_neg_GPa": 5.449,
+    "z0_ridge_stress_MAE_sro_pos_GPa": 2.601,
+    "z0_ridge_stress_MAE_sro_neg_GPa": 2.592,
+    "shared_law_stress_MAE_sro_pos_GPa": 1.694,
+    "shared_law_stress_MAE_sro_neg_GPa": 1.946,
+    "shared_law_3d_MAE_sro_pos_GPa": 4.022,
+    "shared_law_3d_MAE_sro_neg_GPa": 3.664,
+    "isolated_law_stress_MAE_sro_pos_GPa": 1.335,
+    "isolated_law_stress_MAE_sro_neg_GPa": 1.648,
+    "phi_means_sro_pos": {
+      "phi_1": 0.0261,
+      "phi_2": -0.6187,
+      "phi_3": 0.0038
+    },
+    "phi_means_sro_neg": {
+      "phi_1": 0.0388,
+      "phi_2": 0.0,
+      "phi_3": 0.0064
+    },
+    "site_permutation_abs_diff_fixed_lattice": {
+      "phi_1": 9.313225746154785e-10,
+      "phi_2": 9.5367431640625e-07,
+      "phi_3": 0.0
+    },
+    "corr_phi1_with_bcc_vs_fcc_cell_size": -0.084,
+    "corr_phi3_with_4element_mpea_indicator": 0.2471
+  }
+}

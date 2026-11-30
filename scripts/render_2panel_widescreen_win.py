@@ -81,7 +81,7 @@ def draw_wide_error_race(
     # Legend strip strictly above bar tracks
     ly = y0 + 76
     draw.rounded_rectangle([x0 + 26, ly, x0 + 46, ly + 12], radius=3, fill=th["teal"] + (245,))
-    draw.text((x0 + 54, ly - 2), "Converging 3D MAE (Gen 7-10 mean +/- SD at end)", font=F_LEG, fill=th["txt_dim"])
+    draw.text((x0 + 54, ly - 2), "Gen 7-10 mean +/- spread (1 matched-seed run)", font=F_LEG, fill=th["txt_dim"])
     dx_l = x0 + 392
     _draw_marker(draw, "diamond", dx_l, ly + 6, 6.2, th["diamond_fill"], th["diamond_edge"], width=2)
     draw.text((dx_l + 13, ly - 2), "Best generation", font=F_LEG, fill=th["txt_dim"])
@@ -194,14 +194,14 @@ def draw_wide_pareto(
         draw.line([(px0, gy), (px1, gy)], fill=th["grid"], width=1)
         draw.text((px0 - 10, gy), f"{yt:.1f}" if yt == 4.5 else f"{yt:.0f}", font=F_TICK, fill=th["txt_muted"], anchor="rm")
 
-    draw.text(((px0 + px1) * 0.5, y1 - 16), "Autonomous Un-Hinted Python Constitutive Law R^2", font=F_LEG, fill=th["txt_dim"], anchor="mm")
+    draw.text(((px0 + px1) * 0.5, y1 - 16), "Mean Python Symbolic Law R^2 (Rounds 3-10)", font=F_LEG, fill=th["txt_dim"], anchor="mm")
     draw.text((x0 + 24, py0 - 8), "3D MAE (GPa)", font=F_ARM_SUB, fill=th["txt_muted"], anchor="lb")
 
-    # Shaded Pareto-optimal top-right corner
+    # Shaded top-right joint frontier corner
     bx0, by0 = _mxy(0.51, 4.05)
     bx1_p, by1_p = _mxy(0.72, 4.78)
     draw.rounded_rectangle([bx0, by0, bx1_p, by1_p], radius=10, fill=th["pareto_fill"], outline=th["pareto_edge"], width=2)
-    draw.text((bx1_p - 12, by0 + 10), "Pareto Optimum", font=F_LEG_B, fill=th["teal"], anchor="rt")
+    draw.text((bx1_p - 12, by0 + 10), "Joint Frontier", font=F_LEG_B, fill=th["teal"], anchor="rt")
 
     glow = Image.new("RGBA", canvas.size, (0, 0, 0, 0)) if th["use_glow"] else None
     gdraw = ImageDraw.Draw(glow) if glow is not None else None
@@ -232,7 +232,7 @@ def draw_wide_pareto(
         "multiagent_no_alchemi_selfplay_s101": ("MA w/o ALCHEMI (8.14 GPa)", 2, 22, "left"),
         "single_agent_alchemi_s101": ("Single-Agent Z_0 (5.81 GPa, R^2=0.03)", 16, 0, "left"),
         "frozen_multiagent_alchemi_s101": ("Frozen MA (7.50 GPa, no weight update)", -14, -22, "right"),
-        "unconstrained_lora_multiagent_alchemi_s101": ("Unconstrained LoRA (6.24 GPa, forgetting)", -14, 24, "right"),
+        "unconstrained_lora_multiagent_alchemi_s101": ("Unconstrained LoRA (6.24 GPa, stream drift)", -14, 24, "right"),
         "isolated_4adapters_multiagent_alchemi_s101": ("Isolated 4-Adapter (4.94 GPa, R^2=0.43)", -18, -18, "right"),
     }
 

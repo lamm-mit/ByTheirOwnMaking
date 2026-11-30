@@ -44,10 +44,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-V2_DIR = os.path.join(os.path.dirname(SCRIPT_DIR), "overnight_rsi_v2")
-for _p in (SCRIPT_DIR, V2_DIR):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 
 from run_multiagent_alchemi_rsi import (
     BCC_METALS,

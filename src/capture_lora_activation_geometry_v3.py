@@ -29,17 +29,15 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-V2_DIR = os.path.join(os.path.dirname(SCRIPT_DIR), "overnight_rsi_v2")
-for _p in (SCRIPT_DIR, V2_DIR):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 
 from capture_lora_weight_trajectory import (
     compute_exact_frobenius_gram,
     compute_increment_cosine_matrix,
     extract_effective_factors_cpu,
 )
-from run_multiagent_alchemi_v3 import (
+from multiagent_alchemi_v3 import (
     OrthogonalExpandingLoRALinear,
     _exec_with_timeout,
     attach_expanding_lora,
