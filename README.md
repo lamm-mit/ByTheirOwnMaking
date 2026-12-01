@@ -76,19 +76,21 @@ To test the scaling and closed-loop predictions of our three information-theoret
 
 ---
 
-## Extended Multi-Agent Scaling (`N = 1 → 128`), `LatentMAS`, & Emergent Self-Differentiation Suites (`v4.0`–`v5.0`)
+## Extended Multi-Agent Swarm Scaling (`N = 1 → 128`) & Emergent Self-Differentiation Suites (`v4.0`–`v5.0`)
 
-Beyond the benchmarks in the current manuscript (`main.tex` / `SI.tex`), this repository archives **28 additional closed-loop GPU runs** testing how collective discovery scales from `1` to `128` agents on an expanded `840`-supercell / `8`-regime 3D `NVIDIA ALCHEMI` + `MACE-MP-0` benchmark (`Qwen3-4B`), how continuous hidden-state communication (`LatentMAS`) compares against verified Python exchange (`Qwen3-8B`), and whether initially undifferentiated swarms can invent their own specialist roles and weight branches *by their own making*:
+Beyond the benchmarks in the current manuscript (`main.tex` / `SI.tex`), this repository archives **25 additional closed-loop GPU runs** testing how collective discovery scales from `1` to `128` agents on an expanded `840`-supercell / `8`-regime 3D `NVIDIA ALCHEMI` + `MACE-MP-0` benchmark (`Qwen3-4B`) and whether initially undifferentiated swarms can invent their own specialist roles and weight branches *by their own making*:
 
 1. **Swarm Scaling (`N = 1 → 128`, `16` runs) — `src/run_swarm_scaling_alchemi_v4.py` & `results/swarm_scaling_1_to_128_v4_complete.json`**  
    Role-specialized guilds sharing one `OrthogonalExpandingLoRALinear` brain exhibit sub-linear epistemic diversity scaling ($N_{\mathrm{eff}} \approx 1.07\,N^{0.79}$, reaching `43.3` independent modes at `N = 128`) and saturate explicit symbolic law discovery (`Law R² = 0.790` at `N = 64`; `12 + 12` probes/laws at `N = 128`), whereas homogeneous clones suffer round-over-round groupthink shrinkage (`N_eff` drops `-14%` to `-25%`; `Law R²` stalls at `0.60` and inverts to `0.545` at `N = 128`) and unverified consensus collapses onto `5.6` modes (`Law R² = 0.028` flat).
-2. **Continuous Hidden-State Communication (`LatentMAS`, `3` runs) — `src/run_latentmas_alchemi_v4.py` & `results/latentmas_alchemi_v4_results.json`**  
-   Passing continuous `4,096`-D hidden thought vectors without intermediate token decoding (`Qwen3-8B` + `Shared Orth-LoRA`) achieves the smoothest token calibration (`NLL = 0.692–0.698`), while explicit verified Python code remains stronger for symbolic law discovery (`Law R² = 0.612` vs. `0.440` hybrid and `0.028` pure latent) because physical verifiers can unit-test executable functions mid-thought.
-3. **Autonomous Role & Per-Guild Weight Differentiation (`9` runs) — `src/run_emergent_role_differentiation_v5.py` & `results/emergent_role_differentiation_v5_complete.json`**  
-   Removing all human-written specialist lenses and fixed `1:3:3:1` quotas shows that: (i) without a shared stigmergic whiteboard of claimed niches, `91–94%` of agents stampede into `EXP` and analytical traits go extinct (`Law R² = 0.020`); (ii) with stigmergic niche repulsion, autonomous swarms dynamically reallocate roles across rounds (`N = 8` surges to `62% MICRO` in Round 4 to invent `φ_1`, then pivots to `THEO + EXP`) and achieve the lowest unseen neural stress error (`1.76 GPa` best / `1.83 GPa` final, `4.64 GPa` 3D MAE at `N = 64`); and (iii) at `N = 64`, **hierarchical shared-trunk + per-guild orthogonal LoRA branches** prevent cross-guild gradient dilution, lifting zero-hint symbolic discovery to `Law R² = 0.631` and `1.22 GPa` symbolic stress MAE (`4.81 GPa` 3D MAE).
+2. **Autonomous Role & Per-Guild Weight Differentiation (`9` runs) — `src/run_emergent_role_differentiation_v5.py` & `results/emergent_role_differentiation_v5_complete.json`**  
+   Removing all human-written specialist lenses and fixed `1:3:3:1` quotas shows that: (i) without a shared stigmergic whiteboard of claimed niches, `91–94%` of agents stampede into `EXP` and analytical traits go extinct (`Law R² = 0.020`); (ii) with stigmergic niche repulsion, autonomous swarms dynamically reallocate roles across rounds (`N = 8` surges to `62% MICRO` in Round 4 to invent `φ_1`, then pivots to `THEO + EXP`) and achieve the lowest unseen neural stress error (`1.76 GPa` best / `1.83 GPa` final, `4.64 GPa` 3D MAE at `N = 64`); and (iii) at `N = 64`, **branched shared-trunk + per-guild orthogonal LoRA** prevents cross-guild gradient dilution, lifting zero-hint symbolic discovery to `Law R² = 0.631` and `1.22 GPa` symbolic stress MAE (`4.81 GPa` 3D MAE).
 
 <p align="center">
-  <img src="figures/Fig_Summary_1_Scaling_and_Media.png" width="94%" alt="Master Summary 1: Swarm Scaling N=1 to 128 and Verifiable Communication Media"/>
+  <img src="figures/Fig_Overall_Swarm_Architecture_Benchmark.png" width="96%" alt="Overall Scientific Swarm Architecture Scorecard and Performance Benchmark"/>
+</p>
+
+<p align="center">
+  <img src="figures/Fig_Summary_1_Scaling_and_Media.png" width="94%" alt="Master Summary 1: Swarm Scaling N=1 to 128"/>
 </p>
 
 <p align="center">
@@ -125,7 +127,6 @@ ByTheirOwnMaking/
 │   ├── capture_lora_weight_trajectory.py   # Exact low-rank Frobenius Gram & increment-cosine helper primitives
 │   ├── capture_lora_activation_geometry_v3.py # Exact 2.57B-parameter Frobenius Gram & Qwen3-8B hidden-state probe
 │   ├── run_swarm_scaling_alchemi_v4.py     # N = 1..128 multi-agent swarm scaling on 840-supercell / 8-regime world
-│   ├── run_latentmas_alchemi_v4.py         # Continuous hidden-state communication (LatentMAS) + Shared Orth-LoRA
 │   ├── run_emergent_role_differentiation_v5.py # Zero-lens autonomous role & per-guild weight differentiation (v5.0)
 │   └── scaling_utils.py                    # Token taxonomy, SymPy verifier, unbiased HSIC/CKA & bootstrap CIs
 ├── scripts/
@@ -148,7 +149,8 @@ ByTheirOwnMaking/
 │   ├── run_colleague_round2_controls.py    # Phase 6 100%-parsed passive wall, frozen-base 2x2 LoRA & FIRE2 25/35/50 checks
 │   ├── plot_swarm_scaling_1_to_128.py      # Renders N = 1..128 specialized vs. clone vs. unverified scaling curves
 │   ├── plot_emergent_role_differentiation_v5.py # Renders v5.0 emergent role & per-guild weight differentiation curves
-│   ├── plot_master_experiment_synthesis.py # Renders 2x2 Master Summary 1 (scaling/media) & Summary 2 (self-org)
+│   ├── plot_overall_swarm_benchmark.py     # Renders overall checkmarked swarm scorecard & performance figure
+│   ├── plot_master_experiment_synthesis.py # Renders 2x2 Master Summary 1 (1-128 scaling) & Summary 2 (self-org)
 │   ├── plot_agent_traits_over_iterations.py# Renders 2x2 Master Summary 3 (per-agent traits across Rounds 0-6)
 │   └── run_all_experiments.py              # Master CLI entrypoint (--plot-only or full GPU run)
 ├── results/
@@ -158,7 +160,6 @@ ByTheirOwnMaking/
 │   ├── multiagent_v3_law_ablations_and_controls.json # Zero-training CPU law ablations, paired 150-crystal CIs & SRO split
 │   ├── v3_lora_and_activation_geometry_s101.npz  # Exact 89x89 2.57B-param Frobenius Gram & Qwen3-8B activation shifts
 │   ├── swarm_scaling_1_to_128_v4_complete.json   # Complete 16-run N = 1..128 swarm scaling & control trajectories
-│   ├── latentmas_alchemi_v4_results.json         # Complete 3-arm LatentMAS continuous hidden-state trajectories
 │   ├── emergent_role_differentiation_v5_complete.json # Complete 9-run autonomous role & per-guild weight study
 │   ├── reviewer_controls_results.json      # 3-way physics, answer-only NLL, org-scrubbed PDB, Silkome & ALCHEMI controls
 │   └── alchemi_latent_geometry.npz         # Per-crystal hidden-state trajectories & 6x6 LoRA subspace matrices

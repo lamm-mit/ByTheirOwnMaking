@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Render TWO dense, publication-grade 2x2 Master Synthesis Plots summarizing all
-28 GPU experiments across Swarm Scaling (N=1..128), LatentMAS Hidden-State Communication,
-and Autonomous Role & Weight Differentiation ('By Their Own Making', v5.0).
+25 pure-Swarm GPU experiments across Swarm Scaling (N=1..128) and Autonomous
+Role & Weight Differentiation ('By Their Own Making', v5.0).
 """
 import os
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl_cache_agy")
@@ -37,9 +37,6 @@ C_SLATE = "#526B75"   # Neutral Slate
 
 v4 = json.load(open("results/swarm_scaling_1_to_128_v4_complete.json"))["runs"]
 v5 = json.load(open("results/emergent_role_differentiation_v5_complete.json"))["runs"]
-lmas = json.load(open("results/latentmas_alchemi_v4_results.json"))["arms"]
-v3 = json.load(open("results/multiagent_alchemi_v3_complete_6arms.json"))["arms"]
-
 os.makedirs("figures", exist_ok=True)
 
 
@@ -205,62 +202,42 @@ ax.set_ylabel("Unseen Neural Stress MAE (GPa, lower is better)")
 ax.set_title("c  Autonomous Exploration Sets Record Neural Stress Accuracy", loc="left", fontsize=11.3, fontweight="normal", pad=8)
 ax.grid(True, alpha=0.22, ls="--")
 
-# --- 1D: Communication Medium Trade-Off (LatentMAS Hidden Vectors vs. Verified Code, Qwen3-8B) ---
+# --- 1D: Unseen Full 3D Joint Error U_perp Across Swarm Scale (N=1..128) ---
 ax = axes1[1, 1]
+ax.set_xscale("log", base=2)
 
-# Extract exact Gen 7-10 metrics from v3 & lmas JSONs
-def v3_gen7_10(arm_k):
-    gs = v3[arm_k]["trajectory"][-4:]
-    sv = float(np.mean([g["u_perp"]["mae_joint_GPa"] for g in gs]))
-    nll = float(np.mean([g["u_perp"]["nll"] for g in gs]))
-    lr2 = float(max(g.get("theorist_agent", {}).get("ood_law_r2", 0.028) for g in v3[arm_k]["trajectory"][1:]))
-    return sv, nll, lr2
+frozen_3d = v4["specialized_orth_lora__N001_s101"]["trajectory"][0]["u_perp"]["mae_3d_GPa"]
+ax.axhline(frozen_3d, color=C_SLATE, ls=":", lw=1.2)
+ax.text(1.12, frozen_3d - 0.14, f"Frozen Single-Agent Baseline ({frozen_3d:.2f} GPa)", fontsize=8.2, color=C_SLATE)
 
-def lm_gen7_10(arm_k):
-    gs = lmas[arm_k]["trajectory"][-4:]
-    sv = float(np.mean([g["u_perp"]["mae_joint_GPa"] for g in gs]))
-    nll = float(np.mean([g["u_perp"]["nll"] for g in gs]))
-    lr2 = float(max(g.get("law_r2", 0.028) for g in lmas[arm_k]["trajectory"][1:]))
-    return sv, nll, lr2
+ax.plot(sp["n"], sp["m3_end"], "-o", color=C_SPEC, lw=2.2, ms=5.8, zorder=4)
+ax.fill_between(sp["n"], sp["m3_min"], sp["m3_end"], color=C_SPEC, alpha=0.11)
+ax.plot(em["n"], em["m3_end"], "-D", color=C_EMERG, lw=2.3, ms=6.0, zorder=5)
+ax.plot(gw["n"], gw["m3_end"], "-P", color=C_GWTS, lw=2.2, ms=7.2, zorder=6)
+ax.plot(cl["n"], cl["m3_end"], "--s", color=C_CLONE, lw=1.9, ms=5.6, zorder=3)
+ax.plot(nb["n"], nb["m3_end"], "-.^", color=C_UNVER, lw=1.9, ms=5.8, zorder=3)
 
-pts_comm = [
-    ("Verified Python Code\n+ Shared Orth-LoRA\n(Law R² = 0.612, Law SV = 2.10 GPa)", *v3_gen7_10("full_multiagent_alchemi_rsi_s101"), C_SPEC, "o", 170),
-    ("Hybrid LatentMAS\n+ Code + Orth-LoRA\n(Law R² = 0.440)", *lm_gen7_10("hybrid_latentmas_code_orth_s101"), C_LMAS, "D", 155),
-    ("Pure LatentMAS ('Telepathy')\n+ Orth-LoRA, 0 Words\n(Law R² = 0.028)", *lm_gen7_10("pure_latentmas_orth_s101"), C_EMERG, "s", 145),
-    ("Isolated Agents\n(4 Separate LoRAs)\n(Law R² = 0.464)", *v3_gen7_10("isolated_4adapters_multiagent_alchemi_s101"), C_CLONE, "^", 140),
-    ("Frozen LatentMAS\n(No LoRA Training)\n(Fails: 6.92 GPa)", *lm_gen7_10("frozen_latentmas_no_lora_s101"), C_UNVER, "X", 160),
-]
+ax.annotate("Per-Guild LoRA N=64: 4.81 GPa end\n(Unified Best: 4.64 GPa; Spec N=32 Best: 4.51)",
+            (64, 4.81), xytext=(1.3, 4.42), fontsize=8.0, color=C_GWTS,
+            arrowprops=dict(arrowstyle="-", color=C_GWTS, lw=0.85))
+ax.annotate("No-Board N=64: 5.56 GPa",
+            (64, 5.56), xytext=(14.0, 5.72), fontsize=8.0, color=C_UNVER,
+            arrowprops=dict(arrowstyle="-", color=C_UNVER, lw=0.8))
+ax.annotate("Clones N=128: 5.19 GPa\nvs Spec N=128: 4.88 GPa",
+            (128, 5.19), xytext=(22.0, 5.36), fontsize=8.0, color=C_CLONE,
+            arrowprops=dict(arrowstyle="-", color=C_CLONE, lw=0.8))
 
-for lbl, sv_v, nll_v, lr2_v, col, mk, sz in pts_comm:
-    ax.scatter([nll_v], [sv_v], s=sz + 420 * lr2_v, color=col, marker=mk, alpha=0.88, edgecolors="white", lw=1.4, zorder=5)
-
-ax.annotate("Verified Python + Shared Orth-LoRA\nBest Science: 3.19 GPa neural (2.10 GPa law)\nLaw $R^2 = 0.612$",
-            (pts_comm[0][2], pts_comm[0][1]), xytext=(0.91, 2.76), fontsize=8.0, color=C_SPEC,
-            arrowprops=dict(arrowstyle="->", color=C_SPEC, lw=1.0))
-ax.annotate("Hybrid LatentMAS + Code\nSmoothest Calibration (NLL = 0.692)\n3.39 GPa, Law $R^2 = 0.440$",
-            (pts_comm[1][2], pts_comm[1][1]), xytext=(0.665, 4.55), fontsize=7.9, color=C_LMAS,
-            arrowprops=dict(arrowstyle="->", color=C_LMAS, lw=1.0))
-ax.annotate("Pure LatentMAS (0 Tokens)\nNLL = 0.698, 3.75 GPa\nNo explicit laws ($R^2 = 0.028$)",
-            (pts_comm[2][2], pts_comm[2][1]), xytext=(0.89, 5.25), fontsize=8.0, color=C_EMERG,
-            arrowprops=dict(arrowstyle="->", color=C_EMERG, lw=1.0))
-ax.annotate("Isolated 4-LoRAs\n3.66 GPa, NLL = 0.771",
-            (pts_comm[3][2], pts_comm[3][1]), xytext=(0.89, 3.92), fontsize=8.0, color=C_CLONE,
-            arrowprops=dict(arrowstyle="->", color=C_CLONE, lw=1.0))
-ax.annotate("Frozen LatentMAS (No LoRA)\nUncalibrated hidden states fail\n(6.92 GPa, NLL = 1.184)",
-            (pts_comm[4][2], pts_comm[4][1]), xytext=(0.88, 6.45), fontsize=8.0, color=C_UNVER,
-            arrowprops=dict(arrowstyle="->", color=C_UNVER, lw=1.0))
-
-ax.set_xlim(0.65, 1.24)
-ax.set_ylim(2.55, 7.35)
-ax.set_xlabel("Token Calibration Loss NLL (nats/token, lower = smoother internal state)")
-ax.set_ylabel("Unseen Neural Stress MAE (GPa, lower = more accurate)")
-ax.set_title("d  Why Code Beats 'Telepathy' (LatentMAS vs. Python, Qwen3-8B)", loc="left", fontsize=11.3, fontweight="normal", pad=8)
+ax.set_xticks(xticks_all)
+ax.set_xticklabels([str(x) for x in xticks_all])
+ax.set_ylim(4.32, 6.25)
+ax.set_xlabel("Swarm Size N")
+ax.set_ylabel("Unseen 3D Joint Error $\\mathcal{U}_\\perp$ (GPa-eq, lower is better)")
+ax.set_title("d  Full 3D Atomistic Generalization Across Swarm Scale", loc="left", fontsize=11.3, fontweight="normal", pad=8)
 ax.grid(True, alpha=0.22, ls="--")
-ax.text(0.665, 7.02, "Marker area $\\propto$ Explicit Law $R^2$", fontsize=8.3, color=C_SLATE, style="italic")
 
 fig1.legend(handles=[h1, h2, h3, h4, h5], loc="upper center", bbox_to_anchor=(0.51, 0.942),
             ncol=3, fontsize=8.8, frameon=False)
-fig1.suptitle("Master Summary 1 — Scaling Collective Scientific Discovery (N = 1 to 128) & Verifiable Communication Media",
+fig1.suptitle("Master Summary 1 — Multi-Agent Scientific Swarm Scaling (N = 1 to 128 on 840 3D Supercells)",
               fontsize=13.6, fontweight="normal", y=0.978)
 
 fig1.savefig("figures/Fig_Summary_1_Scaling_and_Media.png", dpi=220)
