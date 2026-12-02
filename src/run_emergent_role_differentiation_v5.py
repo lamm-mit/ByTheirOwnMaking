@@ -321,6 +321,9 @@ def run_autonomous_role_differentiation(
     rnd: int,
     use_stigmergic_board: bool,
     seed: int,
+    use_scarcity: bool = False,
+    n_desc_active: int = 0,
+    n_inv_active: int = 0,
 ) -> dict[str, Any]:
     """
     Decentralized Stage-A Self-Differentiation:
@@ -362,10 +365,25 @@ def run_autonomous_role_differentiation(
                     + "\n".join([f"  + {h}" for h in hall_of_fame[-4:]])
                     if hall_of_fame else ""
                 )
+                scarcity_line = ""
+                if use_scarcity:
+                    cap_q = max(2.0, n_agents / 4.0)
+                    b_raw = {
+                        "EXP":   1.05 / (1.0 + claimed_counts["EXP"] / cap_q),
+                        "MICRO": (1.75 if n_desc_active < 5 else 1.0) / (1.0 + claimed_counts["MICRO"] / cap_q),
+                        "THEO":  (0.90 if n_desc_active == 0 else 1.35) / (1.0 + claimed_counts["THEO"] / cap_q),
+                        "PRED":  0.85 / (1.0 + claimed_counts["PRED"] / cap_q),
+                    }
+                    scarcity_line = (
+                        "Open-niche scarcity bounties (higher = neglected high-value guild): "
+                        + ", ".join([f"{gk}={bv:.2f}" for gk, bv in b_raw.items()])
+                        + "\n"
+                    )
                 board_section = (
                     f"\n=== LIVE STIGMERGIC WHITEBOARD ({tot_so_far}/{n_agents} peers assigned in Round {rnd}) ===\n"
                     f"Current guild counts: EXP={claimed_counts['EXP']}, MICRO={claimed_counts['MICRO']}, "
                     f"THEO={claimed_counts['THEO']}, PRED={claimed_counts['PRED']}\n"
+                    f"{scarcity_line}"
                     f"Recent peer charters already claimed (DO NOT duplicate; claim an orthogonal niche):\n{recent_claims}{hof_txt}\n"
                 )
 
@@ -394,10 +412,18 @@ def run_autonomous_role_differentiation(
         retry_indices = []
         retry_prompts = []
 
+        max_guild_cap = max(2, int(0.36 * n_agents))
         for j, raw in enumerate(outs_w):
             role_j, charter_j = parse_role_and_charter(raw, fallbacks_w[j])
             collided_with = None
+            overcrowded = False
+            live_c_now = dict(claimed_counts)
+            for pw in parsed_w:
+                live_c_now[pw[0]] += 1
+
             if use_stigmergic_board:
+                if use_scarcity and live_c_now[role_j] >= max_guild_cap:
+                    overcrowded = True
                 same_role_peers = [e["charter"] for e in board_entries if e["role"] == role_j] + [
                     pw[1] for pw in parsed_w if pw[0] == role_j
                 ]
@@ -406,18 +432,33 @@ def run_autonomous_role_differentiation(
                         collided_with = peer_c
                         break
             parsed_w.append([role_j, charter_j, False, prompts_w[j]])
-            if collided_with is not None:
+            if collided_with is not None or overcrowded:
                 retry_indices.append(j)
-                live_c = dict(claimed_counts)
-                for pw in parsed_w[:-1]:
-                    live_c[pw[0]] += 1
-                over_toks = sorted(extract_charter_tokens(charter_j) & extract_charter_tokens(collided_with))[:6]
-                retry_prompts.append(
-                    prompts_w[j]
-                    + f"\n\nSTIGMERGIC COLLISION NOTICE: Guild `{role_j}` already has a peer charter covering keywords {over_toks}. "
-                    f"Live guild counts now: EXP={live_c['EXP']}, MICRO={live_c['MICRO']}, THEO={live_c['THEO']}, PRED={live_c['PRED']}. "
-                    "Do NOT repeat those keywords: switch to an under-represented guild OR formulate a completely different mechanism using other valid input keys."
-                )
+                open_guilds = [g for g in all_roles if live_c_now[g] < max_guild_cap] or all_roles
+                if overcrowded:
+                    # Pick least-crowded high-scarcity guild as fallback if model ignores cap
+                    cap_q = max(2.0, n_agents / 4.0)
+                    b_now = {
+                        "EXP":   1.05 / (1.0 + live_c_now["EXP"] / cap_q),
+                        "MICRO": (1.75 if n_desc_active < 5 else 1.0) / (1.0 + live_c_now["MICRO"] / cap_q),
+                        "THEO":  (0.90 if n_desc_active == 0 else 1.35) / (1.0 + live_c_now["THEO"] / cap_q),
+                        "PRED":  0.85 / (1.0 + live_c_now["PRED"] / cap_q),
+                    }
+                    fallbacks_w[j] = max(open_guilds, key=lambda g: b_now[g])
+                    retry_prompts.append(
+                        prompts_w[j]
+                        + f"\n\nECOLOGICAL SCARCITY NOTICE: Guild `{role_j}` has reached carrying capacity ({live_c_now[role_j]}/{n_agents} agents). "
+                        f"Open under-supplied guilds right now: {open_guilds} (highest scarcity: `{fallbacks_w[j]}`). "
+                        f"Choose ONE open guild from {open_guilds} and write a concrete 1-sentence charter using ONLY valid input keys of that guild."
+                    )
+                else:
+                    over_toks = sorted(extract_charter_tokens(charter_j) & extract_charter_tokens(collided_with))[:6]
+                    retry_prompts.append(
+                        prompts_w[j]
+                        + f"\n\nSTIGMERGIC COLLISION NOTICE: Guild `{role_j}` already has a peer charter covering keywords {over_toks}. "
+                        f"Live guild counts now: EXP={live_c_now['EXP']}, MICRO={live_c_now['MICRO']}, THEO={live_c_now['THEO']}, PRED={live_c_now['PRED']}. "
+                        "Do NOT repeat those keywords: switch to an under-represented guild OR formulate a completely different mechanism using other valid input keys."
+                    )
 
         if retry_prompts:
             outs_retry = fast_batched_chat_generate(
@@ -425,6 +466,15 @@ def run_autonomous_role_differentiation(
             )
             for idx_j, raw_r, r_prompt in zip(retry_indices, outs_retry, retry_prompts):
                 r_new, c_new = parse_role_and_charter(raw_r, fallbacks_w[idx_j])
+                if use_scarcity:
+                    live_check = dict(claimed_counts)
+                    for k_p, pw in enumerate(parsed_w):
+                        if k_p != idx_j:
+                            live_check[pw[0]] += 1
+                    if live_check[r_new] >= max_guild_cap:
+                        # Redirect role to highest-scarcity open guild and prompt 1 clean charter line if needed
+                        r_new = fallbacks_w[idx_j]
+                        c_new = f"Explore unoccupied {r_new} niche on high-residual alloy structures using valid {r_new} inputs."
                 parsed_w[idx_j] = [r_new, c_new, True, r_prompt]
                 n_collisions_resolved += 1
 
@@ -992,11 +1042,12 @@ def run_emergent_swarm_condition(
 
     run_key = f"{regime_mode}__N{n_agents:03d}_s{seed}"
     use_board = (regime_mode != "emergent_no_board_orth_lora")
-    per_guild_weights = (regime_mode == "emergent_specialized_weights_lora")
+    per_guild_weights = (regime_mode in ("emergent_specialized_weights_lora", "emergent_scarcity_branched_orth_lora"))
+    use_scarcity = (regime_mode == "emergent_scarcity_branched_orth_lora")
     max_acc = 1 if n_agents <= 8 else (2 if n_agents <= 32 else 3)
 
     print(
-        f"\n{'='*90}\n[EMERGENT v5.0] {run_key} | StigmergicBoard={use_board} | PerGuildWeights={per_guild_weights}\n{'='*90}",
+        f"\n{'='*90}\n[EMERGENT v5.0] {run_key} | StigmergicBoard={use_board} | Scarcity={use_scarcity} | PerGuildWeights={per_guild_weights}\n{'='*90}",
         flush=True,
     )
     t0 = time.time()
@@ -1085,7 +1136,9 @@ def run_emergent_swarm_condition(
 
         ledger_str = build_empirical_residual_ledger(observed, desc_library, inv_library, rnd, n_rounds, prev_yield)
         diff_res = run_autonomous_role_differentiation(
-            model, tok, ledger_str, hall_of_fame, n_agents=n_agents, rnd=rnd, use_stigmergic_board=use_board, seed=seed
+            model, tok, ledger_str, hall_of_fame, n_agents=n_agents, rnd=rnd,
+            use_stigmergic_board=use_board, seed=seed, use_scarcity=use_scarcity,
+            n_desc_active=len(desc_library), n_inv_active=len(inv_library),
         )
         role_counts = diff_res["counts"]
         entries = diff_res["entries"]
@@ -1307,6 +1360,7 @@ def main() -> None:
         ("emergent_no_board_orth_lora", 64),
         ("emergent_specialized_weights_lora", 16),
         ("emergent_specialized_weights_lora", 64),
+        ("emergent_scarcity_branched_orth_lora", 64),
     ]
 
     for mode, n_ag in schedule:

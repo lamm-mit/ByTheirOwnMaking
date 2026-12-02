@@ -78,15 +78,25 @@ To test the scaling and closed-loop predictions of our three information-theoret
 
 ## Extended Multi-Agent Swarm Scaling (`N = 1 → 128`) & Emergent Self-Differentiation Suites (`v4.0`–`v5.0`)
 
-Beyond the benchmarks in the current manuscript (`main.tex` / `SI.tex`), this repository archives **25 additional closed-loop GPU runs** testing how collective discovery scales from `1` to `128` agents on an expanded `840`-supercell / `8`-regime 3D `NVIDIA ALCHEMI` + `MACE-MP-0` benchmark (`Qwen3-4B`) and whether initially undifferentiated swarms can invent their own specialist roles and weight branches *by their own making*:
+Beyond the benchmarks in the current manuscript (`main.tex` / `SI.tex`), this repository archives **28 additional closed-loop GPU runs** testing how collective discovery scales from `1` to `128` agents on an expanded `840`-supercell / `8`-regime 3D `NVIDIA ALCHEMI` + `MACE-MP-0` benchmark (`Qwen3-4B`) and whether initially undifferentiated swarms can invent their own specialist roles, trait vectors, and personal weight subspaces *by their own making*:
 
 1. **Swarm Scaling (`N = 1 → 128`, `16` runs) — `src/run_swarm_scaling_alchemi_v4.py` & `results/swarm_scaling_1_to_128_v4_complete.json`**  
    Role-specialized guilds sharing one `OrthogonalExpandingLoRALinear` brain exhibit sub-linear epistemic diversity scaling ($N_{\mathrm{eff}} \approx 1.07\,N^{0.79}$, reaching `43.3` independent modes at `N = 128`) and saturate explicit symbolic law discovery (`Law R² = 0.790` at `N = 64`; `12 + 12` probes/laws at `N = 128`), whereas homogeneous clones suffer round-over-round groupthink shrinkage (`N_eff` drops `-14%` to `-25%`; `Law R²` stalls at `0.60` and inverts to `0.545` at `N = 128`) and unverified consensus collapses onto `5.6` modes (`Law R² = 0.028` flat).
-2. **Autonomous Role & Per-Guild Weight Differentiation (`9` runs) — `src/run_emergent_role_differentiation_v5.py` & `results/emergent_role_differentiation_v5_complete.json`**  
-   Removing all human-written specialist lenses and fixed `1:3:3:1` quotas shows that: (i) without a shared stigmergic whiteboard of claimed niches, `91–94%` of agents stampede into `EXP` and analytical traits go extinct (`Law R² = 0.020`); (ii) with stigmergic niche repulsion, autonomous swarms dynamically reallocate roles across rounds (`N = 8` surges to `62% MICRO` in Round 4 to invent `φ_1`, then pivots to `THEO + EXP`) and achieve the lowest unseen neural stress error (`1.76 GPa` best / `1.83 GPa` final, `4.64 GPa` 3D MAE at `N = 64`); and (iii) at `N = 64`, **branched shared-trunk + per-guild orthogonal LoRA** prevents cross-guild gradient dilution, lifting zero-hint symbolic discovery to `Law R² = 0.631` and `1.22 GPa` symbolic stress MAE (`4.81 GPa` 3D MAE).
+2. **Autonomous Role & Per-Guild Weight Differentiation (`10` runs, incl. Scarcity Whiteboard) — `src/run_emergent_role_differentiation_v5.py`, `results/emergent_role_differentiation_v5_complete.json` & `results/emergent_scarcity_branched_64_results.json`**  
+   Removing all human-written specialist lenses and fixed `1:3:3:1` quotas shows that: (i) without a shared stigmergic whiteboard of claimed niches, `91–94%` of agents stampede into `EXP` and analytical traits go extinct (`Law R² = 0.020`); (ii) with stigmergic niche repulsion, autonomous swarms dynamically reallocate roles across rounds and achieve the lowest unseen neural stress error (`1.76 GPa` best / `1.83 GPa` final at `N = 64`); (iii) **branched shared-trunk + per-guild orthogonal LoRA** lifts zero-hint symbolic discovery (`1.22 GPa` stress MAE); and (iv) adding decentralized **ecological scarcity bounties** balances `MICRO`/`THEO` niche occupancy and improves variance-balanced 3D equation NMAE (`0.629 → 0.555`).
+3. **Individualized 64-Agent Orthogonal LoRAs + Co-Evolving 8D Trait Vectors (`2` `N = 64` runs) — `src/run_individual_agent_traits_lora_v6.py`, `results/individual_64lora_notrunk_v6_results.json` & `results/individual_64lora_64traits_v6_results.json`**  
+   Giving every persistent agent $i \in \{0,\dots,63\}$ its own rank-`4` personal Orthogonal LoRA (`~2.6M` params/agent across `108` projections, executed in parallel via `torch.bmm`) co-evolving alongside an `8D` continuous trait vector $\mathbf{z}_i(t)$ uncovers an **Exploration–Consolidation Duality**: `64` purely independent personal LoRAs (`W-N_eff = 60.4/64`) spontaneously cluster into specialist guild blocks in weight space, discover `4` `3D` structural probes + `5` nonlinear invariants with **zero human hints**, and set **new `N = 64` OOD symbolic law records** (`Balanced 3D Law NMAE = 0.495` vs. `0.514` for human-protected guilds; `Law Stress MAE = 1.15 GPa`; `Locked R² = 0.715`), whereas coupling the `64` personal LoRAs to a **Shared World Trunk** reduces direct neural stress error (`2.80 → 2.11 GPa` best / `2.27 GPa` end) and autonomously discovers pairwise covalent core-overlap repulsion (`(d_ij - (r_i + r_j))/(r_i + r_j)`, `dBIC = +25.9`).
 
 <p align="center">
   <img src="figures/Fig_Overall_Swarm_Architecture_Benchmark.png" width="96%" alt="Overall Scientific Swarm Architecture Scorecard and Performance Benchmark"/>
+</p>
+
+<p align="center">
+  <img src="figures/Anim_64Agent_Traits_and_LoRA_Weights.gif" width="94%" alt="Animation of 64 Individual Agent Trait Vectors and Personal Orthogonal LoRA Brains"/>
+</p>
+
+<p align="center">
+  <img src="figures/Fig_Summary_4_Individual_LoRA_and_Trait_CoEvolution.png" width="94%" alt="Master Summary 4: Co-Evolution of 64 Individual Agent Trait Vectors and 64 Personal Orthogonal LoRA Brains"/>
 </p>
 
 <p align="center">
@@ -127,7 +137,8 @@ ByTheirOwnMaking/
 │   ├── capture_lora_weight_trajectory.py   # Exact low-rank Frobenius Gram & increment-cosine helper primitives
 │   ├── capture_lora_activation_geometry_v3.py # Exact 2.57B-parameter Frobenius Gram & Qwen3-8B hidden-state probe
 │   ├── run_swarm_scaling_alchemi_v4.py     # N = 1..128 multi-agent swarm scaling on 840-supercell / 8-regime world
-│   ├── run_emergent_role_differentiation_v5.py # Zero-lens autonomous role & per-guild weight differentiation (v5.0)
+│   ├── run_emergent_role_differentiation_v5.py # Zero-lens autonomous role, scarcity & per-guild weight differentiation (v5.0)
+│   ├── run_individual_agent_traits_lora_v6.py  # 64 persistent personal Orthogonal LoRAs + co-evolving 8D trait vectors (v6.0)
 │   └── scaling_utils.py                    # Token taxonomy, SymPy verifier, unbiased HSIC/CKA & bootstrap CIs
 ├── scripts/
 │   ├── prepare_scaling_benchmarks.py       # Deterministic curation of NLL, MATH-500, physics & <30%-id PDB splits
@@ -152,6 +163,7 @@ ByTheirOwnMaking/
 │   ├── plot_overall_swarm_benchmark.py     # Renders overall checkmarked swarm scorecard & performance figure
 │   ├── plot_master_experiment_synthesis.py # Renders 2x2 Master Summary 1 (1-128 scaling) & Summary 2 (self-org)
 │   ├── plot_agent_traits_over_iterations.py# Renders 2x2 Master Summary 3 (per-agent traits across Rounds 0-6)
+│   ├── plot_individual_64lora_and_traits_v6.py # Renders 2D/3D trait+weight co-evolution figures & smooth GIF animations
 │   └── run_all_experiments.py              # Master CLI entrypoint (--plot-only or full GPU run)
 ├── results/
 │   ├── foundation_scaling_results.json     # Complete 14-model passive scaling metrics, 48-pair matrices & CIs
@@ -161,6 +173,9 @@ ByTheirOwnMaking/
 │   ├── v3_lora_and_activation_geometry_s101.npz  # Exact 89x89 2.57B-param Frobenius Gram & Qwen3-8B activation shifts
 │   ├── swarm_scaling_1_to_128_v4_complete.json   # Complete 16-run N = 1..128 swarm scaling & control trajectories
 │   ├── emergent_role_differentiation_v5_complete.json # Complete 9-run autonomous role & per-guild weight study
+│   ├── emergent_scarcity_branched_64_results.json     # N = 64 emergent + scarcity whiteboard + branched guild LoRA
+│   ├── individual_64lora_notrunk_v6_results.json      # N = 64 pure 64 personal LoRAs + 64 evolving 8D trait vectors
+│   ├── individual_64lora_64traits_v6_results.json     # N = 64 shared trunk + 64 personal LoRAs + 64 evolving traits
 │   ├── reviewer_controls_results.json      # 3-way physics, answer-only NLL, org-scrubbed PDB, Silkome & ALCHEMI controls
 │   └── alchemi_latent_geometry.npz         # Per-crystal hidden-state trajectories & 6x6 LoRA subspace matrices
 ├── figures/                                # Vector PDF and 300-DPI PNG figures

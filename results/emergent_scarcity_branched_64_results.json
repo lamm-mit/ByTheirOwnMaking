@@ -1,0 +1,1270 @@
+{
+  "experiment": "emergent_role_differentiation_v5",
+  "runs": {
+    "emergent_scarcity_branched_orth_lora__N064_s101": {
+      "run_key": "emergent_scarcity_branched_orth_lora__N064_s101",
+      "regime_mode": "emergent_scarcity_branched_orth_lora",
+      "n_agents": 64,
+      "stigmergic_board": true,
+      "per_guild_weights": true,
+      "completed_rounds": 6,
+      "discovered_descriptors": [],
+      "discovered_invariants": [
+        {
+          "name": "psi_1",
+          "gen_discovered": 1,
+          "charter": "Explore unoccupied THEO niche on high-residual alloy structures using valid THEO inputs.",
+          "code": "import math\n\ndef compute_invariant(d):\n    return (d['B0_mix'] - d['G0_mix']) * math.sqrt(d['gamma_oct'] ** 2 + 3 * d['eps_vol'] ** 2) + d['net_deficit']",
+          "mu_lock": 7.821749508483958,
+          "sd_lock": 11.856124277247732,
+          "delta_bic": 15.903
+        },
+        {
+          "name": "psi_2",
+          "gen_discovered": 1,
+          "charter": "Compute invariant of `net_deficit`, `eps_vol`, and `gamma_oct` to derive a scalar law for residual strain in fcc alloys.",
+          "code": "import math\n\ndef compute_invariant(d):\n    return (d['net_deficit'] ** 2 + d['eps_vol'] ** 2 + d['gamma_oct'] ** 2) / (1 + d['gamma_oct'] ** 2)",
+          "mu_lock": 0.006317142512008092,
+          "sd_lock": 0.016912002373515908,
+          "delta_bic": 2.484
+        }
+      ],
+      "hall_of_fame_charters": [
+        "[Rnd 1 | THEO -> psi_1, dBIC=+15.9] Explore unoccupied THEO niche on high-residual alloy structures using valid THEO inputs.",
+        "[Rnd 1 | THEO -> psi_2, dBIC=+2.5] Compute invariant of `net_deficit`, `eps_vol`, and `gamma_oct` to derive a scalar law for residual strain in fcc alloys."
+      ],
+      "trajectory": [
+        {
+          "round": 0,
+          "basis_dim": 5,
+          "n_invariants": 0,
+          "law_r2": 0.028,
+          "ood_law_mae_GPa": 6.8933,
+          "ood_law_mae_3d_GPa": 7.55,
+          "n_eff_total": 1.0,
+          "n_eff_discovery": 0.0,
+          "emergent_roles": {
+            "EXP": 0,
+            "MICRO": 0,
+            "THEO": 0,
+            "PRED": 8
+          },
+          "u_parallel": {
+            "mae_sigma_GPa": 1.9609,
+            "mae_hyd_GPa": 1.9341,
+            "mae_vm_GPa": 0.2443,
+            "mae_joint_GPa": 1.1026,
+            "mae_dE_meV": 24.59,
+            "mae_3d_GPa": 1.5546,
+            "r2_hyd": 0.2109,
+            "r2_joint": 0.2107,
+            "r2_dE": -1.7135,
+            "r2_3d": -0.3317,
+            "nll": 0.6141,
+            "parse_rate": 1.0,
+            "regime_mae": {},
+            "regime_mae_GPa": {},
+            "regime_mae_3d_GPa": {}
+          },
+          "u_perp": {
+            "mae_sigma_GPa": 4.6966,
+            "mae_hyd_GPa": 5.5404,
+            "mae_vm_GPa": 1.6144,
+            "mae_joint_GPa": 3.1555,
+            "mae_dE_meV": 104.79,
+            "mae_3d_GPa": 5.5966,
+            "r2_hyd": 0.3329,
+            "r2_joint": 0.3041,
+            "r2_dE": -0.8638,
+            "r2_3d": -0.0483,
+            "nll": 0.7418,
+            "parse_rate": 1.0,
+            "regime_mae": {
+              "bcc_refractory_aniso": 2.818,
+              "dumbbell_interstitials": 3.609,
+              "hea_sro_cluster": 3.383,
+              "hea_sro_order": 3.569,
+              "octa_crowdion": 6.185,
+              "planar_slip": 3.05,
+              "vac_assisted_slip": 3.823,
+              "void_clusters": 2.853
+            },
+            "regime_mae_GPa": {
+              "bcc_refractory_aniso": 2.818,
+              "dumbbell_interstitials": 3.609,
+              "hea_sro_cluster": 3.383,
+              "hea_sro_order": 3.569,
+              "octa_crowdion": 6.185,
+              "planar_slip": 3.05,
+              "vac_assisted_slip": 3.823,
+              "void_clusters": 2.853
+            },
+            "regime_mae_3d_GPa": {
+              "bcc_refractory_aniso": 3.196,
+              "dumbbell_interstitials": 5.122,
+              "hea_sro_cluster": 2.815,
+              "hea_sro_order": 3.463,
+              "octa_crowdion": 13.816,
+              "planar_slip": 10.448,
+              "vac_assisted_slip": 7.846,
+              "void_clusters": 2.453
+            }
+          }
+        },
+        {
+          "round": 1,
+          "basis_dim": 5,
+          "n_invariants": 2,
+          "law_r2": 0.5466,
+          "ood_law_mae_GPa": 1.4498,
+          "ood_law_mae_3d_GPa": 4.0502,
+          "n_eff_total": 8.029,
+          "n_eff_v4_compat": 22.882,
+          "n_eff_discovery": 6.882,
+          "n_eff_breakdown": {
+            "exp": 0.0,
+            "micro": 3.589,
+            "theo": 3.293,
+            "pred": 1.147
+          },
+          "emergent_roles": {
+            "EXP": 9,
+            "MICRO": 20,
+            "THEO": 25,
+            "PRED": 10
+          },
+          "role_fractions": {
+            "EXP": 0.1406,
+            "MICRO": 0.3125,
+            "THEO": 0.3906,
+            "PRED": 0.1562
+          },
+          "n_collisions_resolved": 59,
+          "unique_charter_rate": 0.5469,
+          "charter_lexical_diversity": 0.8159,
+          "sample_charters": [
+            {
+              "agent_id": 0,
+              "role": "THEO",
+              "charter": "Derive symbolic invariant for B0_mix and G0_mix using active phi_k and scalar coordinates to explain residual strain in FCC alloys.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 1,
+              "role": "THEO",
+              "charter": "Derive invariant `compute_invariant(d)` using `B0_mix`, `G0_mix`, `eps_vol`, `gamma_oct`, `net_deficit` to predict residual variance in alloy crystallization.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 2,
+              "role": "EXP",
+              "charter": "Propose protocols to explore unexplored alloy compositions, fcc lattices, and strain_6 tensors where current predictions fail, using input keys like `Al`, `Ni`, `Pd`, `strain_6`,",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 3,
+              "role": "THEO",
+              "charter": "Derive invariant from B0_mix, G0_mix, and eps_vol using active phi_k to refine gamma_oct and net_deficit without strain_6 or dE_relax.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 4,
+              "role": "EXP",
+              "charter": "Propose protocols to test unexplored FCC alloys with high d_hyd residuals, focusing on Ni-Al, Pd-Al, and Al-Ni compositions under varied strain_6 and defect conditions.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 5,
+              "role": "MICRO",
+              "charter": "Compute geometric features from 3D atomic positions and strain tensors to identify local lattice distortions in unexplored fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 6,
+              "role": "PRED",
+              "charter": "Calibrate forward neural model to predict `(sigma_hyd, sigma_vm, dE_relax)` using `frac`, `pos`, `frac`, `cell`, `dist_mat`, `r_cov`, `b0_atom`, `g0",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 7,
+              "role": "THEO",
+              "charter": "Compute invariant of B0_mix and G0_mix to derive mixing-dependent elastic constants for alloyed fcc structures.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 8,
+              "role": "THEO",
+              "charter": "Derive symbolic invariant for net_deficit using B0_mix, G0_mix, and eps_vol to predict dE_relax across fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 9,
+              "role": "THEO",
+              "charter": "Compute invariant of B0_mix and G0_mix to infer lattice-scale plasticity thresholds across alloy compositions.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 10,
+              "role": "THEO",
+              "charter": "Compute invariant of `B0_mix` and `G0_mix` using `net_deficit` and `gamma_oct` to derive a scalar law for residual stress in alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 11,
+              "role": "THEO",
+              "charter": "Compute invariant from B0_mix, G0_mix, eps_vol, gamma_oct, net_deficit to derive scalar properties predicting residual variance in alloyed FCC crystals.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 12,
+              "role": "THEO",
+              "charter": "Derive invariant expressions for strain-dependent elastic moduli using B0_mix, G0_mix, and eps_vol to model residual stress in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 13,
+              "role": "THEO",
+              "charter": "Compute invariant of B0_mix and G0_mix under strain_6 to derive net_deficit and gamma_oct for fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 14,
+              "role": "THEO",
+              "charter": "Compute invariant from B0_mix, G0_mix, eps_vol, gamma_oct, net_deficit, and active phi_k to derive new stress-strain relationships.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 15,
+              "role": "PRED",
+              "charter": "Calibrate neural predictor to infer (sigma_hyd, sigma_vm, dE_relax) from strain_6 and geometric features like eps_vol, gamma_oct, and B0_mix.",
+              "repelled_retry": true
+            }
+          ],
+          "u_parallel": {
+            "mae_sigma_GPa": 2.5872,
+            "mae_hyd_GPa": 2.9427,
+            "mae_vm_GPa": 0.2644,
+            "mae_joint_GPa": 1.4258,
+            "mae_dE_meV": 31.36,
+            "mae_3d_GPa": 1.9959,
+            "r2_hyd": -0.5535,
+            "r2_joint": -0.5436,
+            "r2_dE": -4.7283,
+            "r2_3d": -1.2186,
+            "nll": 0.6305,
+            "parse_rate": 1.0,
+            "regime_mae": {},
+            "regime_mae_GPa": {},
+            "regime_mae_3d_GPa": {}
+          },
+          "u_perp": {
+            "mae_sigma_GPa": 4.0213,
+            "mae_hyd_GPa": 4.1151,
+            "mae_vm_GPa": 2.4717,
+            "mae_joint_GPa": 3.2465,
+            "mae_dE_meV": 108.21,
+            "mae_3d_GPa": 5.7713,
+            "r2_hyd": 0.4643,
+            "r2_joint": 0.3646,
+            "r2_dE": -0.2364,
+            "r2_3d": -0.206,
+            "nll": 0.7677,
+            "parse_rate": 1.0,
+            "regime_mae": {
+              "bcc_refractory_aniso": 2.179,
+              "dumbbell_interstitials": 4.515,
+              "hea_sro_cluster": 2.031,
+              "hea_sro_order": 1.95,
+              "octa_crowdion": 7.443,
+              "planar_slip": 3.874,
+              "vac_assisted_slip": 2.521,
+              "void_clusters": 1.938
+            },
+            "regime_mae_GPa": {
+              "bcc_refractory_aniso": 2.179,
+              "dumbbell_interstitials": 4.515,
+              "hea_sro_cluster": 2.031,
+              "hea_sro_order": 1.95,
+              "octa_crowdion": 7.443,
+              "planar_slip": 3.874,
+              "vac_assisted_slip": 2.521,
+              "void_clusters": 1.938
+            },
+            "regime_mae_3d_GPa": {
+              "bcc_refractory_aniso": 4.207,
+              "dumbbell_interstitials": 5.094,
+              "hea_sro_cluster": 4.429,
+              "hea_sro_order": 3.81,
+              "octa_crowdion": 12.36,
+              "planar_slip": 7.933,
+              "vac_assisted_slip": 4.057,
+              "void_clusters": 3.984
+            }
+          },
+          "round_sec": 1879.1
+        },
+        {
+          "round": 2,
+          "basis_dim": 5,
+          "n_invariants": 2,
+          "law_r2": 0.5491,
+          "ood_law_mae_GPa": 1.4451,
+          "ood_law_mae_3d_GPa": 4.2635,
+          "n_eff_total": 9.658,
+          "n_eff_v4_compat": 20.779,
+          "n_eff_discovery": 5.779,
+          "n_eff_breakdown": {
+            "exp": 2.721,
+            "micro": 2.455,
+            "theo": 3.324,
+            "pred": 1.158
+          },
+          "emergent_roles": {
+            "EXP": 8,
+            "MICRO": 24,
+            "THEO": 25,
+            "PRED": 7
+          },
+          "role_fractions": {
+            "EXP": 0.125,
+            "MICRO": 0.375,
+            "THEO": 0.3906,
+            "PRED": 0.1094
+          },
+          "n_collisions_resolved": 60,
+          "unique_charter_rate": 0.7812,
+          "charter_lexical_diversity": 0.8137,
+          "sample_charters": [
+            {
+              "agent_id": 0,
+              "role": "THEO",
+              "charter": "Explore invariant scalar relationships between `net_deficit`, `eps_vol`, and `gamma_oct` for unexplored fcc alloys with high-residual deviations.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 1,
+              "role": "THEO",
+              "charter": "Compute invariant of `gamma_oct`, `eps_vol`, and `net_deficit` to derive a scalar law for residual strain in bcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 2,
+              "role": "THEO",
+              "charter": "Derive a novel invariant combining `B0_mix`, `G0_mix`, `eps_vol`, `gamma_oct`, and `net_deficit` to predict residual strain in bcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 3,
+              "role": "THEO",
+              "charter": "Derive invariant from `B0_mix`, `G0_mix`, `eps_vol`, `gamma_oct`, `net_deficit` to explore high-residual alloys in 3D supercells.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 4,
+              "role": "MICRO",
+              "charter": "Compute feature from `pos`, `frac`, `cell`, `dist_mat`, `r_cov`, `b0_atom`, `g0_atom`, `a0_ref`, `n_atoms`, `n_sites_ideal`,",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 5,
+              "role": "THEO",
+              "charter": "Derive a novel invariant combining `B0_mix`, `G0_mix`, and `gamma_oct` to explore residual strain in bcc alloys with high `net_deficit`.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 6,
+              "role": "THEO",
+              "charter": "Derive a scalar invariant combining `eps_vol`, `gamma_oct`, and `net_deficit` to quantify residual strain in high-residual FCC alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 7,
+              "role": "MICRO",
+              "charter": "Compute feature from 3D atomic geometry using `pos`, `frac`, `cell`, and `strain_6` to identify local defect signatures in high-residual alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 8,
+              "role": "MICRO",
+              "charter": "Compute feature of `b0_atom`, `g0_atom`, and `strain_6` to detect lattice anisotropy in unexplained residual alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 9,
+              "role": "THEO",
+              "charter": "Derive a scalar law for residual strain in bcc alloys using `net_deficit`, `eps_vol`, `gamma_oct`, and `d['B0_mix'] - d['G0_mix']` as inputs.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 10,
+              "role": "EXP",
+              "charter": "Propose protocols to explore unexplored alloy compositions with high residual errors, focusing on fcc structures and high strain_6 tensors where predictions fail.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 11,
+              "role": "MICRO",
+              "charter": "Compute 3D atomic feature maps for fcc alloys with high residual strain_6 tensors using `frac`, `dist_mat`, and `strain_6` to identify geometric features driving unexplained d_hyd",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 12,
+              "role": "THEO",
+              "charter": "Derive a scalar invariant of `gamma_oct`, `eps_vol`, and `net_deficit` to analyze residual strain in bcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 13,
+              "role": "EXP",
+              "charter": "Propose protocols to test alloy compositions with high residual strain in fcc structures, focusing on d_hyd and d_dE anomalies.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 14,
+              "role": "THEO",
+              "charter": "Derive new invariant from `B0_mix`, `G0_mix`, and `net_deficit` to model residual strain in high-residual alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 15,
+              "role": "THEO",
+              "charter": "Derive scalar invariant from `net_deficit`, `eps_vol`, `gamma_oct`, and `B0_mix` to analyze residual strain in bcc alloys.",
+              "repelled_retry": true
+            }
+          ],
+          "u_parallel": {
+            "mae_sigma_GPa": 2.0756,
+            "mae_hyd_GPa": 2.2231,
+            "mae_vm_GPa": 0.2078,
+            "mae_joint_GPa": 1.1417,
+            "mae_dE_meV": 22.88,
+            "mae_3d_GPa": 1.5239,
+            "r2_hyd": -0.0299,
+            "r2_joint": -0.0186,
+            "r2_dE": -2.6499,
+            "r2_3d": -0.3465,
+            "nll": 0.6181,
+            "parse_rate": 1.0,
+            "regime_mae": {},
+            "regime_mae_GPa": {},
+            "regime_mae_3d_GPa": {}
+          },
+          "u_perp": {
+            "mae_sigma_GPa": 3.5934,
+            "mae_hyd_GPa": 3.5264,
+            "mae_vm_GPa": 1.9299,
+            "mae_joint_GPa": 2.7616,
+            "mae_dE_meV": 116.7,
+            "mae_3d_GPa": 5.731,
+            "r2_hyd": 0.4966,
+            "r2_joint": 0.4352,
+            "r2_dE": -0.378,
+            "r2_3d": -0.0501,
+            "nll": 0.7323,
+            "parse_rate": 1.0,
+            "regime_mae": {
+              "bcc_refractory_aniso": 1.448,
+              "dumbbell_interstitials": 4.27,
+              "hea_sro_cluster": 1.121,
+              "hea_sro_order": 1.122,
+              "octa_crowdion": 7.353,
+              "planar_slip": 3.59,
+              "vac_assisted_slip": 1.868,
+              "void_clusters": 1.241
+            },
+            "regime_mae_GPa": {
+              "bcc_refractory_aniso": 1.448,
+              "dumbbell_interstitials": 4.27,
+              "hea_sro_cluster": 1.121,
+              "hea_sro_order": 1.122,
+              "octa_crowdion": 7.353,
+              "planar_slip": 3.59,
+              "vac_assisted_slip": 1.868,
+              "void_clusters": 1.241
+            },
+            "regime_mae_3d_GPa": {
+              "bcc_refractory_aniso": 3.6,
+              "dumbbell_interstitials": 5.038,
+              "hea_sro_cluster": 4.317,
+              "hea_sro_order": 3.66,
+              "octa_crowdion": 13.046,
+              "planar_slip": 7.564,
+              "vac_assisted_slip": 3.502,
+              "void_clusters": 3.956
+            }
+          },
+          "round_sec": 1813.0
+        },
+        {
+          "round": 3,
+          "basis_dim": 5,
+          "n_invariants": 2,
+          "law_r2": 0.5426,
+          "ood_law_mae_GPa": 1.5882,
+          "ood_law_mae_3d_GPa": 4.3886,
+          "n_eff_total": 6.985,
+          "n_eff_v4_compat": 20.847,
+          "n_eff_discovery": 4.847,
+          "n_eff_breakdown": {
+            "exp": 1.0,
+            "micro": 2.609,
+            "theo": 2.238,
+            "pred": 1.138
+          },
+          "emergent_roles": {
+            "EXP": 15,
+            "MICRO": 11,
+            "THEO": 27,
+            "PRED": 11
+          },
+          "role_fractions": {
+            "EXP": 0.2344,
+            "MICRO": 0.1719,
+            "THEO": 0.4219,
+            "PRED": 0.1719
+          },
+          "n_collisions_resolved": 60,
+          "unique_charter_rate": 0.6875,
+          "charter_lexical_diversity": 0.7969,
+          "sample_charters": [
+            {
+              "agent_id": 0,
+              "role": "THEO",
+              "charter": "Compute invariant of `net_deficit`, `eps_vol`, and `gamma_oct` to derive a scalar law for residual strain in fcc alloys.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 1,
+              "role": "EXP",
+              "charter": "Propose protocols to test FCC alloys with high residual strain, focusing on d_hyd and d_dE where current models show low prediction accuracy.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 2,
+              "role": "THEO",
+              "charter": "Derive invariant from `gamma_oct`, `eps_vol`, `net_deficit`, and `B0_mix` to quantify residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 3,
+              "role": "EXP",
+              "charter": "Design protocols to test FCC alloys with high d_hyd residuals, focusing on dE_relax and strain_6 tensors where predictions fail.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 4,
+              "role": "EXP",
+              "charter": "Propose protocols to experimentally test alloy compositions with high residual strain in fcc structures using unexplored elements and defect configurations.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 5,
+              "role": "THEO",
+              "charter": "Compute new invariant of `net_deficit`, `eps_vol`, `gamma_oct`, and `B0_mix` to derive a scalar law for residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 6,
+              "role": "EXP",
+              "charter": "Propose protocols to explore unexplored fcc alloys with high-residual structures, focusing on d_hyd and d_dE anomalies.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 7,
+              "role": "EXP",
+              "charter": "Propose protocols for FCC alloys with high d_hyd residual, focusing on strain_6 and dE_relax in untested compositions.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 8,
+              "role": "THEO",
+              "charter": "Derive a new THEO law using `d['dE_relax']`, `d['strain_6']`, and `d['net_deficit']` to model non-Hookean elasticity in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 9,
+              "role": "THEO",
+              "charter": "Derive a THEO invariant of `eps_vol`, `gamma_oct`, and `B0_mix` to explain residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 10,
+              "role": "THEO",
+              "charter": "Derive new symbolic law for high-residual alloys using `B0_mix`, `G0_mix`, `gamma_oct`, `eps_vol`, `net_deficit`, and `d_dE` to resolve unexplained residual strain in fcc",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 11,
+              "role": "PRED",
+              "charter": "Calibrate neural model to predict (sigma_hyd, sigma_vm, dE_relax) for fcc alloys with high residual strain using strain_6 and scalar inputs.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 12,
+              "role": "EXP",
+              "charter": "Propose protocols to explore high-residual FCC alloys with untested compositions and strain_6 configurations, focusing on d_hyd and d_dE anomalies.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 13,
+              "role": "EXP",
+              "charter": "Propose protocols to test high-residual FCC alloys with varied Pt/Ag/Rh ratios and strain_6 tensors where d_hyd and d_dE deviate most from predictions.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 14,
+              "role": "THEO",
+              "charter": "Derive new invariant using `B0_mix`, `G0_mix`, and `eps_vol` to model residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 15,
+              "role": "THEO",
+              "charter": "Explore the invariant relationship between `d_hyd`, `d_vm`, and `d_dE` in fcc alloys with `net_deficit`, `eps_vol`, and `gamma_oct` as foundational variables.",
+              "repelled_retry": true
+            }
+          ],
+          "u_parallel": {
+            "mae_sigma_GPa": 1.898,
+            "mae_hyd_GPa": 1.965,
+            "mae_vm_GPa": 0.2066,
+            "mae_joint_GPa": 1.0523,
+            "mae_dE_meV": 27.95,
+            "mae_3d_GPa": 1.6333,
+            "r2_hyd": 0.1495,
+            "r2_joint": 0.1562,
+            "r2_dE": -2.7159,
+            "r2_3d": -0.7398,
+            "nll": 0.6082,
+            "parse_rate": 1.0,
+            "regime_mae": {},
+            "regime_mae_GPa": {},
+            "regime_mae_3d_GPa": {}
+          },
+          "u_perp": {
+            "mae_sigma_GPa": 3.0931,
+            "mae_hyd_GPa": 3.0929,
+            "mae_vm_GPa": 2.1789,
+            "mae_joint_GPa": 2.636,
+            "mae_dE_meV": 115.29,
+            "mae_3d_GPa": 5.6004,
+            "r2_hyd": 0.5722,
+            "r2_joint": 0.4862,
+            "r2_dE": -0.2768,
+            "r2_3d": -0.0832,
+            "nll": 0.7324,
+            "parse_rate": 1.0,
+            "regime_mae": {
+              "bcc_refractory_aniso": 1.609,
+              "dumbbell_interstitials": 3.755,
+              "hea_sro_cluster": 1.028,
+              "hea_sro_order": 1.099,
+              "octa_crowdion": 6.981,
+              "planar_slip": 3.42,
+              "vac_assisted_slip": 2.1,
+              "void_clusters": 1.147
+            },
+            "regime_mae_GPa": {
+              "bcc_refractory_aniso": 1.609,
+              "dumbbell_interstitials": 3.755,
+              "hea_sro_cluster": 1.028,
+              "hea_sro_order": 1.099,
+              "octa_crowdion": 6.981,
+              "planar_slip": 3.42,
+              "vac_assisted_slip": 2.1,
+              "void_clusters": 1.147
+            },
+            "regime_mae_3d_GPa": {
+              "bcc_refractory_aniso": 4.303,
+              "dumbbell_interstitials": 4.566,
+              "hea_sro_cluster": 4.507,
+              "hea_sro_order": 4.092,
+              "octa_crowdion": 11.587,
+              "planar_slip": 7.212,
+              "vac_assisted_slip": 3.733,
+              "void_clusters": 4.389
+            }
+          },
+          "round_sec": 1941.3
+        },
+        {
+          "round": 4,
+          "basis_dim": 5,
+          "n_invariants": 2,
+          "law_r2": 0.5147,
+          "ood_law_mae_GPa": 1.6367,
+          "ood_law_mae_3d_GPa": 4.4593,
+          "n_eff_total": 9.372,
+          "n_eff_v4_compat": 18.686,
+          "n_eff_discovery": 5.686,
+          "n_eff_breakdown": {
+            "exp": 2.268,
+            "micro": 3.796,
+            "theo": 1.89,
+            "pred": 1.418
+          },
+          "emergent_roles": {
+            "EXP": 15,
+            "MICRO": 19,
+            "THEO": 25,
+            "PRED": 5
+          },
+          "role_fractions": {
+            "EXP": 0.2344,
+            "MICRO": 0.2969,
+            "THEO": 0.3906,
+            "PRED": 0.0781
+          },
+          "n_collisions_resolved": 60,
+          "unique_charter_rate": 0.7656,
+          "charter_lexical_diversity": 0.8026,
+          "sample_charters": [
+            {
+              "agent_id": 0,
+              "role": "THEO",
+              "charter": "Compute invariant of `net_deficit`, `eps_vol`, and `gamma_oct` to derive a scalar law for residual strain in fcc alloys.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 1,
+              "role": "EXP",
+              "charter": "Design protocols to test alloy compositions with high residual strain in fcc structures, focusing on d_hyd, d_vm, and d_dE anomalies.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 2,
+              "role": "EXP",
+              "charter": "Design protocols to test unexplored fcc alloys with high residual strain, focusing on `net_deficit`, `eps_vol`, `gamma_oct`, and `strain_6` tensors where predictions fail.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 3,
+              "role": "THEO",
+              "charter": "Derive invariant from `eps_vol`, `gamma_oct`, and `net_deficit` to quantify residual strain in fcc alloys with high d_hyd residuals.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 4,
+              "role": "THEO",
+              "charter": "Derive scalar law for residual strain in fcc alloys using `B0_mix`, `G0_mix`, `eps_vol`, `gamma_oct`, and `net_deficit`.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 5,
+              "role": "THEO",
+              "charter": "Investigate THEO niche on high-residual alloy structures using valid THEO inputs to derive scalar laws for residual strain in fcc alloys.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 6,
+              "role": "THEO",
+              "charter": "Analyze residual strain in high-residual fcc alloys using d['gamma_oct'], d['eps_vol'], and d['net_deficit'] to derive a new invariant.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 7,
+              "role": "THEO",
+              "charter": "Compute invariant of `eps_vol`, `gamma_oct`, and `net_deficit` to derive a scalar law for residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 8,
+              "role": "THEO",
+              "charter": "Derive scalar invariant from `B0_mix`, `G0_mix`, and `net_deficit` to predict residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 9,
+              "role": "THEO",
+              "charter": "Derive invariant from `net_deficit`, `eps_vol`, and `gamma_oct` to model residual strain in fcc alloys with high residual error.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 10,
+              "role": "THEO",
+              "charter": "Explore tensor invariants of `eps_vol`, `gamma_oct`, and `net_deficit` to derive a scalar law for residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 11,
+              "role": "THEO",
+              "charter": "Derive invariant using `B0_mix`, `G0_mix`, `net_deficit`, and `gamma_oct` to model residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 12,
+              "role": "THEO",
+              "charter": "Formulate a THEO law using `d['eps_vol']`, `d['gamma_oct']`, and `d['net_deficit']` to model strain energy in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 13,
+              "role": "EXP",
+              "charter": "Propose protocols to test FCC alloys with high d_hyd residuals, focusing on strain_6 tensors and dE_relax anomalies in underrepresented compositions.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 14,
+              "role": "EXP",
+              "charter": "Test high-residual alloy structures with unexplored compositions and defect configurations to identify experimental triggers for residual strain anomalies.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 15,
+              "role": "THEO",
+              "charter": "Derive a scalar invariant from `net_deficit`, `eps_vol`, `gamma_oct`, and `B0_mix` to explain residual strain in fcc alloys.",
+              "repelled_retry": true
+            }
+          ],
+          "u_parallel": {
+            "mae_sigma_GPa": 1.8761,
+            "mae_hyd_GPa": 1.8274,
+            "mae_vm_GPa": 0.228,
+            "mae_joint_GPa": 1.052,
+            "mae_dE_meV": 22.95,
+            "mae_3d_GPa": 1.4665,
+            "r2_hyd": 0.209,
+            "r2_joint": 0.2135,
+            "r2_dE": -1.586,
+            "r2_3d": -0.2123,
+            "nll": 0.605,
+            "parse_rate": 1.0,
+            "regime_mae": {},
+            "regime_mae_GPa": {},
+            "regime_mae_3d_GPa": {}
+          },
+          "u_perp": {
+            "mae_sigma_GPa": 2.9613,
+            "mae_hyd_GPa": 2.8213,
+            "mae_vm_GPa": 2.1632,
+            "mae_joint_GPa": 2.5623,
+            "mae_dE_meV": 111.49,
+            "mae_3d_GPa": 5.4245,
+            "r2_hyd": 0.6359,
+            "r2_joint": 0.5449,
+            "r2_dE": -0.6598,
+            "r2_3d": -0.1473,
+            "nll": 0.7059,
+            "parse_rate": 1.0,
+            "regime_mae": {
+              "bcc_refractory_aniso": 1.959,
+              "dumbbell_interstitials": 3.608,
+              "hea_sro_cluster": 0.978,
+              "hea_sro_order": 1.067,
+              "octa_crowdion": 6.583,
+              "planar_slip": 3.004,
+              "vac_assisted_slip": 1.882,
+              "void_clusters": 1.122
+            },
+            "regime_mae_GPa": {
+              "bcc_refractory_aniso": 1.959,
+              "dumbbell_interstitials": 3.608,
+              "hea_sro_cluster": 0.978,
+              "hea_sro_order": 1.067,
+              "octa_crowdion": 6.583,
+              "planar_slip": 3.004,
+              "vac_assisted_slip": 1.882,
+              "void_clusters": 1.122
+            },
+            "regime_mae_3d_GPa": {
+              "bcc_refractory_aniso": 3.613,
+              "dumbbell_interstitials": 4.982,
+              "hea_sro_cluster": 2.904,
+              "hea_sro_order": 2.891,
+              "octa_crowdion": 13.87,
+              "planar_slip": 8.986,
+              "vac_assisted_slip": 4.451,
+              "void_clusters": 2.109
+            }
+          },
+          "round_sec": 1516.3
+        },
+        {
+          "round": 5,
+          "basis_dim": 5,
+          "n_invariants": 2,
+          "law_r2": 0.5307,
+          "ood_law_mae_GPa": 1.6825,
+          "ood_law_mae_3d_GPa": 4.4573,
+          "n_eff_total": 10.321,
+          "n_eff_v4_compat": 19.427,
+          "n_eff_discovery": 5.427,
+          "n_eff_breakdown": {
+            "exp": 3.42,
+            "micro": 3.705,
+            "theo": 1.722,
+            "pred": 1.474
+          },
+          "emergent_roles": {
+            "EXP": 17,
+            "MICRO": 18,
+            "THEO": 23,
+            "PRED": 6
+          },
+          "role_fractions": {
+            "EXP": 0.2656,
+            "MICRO": 0.2812,
+            "THEO": 0.3594,
+            "PRED": 0.0938
+          },
+          "n_collisions_resolved": 60,
+          "unique_charter_rate": 0.5938,
+          "charter_lexical_diversity": 0.8158,
+          "sample_charters": [
+            {
+              "agent_id": 0,
+              "role": "EXP",
+              "charter": "Design protocols to test alloy compositions with high residual d_hyd and d_vm, focusing on FCC structures with strain_6 tensors showing large residuals.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 1,
+              "role": "THEO",
+              "charter": "Explore unoccupied THEO niche on high-residual alloy structures using valid THEO inputs.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 2,
+              "role": "THEO",
+              "charter": "Derive new invariant from `B0_mix`, `G0_mix`, `eps_vol`, `gamma_oct`, and `net_deficit` to explain the d_hyd residuals in high-residual FCC alloys.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 3,
+              "role": "EXP",
+              "charter": "Propose protocols to test FCC(Ag:0.40,Pt:0.31,Rh:0.29) with strain_6=[-0.045, -0.032, -0.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 4,
+              "role": "EXP",
+              "charter": "Design protocols to test FCC(Ag:0.40,Pt:0.31,Rh:0.29) with strain_6=[-0.045, -0.032, -0.0",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 5,
+              "role": "EXP",
+              "charter": "Propose protocols to test high-residual alloy structures with unexplored compositions and defect states where predictions fail.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 6,
+              "role": "THEO",
+              "charter": "Explore invariant of `net_deficit`, `eps_vol`, and `gamma_oct` for high-residual alloy structures using valid THEO inputs.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 7,
+              "role": "EXP",
+              "charter": "Design protocols to test alloy compositions with high d_hyd residuals, focusing on dE_relax and strain_6 tensors where predictions fail.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 8,
+              "role": "THEO",
+              "charter": "Derive a new invariant combining `net_deficit`, `eps_vol`, and `gamma_oct` to model residual strain in fcc alloys using existing THEO inputs.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 9,
+              "role": "THEO",
+              "charter": "Expand THEO's niche by deriving a new invariant combining `net_deficit`, `eps_vol`, and `gamma_oct` to analyze residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 10,
+              "role": "EXP",
+              "charter": "Test alloy compositions with high residual d_hyd and d_dE using fcc structures and varied strain_6 tensors to identify new experimental probes.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 11,
+              "role": "THEO",
+              "charter": "Derive new invariant combining `net_deficit`, `eps_vol`, and `B0_mix` to explain residual strain in high-residual FCC alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 12,
+              "role": "THEO",
+              "charter": "Derive a new scalar invariant from `eps_vol`, `gamma_oct`, and `net_deficit` to model residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 13,
+              "role": "EXP",
+              "charter": "Design protocols to test alloy compositions with high d_hyd residuals, focusing on FCC structures with strain_6 tensors showing large d_dE deviations.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 14,
+              "role": "THEO",
+              "charter": "Derive a new scalar invariant from `eps_vol`, `gamma_oct`, and `net_deficit` to explain the residual strain in the high-d_hyd alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 15,
+              "role": "EXP",
+              "charter": "Design protocols to test FCC(Ag:0.40,Pt:0.31,Rh:0.29) with strain_6=[-0.045, -0.032, -0.0",
+              "repelled_retry": true
+            }
+          ],
+          "u_parallel": {
+            "mae_sigma_GPa": 1.8818,
+            "mae_hyd_GPa": 1.8354,
+            "mae_vm_GPa": 0.2366,
+            "mae_joint_GPa": 1.0592,
+            "mae_dE_meV": 21.24,
+            "mae_3d_GPa": 1.4141,
+            "r2_hyd": 0.1997,
+            "r2_joint": 0.2017,
+            "r2_dE": -1.3603,
+            "r2_3d": -0.1849,
+            "nll": 0.6013,
+            "parse_rate": 1.0,
+            "regime_mae": {},
+            "regime_mae_GPa": {},
+            "regime_mae_3d_GPa": {}
+          },
+          "u_perp": {
+            "mae_sigma_GPa": 3.0051,
+            "mae_hyd_GPa": 3.0617,
+            "mae_vm_GPa": 1.9936,
+            "mae_joint_GPa": 2.4994,
+            "mae_dE_meV": 104.83,
+            "mae_3d_GPa": 5.1604,
+            "r2_hyd": 0.5941,
+            "r2_joint": 0.5108,
+            "r2_dE": -0.658,
+            "r2_3d": -0.0682,
+            "nll": 0.707,
+            "parse_rate": 1.0,
+            "regime_mae": {
+              "bcc_refractory_aniso": 2.236,
+              "dumbbell_interstitials": 3.873,
+              "hea_sro_cluster": 1.071,
+              "hea_sro_order": 1.05,
+              "octa_crowdion": 6.868,
+              "planar_slip": 3.029,
+              "vac_assisted_slip": 1.427,
+              "void_clusters": 1.214
+            },
+            "regime_mae_GPa": {
+              "bcc_refractory_aniso": 2.236,
+              "dumbbell_interstitials": 3.873,
+              "hea_sro_cluster": 1.071,
+              "hea_sro_order": 1.05,
+              "octa_crowdion": 6.868,
+              "planar_slip": 3.029,
+              "vac_assisted_slip": 1.427,
+              "void_clusters": 1.214
+            },
+            "regime_mae_3d_GPa": {
+              "bcc_refractory_aniso": 3.109,
+              "dumbbell_interstitials": 5.082,
+              "hea_sro_cluster": 1.789,
+              "hea_sro_order": 1.936,
+              "octa_crowdion": 13.91,
+              "planar_slip": 9.687,
+              "vac_assisted_slip": 4.454,
+              "void_clusters": 1.683
+            }
+          },
+          "round_sec": 1664.5
+        },
+        {
+          "round": 6,
+          "basis_dim": 5,
+          "n_invariants": 2,
+          "law_r2": 0.4413,
+          "ood_law_mae_GPa": 1.6868,
+          "ood_law_mae_3d_GPa": 4.1217,
+          "n_eff_total": 12.08,
+          "n_eff_v4_compat": 17.221,
+          "n_eff_discovery": 7.221,
+          "n_eff_breakdown": {
+            "exp": 3.776,
+            "micro": 5.851,
+            "theo": 1.37,
+            "pred": 1.083
+          },
+          "emergent_roles": {
+            "EXP": 20,
+            "MICRO": 19,
+            "THEO": 23,
+            "PRED": 2
+          },
+          "role_fractions": {
+            "EXP": 0.3125,
+            "MICRO": 0.2969,
+            "THEO": 0.3594,
+            "PRED": 0.0312
+          },
+          "n_collisions_resolved": 60,
+          "unique_charter_rate": 0.6094,
+          "charter_lexical_diversity": 0.7611,
+          "sample_charters": [
+            {
+              "agent_id": 0,
+              "role": "EXP",
+              "charter": "Design protocols to test unexplored alloy compositions and defect configurations in high-residual structures using valid EXP inputs.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 1,
+              "role": "EXP",
+              "charter": "Test alloy compositions with high d_hyd residuals using fcc structures and strain_6 tensors where predictions fail.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 2,
+              "role": "THEO",
+              "charter": "Explore unoccupied THEO niche on high-residual alloy structures using valid THEO inputs.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 3,
+              "role": "EXP",
+              "charter": "Design protocols to test FCC(Ag:0.40,Pt:0.31,Rh:0.29) with strain_6=[-0.045, -0.032, -0.0",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 4,
+              "role": "THEO",
+              "charter": "Explore the invariant of `net_deficit`, `eps_vol`, and `gamma_oct` in high-residual alloy structures to derive a scalar law for residual strain.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 5,
+              "role": "THEO",
+              "charter": "Investigate scalar invariants of `net_deficit`, `eps_vol`, and `gamma_oct` in high-residual FCC alloys to derive a predictive law for residual strain.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 6,
+              "role": "THEO",
+              "charter": "Derive a new invariant combining `net_deficit` and `eps_vol` to model residual strain in fcc alloys.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 7,
+              "role": "THEO",
+              "charter": "Derive a new THEO law combining `net_deficit`, `eps_vol`, and `gamma_oct` to address the high residual strain in FCC alloys with negative d_hyd values.",
+              "repelled_retry": false
+            },
+            {
+              "agent_id": 8,
+              "role": "EXP",
+              "charter": "Test alloy compositions with high d_hyd residuals using unexplored fcc structures and strain_6 tensors where predictions fail.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 9,
+              "role": "THEO",
+              "charter": "Explore unoccupied THEO niche on high-residual alloy structures using valid THEO inputs.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 10,
+              "role": "THEO",
+              "charter": "Explore high-residual alloy structures using net_deficit and eps_vol to derive invariant of fcc alloy resilience.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 11,
+              "role": "THEO",
+              "charter": "Reconstruct strain invariants from `eps_vol`, `gamma_oct`, and `net_deficit` for fcc alloys without using `strain_6` or `dE_relax`.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 12,
+              "role": "THEO",
+              "charter": "Investigate high-residual FCC alloys using unoccupied THEO niche on alloy composition and defect count parameters.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 13,
+              "role": "EXP",
+              "charter": "Test alloy compositions with high d_hyd residuals using strain_6 tensors and n_vac to identify experimental protocols for dE_relax anomalies.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 14,
+              "role": "THEO",
+              "charter": "Explore THEO niche on high-residual alloy structures using valid THEO inputs.",
+              "repelled_retry": true
+            },
+            {
+              "agent_id": 15,
+              "role": "THEO",
+              "charter": "Investigate high-residual alloy structures using scalar THEO inputs to derive a novel invariant for residual strain in fcc alloys.",
+              "repelled_retry": true
+            }
+          ],
+          "u_parallel": {
+            "mae_sigma_GPa": 1.9666,
+            "mae_hyd_GPa": 1.9189,
+            "mae_vm_GPa": 0.2169,
+            "mae_joint_GPa": 1.0917,
+            "mae_dE_meV": 22.05,
+            "mae_3d_GPa": 1.4628,
+            "r2_hyd": 0.183,
+            "r2_joint": 0.1884,
+            "r2_dE": -1.3764,
+            "r2_3d": -0.1618,
+            "nll": 0.6007,
+            "parse_rate": 1.0,
+            "regime_mae": {},
+            "regime_mae_GPa": {},
+            "regime_mae_3d_GPa": {}
+          },
+          "u_perp": {
+            "mae_sigma_GPa": 3.2452,
+            "mae_hyd_GPa": 3.2033,
+            "mae_vm_GPa": 2.3505,
+            "mae_joint_GPa": 2.7978,
+            "mae_dE_meV": 113.34,
+            "mae_3d_GPa": 5.6431,
+            "r2_hyd": 0.565,
+            "r2_joint": 0.4627,
+            "r2_dE": -0.4671,
+            "r2_3d": -0.1839,
+            "nll": 0.7201,
+            "parse_rate": 1.0,
+            "regime_mae": {
+              "bcc_refractory_aniso": 2.214,
+              "dumbbell_interstitials": 3.846,
+              "hea_sro_cluster": 1.402,
+              "hea_sro_order": 1.365,
+              "octa_crowdion": 7.032,
+              "planar_slip": 3.307,
+              "vac_assisted_slip": 1.931,
+              "void_clusters": 1.346
+            },
+            "regime_mae_GPa": {
+              "bcc_refractory_aniso": 2.214,
+              "dumbbell_interstitials": 3.846,
+              "hea_sro_cluster": 1.402,
+              "hea_sro_order": 1.365,
+              "octa_crowdion": 7.032,
+              "planar_slip": 3.307,
+              "vac_assisted_slip": 1.931,
+              "void_clusters": 1.346
+            },
+            "regime_mae_3d_GPa": {
+              "bcc_refractory_aniso": 3.856,
+              "dumbbell_interstitials": 4.992,
+              "hea_sro_cluster": 4.236,
+              "hea_sro_order": 3.661,
+              "octa_crowdion": 13.135,
+              "planar_slip": 8.006,
+              "vac_assisted_slip": 3.828,
+              "void_clusters": 3.858
+            }
+          },
+          "round_sec": 1101.4
+        }
+      ],
+      "elapsed_sec": 10871.5
+    }
+  }
+}
