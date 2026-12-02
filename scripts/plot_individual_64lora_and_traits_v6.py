@@ -218,91 +218,78 @@ def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path
     ]
     ax_a.legend(handles=leg_h, loc="upper left", fontsize=7.6, frameon=True, facecolor="white", framealpha=0.92, edgecolor="#E5E8E8")
 
-    # --- Panel b: 2D Parallel-Coordinates Behavioral & Weight Fingerprint (Guild Ribbons + BIC Winners vs Rnd 0) ---
+    # --- Panel b: All N Individual Agents x Rounds (0 -> T) Spatiotemporal Evolution Kymograph ---
+    # Y-axis = all N individual agents (sorted by final guild & LoRA norm, matching Panel c!)
+    # X-axis = Round t = 0 .. T
+    # Hue = agent's dominant/assigned guild at Round t; Opacity/Intensity = personal LoRA weight norm ||dW_i(t)||_F!
     ax_b = fig.add_subplot(gs[0, 1])
+    from matplotlib.colors import to_rgb
 
-    def _five_metrics(z_mat: np.ndarray, frob_vec: np.ndarray, frob_ref_max: float) -> np.ndarray:
-        # Col 0: Role Commitment = 1 - H(p)/ln(4) in [0, 1]
-        p_clip = np.clip(z_mat[:, :4], 1e-9, 1.0)
-        p_clip = p_clip / np.sum(p_clip, axis=1, keepdims=True)
-        role_commit = 1.0 + np.sum(p_clip * np.log(p_clip), axis=1) / math.log(4.0)
-        # Cols 1..3: Exploration Boldness (u_temp), Local 3D Focus (u_struct), Outlier Focus (u_outlier)
-        # Col 4: Relative Personal LoRA Norm ||dW_i||_F / max_norm
-        rel_norm = np.clip(frob_vec / max(1e-6, frob_ref_max), 0.0, 1.0)
-        return np.column_stack([role_commit, z_mat[:, 4], z_mat[:, 5], z_mat[:, 6], rel_norm])
-
-    frob_end_arr = np.array(traj[-1]["personal_weight_geometry"]["agent_frob_norms"], dtype=np.float64)
-    frob_max_val = max(1.0, float(np.max(frob_end_arr)))
-    M_rnd0 = _five_metrics(Z_all[0], np.zeros(n_ag, dtype=np.float64), frob_max_val)
-    M_end  = _five_metrics(Z_all[-1], frob_end_arr, frob_max_val)
-
-    x_axes = np.arange(5, dtype=np.float64)
-    axis_labels = [
-        "Role\nCommitment\n$1 - H(p)/\\ln 4$",
-        "Exploration\nBoldness\n$u_{\\mathrm{temp}}$",
-        "Local 3D\nScale Focus\n$u_{\\mathrm{struct}}$",
-        "Outlier\nCrystal Focus\n$u_{\\mathrm{outlier}}$",
-        "Learned LoRA\nWeight Norm\n$\\|\\Delta W_i\\|_F / \\max$",
-    ]
-
-    for xk in x_axes:
-        ax_b.axvline(xk, color="#D5D8DC", lw=1.1, zorder=1)
-
-    # Individual agents as subtle background fibers
-    for i in range(n_ag):
-        ax_b.plot(x_axes, M_end[i], color=ROLE_COLORS[final_roles[i]], lw=0.65, alpha=0.13, zorder=2)
-
-    # Round-0 population baseline curve (shows temporal shift from t=0 -> t=T!)
-    mu_0 = np.mean(M_rnd0, axis=0)
-    h_r0, = ax_b.plot(
-        x_axes, mu_0, color="#566573", lw=1.8, ls="--", marker="o", markersize=4.8,
-        markerfacecolor="white", markeredgecolor="#566573", label="Round 0 Init Mean", zorder=4,
+    frob_end_b = np.array(traj[-1]["personal_weight_geometry"]["agent_frob_norms"], dtype=np.float64)
+    order_b = sorted(
+        range(n_ag),
+        key=lambda i: (ROLE_ORDER.index(final_roles[i]), -frob_end_b[i]),
+    )
+    row_of_agent = {aid: r_idx for r_idx, aid in enumerate(order_b)}
+    frob_global_max = max(
+        1e-6,
+        max(max(step.get("personal_weight_geometry", {}).get("agent_frob_norms", [0.0]) or [0.0]) for step in traj),
     )
 
-    # Evolved Guild Mean +/- 1 SEM Ribbons
-    guild_handles = [h_r0]
+    rgb_grid = np.ones((n_ag, n_steps, 3), dtype=np.float64)
+    for t_i, step in enumerate(traj):
+        log_map = {a["agent_id"]: a["role"] for a in step.get("agents_round_log", [])}
+        norms_t = np.array(step.get("personal_weight_geometry", {}).get("agent_frob_norms", [0.0] * n_ag), dtype=np.float64)
+        if t_i == 0:
+            norms_t = np.zeros(n_ag, dtype=np.float64)
+        for r_idx, aid in enumerate(order_b):
+            role_ti = log_map.get(aid, ROLE_ORDER[int(np.argmax(Z_all[t_i, aid, :4]))])
+            base_rgb = np.array(to_rgb(ROLE_COLORS[role_ti]), dtype=np.float64)
+            # Blend from pale tint at Round 0 (norm=0 -> 0.28 saturation) to deep vivid color as personal LoRA norm grows!
+            strength = 0.26 + 0.74 * min(1.0, float(norms_t[aid]) / frob_global_max)
+            rgb_grid[r_idx, t_i] = (1.0 - strength) * np.ones(3) + strength * base_rgb
+
+    ax_b.imshow(rgb_grid, aspect="auto", interpolation="nearest", extent=[-0.5, n_rounds + 0.5, n_ag - 0.5, -0.5])
+
+    # Subtle vertical round gridlines + horizontal final-guild dividers
+    for t_i in range(n_steps):
+        ax_b.axvline(t_i - 0.5, color="white", lw=0.7, alpha=0.75, zorder=2)
+
+    sorted_roles_b = [final_roles[i] for i in order_b]
+    cur_b = 0
+    ytick_pos, ytick_lbl = [], []
     for r_k in ROLE_ORDER:
-        idx_g = [i for i in range(n_ag) if final_roles[i] == r_k]
-        if not idx_g:
-            continue
-        sub_m = M_end[idx_g]
-        mu_g = np.mean(sub_m, axis=0)
-        se_g = np.std(sub_m, axis=0) / math.sqrt(max(1, len(idx_g)))
-        col_g = ROLE_COLORS[r_k]
-        ax_b.fill_between(x_axes, np.clip(mu_g - se_g, 0.0, 1.0), np.clip(mu_g + se_g, 0.0, 1.0), color=col_g, alpha=0.16, zorder=3)
-        hg, = ax_b.plot(
-            x_axes, mu_g, color=col_g, lw=2.3, marker="o", markersize=5.8,
-            markeredgecolor="white", markeredgewidth=0.7, label=f"{r_k} Mean (n={len(idx_g)})", zorder=5,
-        )
-        guild_handles.append(hg)
+        cnt = sorted_roles_b.count(r_k)
+        if cnt > 0:
+            ytick_pos.append(cur_b + 0.5 * (cnt - 1))
+            ytick_lbl.append(f"{r_k}\n(n={cnt})")
+            if cur_b > 0:
+                ax_b.axhline(cur_b - 0.5, color="#1C2833", lw=1.15, ls="--", zorder=3)
+            cur_b += cnt
 
-    # Highlighted BIC Discovery Authors Mean Profile
-    if discoverer_ids:
-        w_list = sorted(discoverer_ids)
-        mu_w = np.mean(M_end[w_list], axis=0)
-        hw, = ax_b.plot(
-            x_axes, mu_w, color="#1C2833", lw=2.2, ls="-.", marker="D", markersize=6.8,
-            markerfacecolor="#F4D03F", markeredgecolor="#1C2833", markeredgewidth=1.0,
-            label=f"BIC Winners (n={len(w_list)})", zorder=6,
+    # Stamp gold diamonds at the exact (Round t, Agent #i) coordinates where BIC discoveries occurred!
+    disc_x, disc_y = [], []
+    for aid, wins in disc_round_by_agent.items():
+        if aid in row_of_agent:
+            for w_rnd, _ in wins:
+                disc_x.append(float(w_rnd))
+                disc_y.append(float(row_of_agent[aid]))
+    if disc_x:
+        ax_b.scatter(
+            disc_x, disc_y, s=54, marker="D", color="#F4D03F", edgecolors="#1C2833",
+            lw=1.0, zorder=5, label="BIC Discovery ($\\phi_k, \\psi_m$)",
         )
-        guild_handles.append(hw)
+        ax_b.legend(loc="lower right", fontsize=7.8, frameon=True, facecolor="white", framealpha=0.92, edgecolor="#D5D8DC")
 
-    ax_b.set_xlim(-0.22, 4.22)
-    ax_b.set_ylim(-0.04, 1.06)
-    ax_b.set_xticks(x_axes)
-    ax_b.set_xticklabels(axis_labels, fontsize=8.1)
-    ax_b.set_yticks([0.0, 0.25, 0.50, 0.75, 1.0])
-    ax_b.set_ylabel("Normalized Trait / Weight Magnitude [0 to 1]", fontsize=9.0)
-    ax_b.spines["top"].set_visible(False)
-    ax_b.spines["right"].set_visible(False)
-    ax_b.grid(True, axis="y", alpha=0.22, ls=":")
-    ax_b.legend(
-        handles=guild_handles, loc="lower right", ncol=2, fontsize=7.3,
-        frameon=True, facecolor="white", framealpha=0.92, edgecolor="#E5E8E8",
-    )
+    ax_b.set_xticks(list(range(n_steps)))
+    ax_b.set_xticklabels([str(t_i) for t_i in range(n_steps)], fontsize=8.3)
+    ax_b.set_yticks(ytick_pos)
+    ax_b.set_yticklabels(ytick_lbl, fontsize=8.2)
+    ax_b.set_xlabel(f"Discovery Round $t$ (0 to {n_rounds}; darker = stronger personal LoRA $\\|\\Delta W_i(t)\\|_F$)", fontsize=8.8)
+    ax_b.set_ylabel(f"All {n_ag} Persistent Agents (sorted by emergent tribe)", fontsize=8.9)
     ax_b.set_title(
-        f"b  Parallel-Coordinate Trait & Weight Fingerprints (Round 0 vs. Round {n_rounds})",
-        loc="left", fontsize=11.0, fontweight="normal", pad=8,
+        f"b  Per-Agent Role & LoRA Weight Evolution Across Rounds 0 to {n_rounds} ({n_ag} Agents)",
+        loc="left", fontsize=10.9, fontweight="normal", pad=8,
     )
 
     # --- Panel c: Guild-Ordered 64 x 64 Personal LoRA Off-Diagonal Weight Alignment (x 10^-3) ---
