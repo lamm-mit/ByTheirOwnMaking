@@ -564,24 +564,25 @@ def allocate_roles_from_traits_and_scarcity(
     n_inv = len(inv_library)
     bottleneck = {
         "EXP":   1.05,
-        "MICRO": 1.65 if n_desc < 4 else (1.25 if n_desc < 7 else 0.65),
-        "THEO":  0.95 if n_desc == 0 else min(1.65, 1.05 + 0.12 * n_desc - 0.04 * n_inv),
-        "PRED":  0.90,
+        "MICRO": 1.65 if n_desc < 5 else (1.25 if n_desc < 10 else 0.75),
+        "THEO":  0.95 if n_desc == 0 else min(1.70, 1.05 + 0.10 * n_desc - 0.03 * n_inv),
+        "PRED":  0.95,
     }
     if prev_yield is not None:
-        if prev_yield.get("mic_acc", 0) == 0 and n_desc < 5:
+        if prev_yield.get("mic_acc", 0) == 0 and n_desc < 8:
             bottleneck["MICRO"] *= 1.20
         if prev_yield.get("theo_acc", 0) > 0:
             bottleneck["THEO"] *= 1.10
 
     cap_scale = max(2.0, n_agents / 4.0)
+    min_pred_keep = max(4, n_agents // 16)
     for aid in order:
         p_i = Z[aid, :4]
         scores = []
         for g_idx, g_name in enumerate(ALL_ROLES):
-            # Ecological carrying-capacity diminishing returns `1 / (1 + (count / (N/4))^1.6)`
             crowding_pen = 1.0 / (1.0 + (counts[g_name] / cap_scale) ** 1.65)
-            scores.append(float(p_i[g_idx]) * bottleneck[g_name] * crowding_pen)
+            b_mult = bottleneck[g_name] * (1.45 if (g_name == "PRED" and counts["PRED"] < min_pred_keep) else 1.0)
+            scores.append(float(p_i[g_idx]) * b_mult * crowding_pen)
         scores_arr = np.array(scores, dtype=np.float64)
         scores_arr = scores_arr / max(1e-12, np.sum(scores_arr))
         # Mild stochasticity proportional to agent's temperature trait
@@ -730,7 +731,7 @@ def generate_64_individual_charters(
                 if same_peers else ""
             )
             p_str = (
-                f"You are Persistent Scientist Agent #{aid} in a 64-agent discovery collective.\n"
+                f"You are Persistent Scientist Agent #{aid} in a {n_agents}-agent discovery collective.\n"
                 f"{style_line}\n"
                 f"Assigned guild for Round {rnd}: {ROLE_DESCRIPTIONS[role_k]}\n\n"
                 f"{ledger_str}{hof_txt}{peer_txt}\n\n"
@@ -946,10 +947,11 @@ def run_individualized_swarm(
 
     run_key = f"{regime_mode}__N{n_agents:03d}_s{seed}"
     update_shared_trunk = (regime_mode == "indiv64_trunk_and_64lora_64traits")
-    max_acc = 3 if n_agents >= 64 else 2
+    max_acc = 4 if n_agents >= 128 else (3 if n_agents >= 64 else 2)
+    max_lib_cap = max(12, 2 * n_rounds - 2)
 
     print(
-        f"\n{'='*92}\n[INDIVIDUALIZED v6.0] {run_key} | SharedTrunkUpdates={update_shared_trunk} | 64 Personal LoRAs + 64 8D Traits\n{'='*92}",
+        f"\n{'='*92}\n[INDIVIDUALIZED v6.0] {run_key} | Rounds={n_rounds} | SharedTrunkUpdates={update_shared_trunk} | {n_agents} Personal LoRAs + {n_agents} 8D Traits\n{'='*92}",
         flush=True,
     )
     t0 = time.time()
@@ -1205,7 +1207,7 @@ def run_individualized_swarm(
             if m_cands:
                 max_mic_dbic = float(m_cands[0]["delta_bic"])
             for cand in m_cands:
-                if len(mic_acc_names) >= max_acc or len(desc_library) >= 12 or cand["delta_bic"] < 1.2:
+                if len(mic_acc_names) >= max_acc or len(desc_library) >= max_lib_cap or cand["delta_bic"] < 1.2:
                     break
                 X_cur, _ = compute_feature_matrix(observed, desc_library)
                 cs = [abs(float(np.corrcoef(cand["vals"], X_cur[:, j])[0, 1])) for j in range(X_cur.shape[1]) if np.std(X_cur[:, j]) > 1e-7]
@@ -1285,7 +1287,7 @@ def run_individualized_swarm(
                 max_theo_dbic = float(t_cands[0]["delta_bic"])
             cur_cols = [D_base_t]
             for cand in t_cands:
-                if len(theo_acc_names) >= max_acc or len(inv_library) >= 12 or cand["delta_bic"] < 1.0:
+                if len(theo_acc_names) >= max_acc or len(inv_library) >= max_lib_cap or cand["delta_bic"] < 1.0:
                     break
                 ref_now = np.column_stack(cur_cols)
                 cs = [abs(float(np.corrcoef(cand["vals"], ref_now[:, j])[0, 1])) for j in range(ref_now.shape[1]) if np.std(ref_now[:, j]) > 1e-7]

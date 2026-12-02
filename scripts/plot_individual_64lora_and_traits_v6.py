@@ -207,7 +207,7 @@ def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path
     ax_a.spines["right"].set_visible(False)
     ax_a.set_xlabel("Guild Affinity Axis $p_{\\mathrm{THEO}} - p_{\\mathrm{EXP}}$", fontsize=9.2)
     ax_a.set_ylabel("Guild Affinity Axis $p_{\\mathrm{MICRO}} - p_{\\mathrm{PRED}}$", fontsize=9.2)
-    ax_a.set_title("a  2D Guild-Simplex Flow of 64 Persistent Agents (Rounds 0 to 6)", loc="left", fontsize=11.0, fontweight="normal", pad=8)
+    ax_a.set_title(f"a  2D Guild-Simplex Flow of {n_ag} Persistent Agents (Rounds 0 to {n_rounds})", loc="left", fontsize=11.0, fontweight="normal", pad=8)
 
     # Legend in upper-left corner
     leg_h = [
@@ -291,7 +291,7 @@ def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path
     w_neff_end = traj[-1]["personal_weight_geometry"]["n_eff_personal_weights"]
     mean_cos_end = traj[-1]["personal_weight_geometry"]["mean_pairwise_weight_cos"]
     ax_c.set_title(
-        f"c  64x64 Personal LoRA Weight Cosine Matrix ($W$-$N_{{\\mathrm{{eff}}}}={w_neff_end:.1f}$, $\\langle\\cos\\rangle={mean_cos_end:+.3f}$)",
+        f"c  {n_ag}x{n_ag} Personal LoRA Weight Cosine Matrix ($W$-$N_{{\\mathrm{{eff}}}}={w_neff_end:.1f}$, $\\langle\\cos\\rangle={mean_cos_end:+.3f}$)",
         loc="left", fontsize=10.8, fontweight="normal", pad=8,
     )
 
@@ -337,11 +337,12 @@ def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path
     ax_d.spines["right"].set_visible(False)
     ax_d.set_xlabel("Spectral Personal-LoRA Axis $\\xi_1(\\Delta W_i)$ ($\\|\\Delta W_i\\|_F$ scale)", fontsize=9.2)
     ax_d.set_ylabel("Spectral Personal-LoRA Axis $\\xi_2(\\Delta W_i)$ ($\\|\\Delta W_i\\|_F$ scale)", fontsize=9.2)
-    ax_d.set_title("d  Personal LoRA Weight-Subspace Divergence Across Rounds 0 to 6", loc="left", fontsize=11.0, fontweight="normal", pad=8)
+    ax_d.set_title(f"d  Personal LoRA Weight-Subspace Divergence Across Rounds 0 to {n_rounds}", loc="left", fontsize=11.0, fontweight="normal", pad=8)
 
+    trunk_lbl = "Shared Trunk + " if run_dict.get("update_shared_trunk", False) else ""
     fig.suptitle(
-        "Co-Evolution of 64 Individual Agent Trait Vectors and 64 Personal Orthogonal LoRA Brains (Qwen3-4B, ALCHEMI 3D World)",
-        fontsize=13.4, fontweight="normal", y=0.962,
+        f"Co-Evolution of {n_ag} Individual Agent Trait Vectors and {trunk_lbl}{n_ag} Personal Orthogonal LoRA Brains ({n_rounds} Rounds)",
+        fontsize=13.2, fontweight="normal", y=0.962,
     )
     os.makedirs(os.path.dirname(out_fig_prefix) or ".", exist_ok=True)
     fig.savefig(f"{out_fig_prefix}.png", dpi=220)
@@ -418,7 +419,7 @@ def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path
         ax_tr.set_ylabel("Guild Affinity $p_{\\mathrm{MICRO}} - p_{\\mathrm{PRED}}$", fontsize=9.0)
         rc_now = {r: cur_roles.count(r) for r in ROLE_ORDER}
         ax_tr.set_title(
-            f"64 Evolving Agent Trait Vectors  [E={rc_now['EXP']}, M={rc_now['MICRO']}, T={rc_now['THEO']}, P={rc_now['PRED']}]",
+            f"{n_ag} Evolving Agent Trait Vectors  [E={rc_now['EXP']}, M={rc_now['MICRO']}, T={rc_now['THEO']}, P={rc_now['PRED']}]",
             loc="left", fontsize=10.2, fontweight="normal",
         )
 
@@ -450,16 +451,17 @@ def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path
         ax_wt.set_ylabel("Spectral Weight Axis $\\xi_2(\\Delta W_i)$", fontsize=9.0)
         w_neff_t = step_info.get("personal_weight_geometry", {}).get("n_eff_personal_weights", 0.0)
         ax_wt.set_title(
-            f"64 Personal Orthogonal LoRA Brains  [Weight $N_{{\\mathrm{{eff}}}} = {w_neff_t:.1f} / 64$]",
+            f"{n_ag} Personal Orthogonal LoRA Brains  [Weight $N_{{\\mathrm{{eff}}}} = {w_neff_t:.1f} / {n_ag}$]",
             loc="left", fontsize=10.2, fontweight="normal",
         )
 
         law_sv_t = step_info.get("ood_law_mae_GPa", 6.89)
         sv_t = step_info["u_perp"]["mae_joint_GPa"]
+        de_t = step_info["u_perp"].get("mae_dE_meV", 105.0)
         fig_a.suptitle(
-            f"Round t = {tv:.2f} / {n_rounds}  |  Active Basis = {step_info['basis_dim']} 3D + {step_info['n_invariants']} Nonlinear  |  "
-            f"Law Stress MAE = {law_sv_t:.2f} GPa  |  Neural Stress MAE = {sv_t:.2f} GPa",
-            fontsize=11.6, fontweight="normal", y=0.945,
+            f"Round t = {tv:.2f} / {n_rounds}  |  Basis = {step_info['basis_dim']}+{step_info['n_invariants']}  |  "
+            f"Law Stress = {law_sv_t:.2f} GPa  |  Neural Stress = {sv_t:.2f} GPa (dE = {de_t:.0f} meV)",
+            fontsize=11.4, fontweight="normal", y=0.945,
         )
 
     anim = FuncAnimation(fig_a, _draw_frame, frames=n_frames, interval=85)

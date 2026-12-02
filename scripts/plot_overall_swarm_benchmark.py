@@ -29,6 +29,7 @@ v5 = json.load(open("results/emergent_role_differentiation_v5_complete.json"))["
 v5_scarc = json.load(open("results/emergent_scarcity_branched_64_results.json"))["runs"]
 v6_trunk = json.load(open("results/individual_64lora_64traits_v6_results.json"))["runs"]
 v6_pure  = json.load(open("results/individual_64lora_notrunk_v6_results.json"))["runs"]
+v6_128_tr = json.load(open("results/individual_128lora_trunk_10rnd_v6_results.json"))["runs"]
 v3 = json.load(open("results/multiagent_alchemi_v3_complete_6arms.json"))["arms"]
 
 # Exact locked OOD test-set Mean Absolute Deviations (MAD around median) for equal 1/3:1/3:1/3 weighting:
@@ -40,6 +41,7 @@ MAD_454 = np.array([9.420, 2.530, 57.40])
 # Exact verified Symbolic Law OOD evaluation on locked 840 splits:
 # Tuple: (Static-Refit R^2, Best Law Stress MAE [GPa], Balanced 3D Law NMAE)
 LAW_METRICS_840 = {
+    "indiv64_trunk_and_64lora_64traits__N128_s101":    (0.661, 1.71, 0.572),
     "specialized_orth_lora__N064_s101":                (0.697, 1.69, 0.514),
     "indiv64_pure_64lora_no_trunk_64traits__N064_s101":(0.715, 1.15, 0.495),
     "emergent_scarcity_branched_orth_lora__N064_s101": (0.612, 1.45, 0.555),
@@ -88,11 +90,13 @@ FEAT_NAMES = [
     "Zero Role\nHints",
     "Stigmergic\nBoard",
     "Branched\nGuild LoRA",
-    "64 Personal\nLoRAs+Traits",
+    "Per-Agent\nLoRAs+Traits",
 ]
 
 ROWS = [
-    # --- BLOCK I: N = 64 Large-Swarm Scaling, Self-Organization & Co-Evolving Personal LoRAs (Qwen3-4B, 840 Supercells / 8 Regimes) ---
+    # --- BLOCK I: Large-Swarm Self-Organization & Individualized Per-Agent LoRA + Trait Evolution (Qwen3-4B, 840 Supercells / 8 Regimes) ---
+    ("Shared Trunk + 128 LoRAs + Traits (N=128, 10R)",
+     [1, 1, 1, 1, 1, 1, 0, 1], *v456_row(v6_128_tr, "indiv64_trunk_and_64lora_64traits__N128_s101"), "#0B5345"),
     ("64 Personal LoRAs + Evolving Traits (No Trunk, N=64)",
      [1, 1, 0, 1, 1, 1, 0, 1], *v456_row(v6_pure, "indiv64_pure_64lora_no_trunk_64traits__N064_s101"), "#0E6251"),
     ("Human-Protected Guilds + Orth-LoRA (N=64)",
@@ -122,7 +126,7 @@ ROWS = [
 ]
 
 n_rows = len(ROWS)
-n_block1 = 9
+n_block1 = 10
 y_coords = []
 for idx in range(n_rows):
     base_y = (n_rows - 1 - idx)
@@ -132,7 +136,7 @@ for idx in range(n_rows):
 y_coords = np.array(y_coords, dtype=float)
 divider_y = 0.5 * (y_coords[n_block1 - 1] + y_coords[n_block1]) + 0.12
 
-fig = plt.figure(figsize=(17.6, 9.6), dpi=220)
+fig = plt.figure(figsize=(17.6, 10.1), dpi=220)
 gs = fig.add_gridspec(1, 4, width_ratios=[1.52, 1.00, 1.15, 1.15], wspace=0.14,
                       left=0.252, right=0.985, top=0.800, bottom=0.080)
 
@@ -182,7 +186,7 @@ for sp_name in ("top", "right", "bottom", "left"):
     ax_chk.spines[sp_name].set_visible(False)
 
 ax_chk.text(-7.45, y_coords[0] + 0.54,
-            "Block I — Self-Organization & Per-Agent LoRA + Trait Evolution (N = 64, Qwen3-4B, 840 Supercells)",
+            "Block I — Self-Organization & Per-Agent LoRA + Trait Evolution (N = 64–128, Qwen3-4B, 840 Supercells)",
             fontsize=8.3, color="#1B4F72", fontweight="bold", clip_on=False)
 ax_chk.text(-7.45, y_coords[n_block1] + 0.50,
             "Block II — Weight-Consolidation Rules in Multi-Agent Swarms (N = 4, Qwen3-8B, 454 Supercells)",
@@ -234,7 +238,7 @@ ax_sv.spines["left"].set_color("#CCCCCC")
 ax_sv.grid(True, axis="x", alpha=0.25, ls="--")
 ax_sv.set_xlabel("Stress-Only Error [GPa] (↓ shorter = better)", fontsize=8.6)
 ax_sv.legend([h_nb, h_bs, h_lb], ["Neural (End)", "Neural (Best Rnd)", "Explicit Law"],
-             loc="center right", bbox_to_anchor=(0.99, 0.44), fontsize=7.4, frameon=True,
+             loc="center right", bbox_to_anchor=(0.99, 0.365), fontsize=7.4, frameon=True,
              facecolor="white", framealpha=0.92, edgecolor="none")
 
 # --- Panel D: Properly Variance-Balanced 3D Error (NMAE: 1/3 hyd + 1/3 vm + 1/3 dE, 1.0 = baseline) ---
