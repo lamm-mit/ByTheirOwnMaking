@@ -128,7 +128,7 @@ def compute_consistent_spectral_weight_coords(traj: list[dict]) -> tuple[np.ndar
     return W_xyz, c_last
 
 
-def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path: str) -> None:
+def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path: str, static_only: bool = False) -> None:
     traj = run_dict["trajectory"]
     n_steps = len(traj)  # T + 1 (rounds 0 .. T)
     n_rounds = n_steps - 1
@@ -218,38 +218,92 @@ def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path
     ]
     ax_a.legend(handles=leg_h, loc="upper left", fontsize=7.6, frameon=True, facecolor="white", framealpha=0.92, edgecolor="#E5E8E8")
 
-    # --- Panel b: 3D Behavioral Style-Trait Trajectories ---
-    ax_b = fig.add_subplot(gs[0, 1], projection="3d")
-    ax_b.view_init(elev=23, azim=-52)
-    for i in range(n_ag):
-        col_i = ROLE_COLORS[final_roles[i]]
-        is_star = (i in discoverer_ids)
-        # x = u_struct (local 3D vs continuum), y = u_outlier (outlier vs smooth), z = tau_i = 0.55 + 0.55*u_temp
-        xs = Z_all[:, i, 5]
-        ys = Z_all[:, i, 6]
-        zs = 0.55 + 0.55 * Z_all[:, i, 4]
-        ax_b.plot(xs, ys, zs, color=col_i, lw=1.4 if is_star else 0.75, alpha=0.75 if is_star else 0.30)
-        ax_b.scatter(
-            [xs[-1]], [ys[-1]], [zs[-1]],
-            s=62 if is_star else 28,
-            marker="D" if is_star else "o",
-            color=col_i,
-            edgecolors="#1C2833" if is_star else "white",
-            linewidths=0.9 if is_star else 0.5,
-            depthshade=False,
-        )
+    # --- Panel b: 2D Parallel-Coordinates Behavioral & Weight Fingerprint (Guild Ribbons + BIC Winners vs Rnd 0) ---
+    ax_b = fig.add_subplot(gs[0, 1])
 
-    ax_b.set_xlim(0.0, 1.0)
-    ax_b.set_ylim(0.0, 1.0)
-    ax_b.set_zlim(0.55, 1.10)
-    ax_b.set_xlabel("Scale Focus $u_{\\mathrm{struct}}$\n(0=Macro, 1=3D Local)", fontsize=8.3, labelpad=7)
-    ax_b.set_ylabel("Target Focus $u_{\\mathrm{outlier}}$\n(0=Global, 1=Outliers)", fontsize=8.3, labelpad=7)
-    ax_b.set_zlabel("Decoding Temp $\\tau_i$", fontsize=8.5, labelpad=8)
-    ax_b.tick_params(labelsize=7.5)
-    ax_b.xaxis.pane.fill = False
-    ax_b.yaxis.pane.fill = False
-    ax_b.zaxis.pane.fill = False
-    ax_b.set_title("b  3D Behavioral Style-Trait Trajectories ($u_{\\mathrm{struct}}, u_{\\mathrm{outlier}}, \\tau_i$)", loc="left", fontsize=11.0, fontweight="normal", pad=8)
+    def _five_metrics(z_mat: np.ndarray, frob_vec: np.ndarray, frob_ref_max: float) -> np.ndarray:
+        # Col 0: Role Commitment = 1 - H(p)/ln(4) in [0, 1]
+        p_clip = np.clip(z_mat[:, :4], 1e-9, 1.0)
+        p_clip = p_clip / np.sum(p_clip, axis=1, keepdims=True)
+        role_commit = 1.0 + np.sum(p_clip * np.log(p_clip), axis=1) / math.log(4.0)
+        # Cols 1..3: Exploration Boldness (u_temp), Local 3D Focus (u_struct), Outlier Focus (u_outlier)
+        # Col 4: Relative Personal LoRA Norm ||dW_i||_F / max_norm
+        rel_norm = np.clip(frob_vec / max(1e-6, frob_ref_max), 0.0, 1.0)
+        return np.column_stack([role_commit, z_mat[:, 4], z_mat[:, 5], z_mat[:, 6], rel_norm])
+
+    frob_end_arr = np.array(traj[-1]["personal_weight_geometry"]["agent_frob_norms"], dtype=np.float64)
+    frob_max_val = max(1.0, float(np.max(frob_end_arr)))
+    M_rnd0 = _five_metrics(Z_all[0], np.zeros(n_ag, dtype=np.float64), frob_max_val)
+    M_end  = _five_metrics(Z_all[-1], frob_end_arr, frob_max_val)
+
+    x_axes = np.arange(5, dtype=np.float64)
+    axis_labels = [
+        "Role\nCommitment\n$1 - H(p)/\\ln 4$",
+        "Exploration\nBoldness\n$u_{\\mathrm{temp}}$",
+        "Local 3D\nScale Focus\n$u_{\\mathrm{struct}}$",
+        "Outlier\nCrystal Focus\n$u_{\\mathrm{outlier}}$",
+        "Learned LoRA\nWeight Norm\n$\\|\\Delta W_i\\|_F / \\max$",
+    ]
+
+    for xk in x_axes:
+        ax_b.axvline(xk, color="#D5D8DC", lw=1.1, zorder=1)
+
+    # Individual agents as subtle background fibers
+    for i in range(n_ag):
+        ax_b.plot(x_axes, M_end[i], color=ROLE_COLORS[final_roles[i]], lw=0.65, alpha=0.13, zorder=2)
+
+    # Round-0 population baseline curve (shows temporal shift from t=0 -> t=T!)
+    mu_0 = np.mean(M_rnd0, axis=0)
+    h_r0, = ax_b.plot(
+        x_axes, mu_0, color="#566573", lw=1.8, ls="--", marker="o", markersize=4.8,
+        markerfacecolor="white", markeredgecolor="#566573", label="Round 0 Init Mean", zorder=4,
+    )
+
+    # Evolved Guild Mean +/- 1 SEM Ribbons
+    guild_handles = [h_r0]
+    for r_k in ROLE_ORDER:
+        idx_g = [i for i in range(n_ag) if final_roles[i] == r_k]
+        if not idx_g:
+            continue
+        sub_m = M_end[idx_g]
+        mu_g = np.mean(sub_m, axis=0)
+        se_g = np.std(sub_m, axis=0) / math.sqrt(max(1, len(idx_g)))
+        col_g = ROLE_COLORS[r_k]
+        ax_b.fill_between(x_axes, np.clip(mu_g - se_g, 0.0, 1.0), np.clip(mu_g + se_g, 0.0, 1.0), color=col_g, alpha=0.16, zorder=3)
+        hg, = ax_b.plot(
+            x_axes, mu_g, color=col_g, lw=2.3, marker="o", markersize=5.8,
+            markeredgecolor="white", markeredgewidth=0.7, label=f"{r_k} Mean (n={len(idx_g)})", zorder=5,
+        )
+        guild_handles.append(hg)
+
+    # Highlighted BIC Discovery Authors Mean Profile
+    if discoverer_ids:
+        w_list = sorted(discoverer_ids)
+        mu_w = np.mean(M_end[w_list], axis=0)
+        hw, = ax_b.plot(
+            x_axes, mu_w, color="#1C2833", lw=2.2, ls="-.", marker="D", markersize=6.8,
+            markerfacecolor="#F4D03F", markeredgecolor="#1C2833", markeredgewidth=1.0,
+            label=f"BIC Winners (n={len(w_list)})", zorder=6,
+        )
+        guild_handles.append(hw)
+
+    ax_b.set_xlim(-0.22, 4.22)
+    ax_b.set_ylim(-0.04, 1.06)
+    ax_b.set_xticks(x_axes)
+    ax_b.set_xticklabels(axis_labels, fontsize=8.1)
+    ax_b.set_yticks([0.0, 0.25, 0.50, 0.75, 1.0])
+    ax_b.set_ylabel("Normalized Trait / Weight Magnitude [0 to 1]", fontsize=9.0)
+    ax_b.spines["top"].set_visible(False)
+    ax_b.spines["right"].set_visible(False)
+    ax_b.grid(True, axis="y", alpha=0.22, ls=":")
+    ax_b.legend(
+        handles=guild_handles, loc="lower right", ncol=2, fontsize=7.3,
+        frameon=True, facecolor="white", framealpha=0.92, edgecolor="#E5E8E8",
+    )
+    ax_b.set_title(
+        f"b  Parallel-Coordinate Trait & Weight Fingerprints (Round 0 vs. Round {n_rounds})",
+        loc="left", fontsize=11.0, fontweight="normal", pad=8,
+    )
 
     # --- Panel c: Guild-Ordered 64 x 64 Personal LoRA Off-Diagonal Weight Alignment (x 10^-3) ---
     ax_c = fig.add_subplot(gs[1, 0])
@@ -349,6 +403,8 @@ def render_static_and_animated(run_dict: dict, out_fig_prefix: str, out_gif_path
     fig.savefig(f"{out_fig_prefix}.pdf")
     plt.close(fig)
     print(f"Saved static 4-panel figure -> {out_fig_prefix}.{{png,pdf}}")
+    if static_only:
+        return
 
     # ==========================================================================
     # 2. Smooth Side-by-Side Animated GIF (96 Frames: t = 0.00 -> T)
@@ -477,11 +533,12 @@ def main() -> None:
     ap.add_argument("--run-key", default="indiv64_trunk_and_64lora_64traits__N064_s101")
     ap.add_argument("--out-fig-prefix", default="figures/Fig_Summary_4_Individual_LoRA_and_Trait_CoEvolution")
     ap.add_argument("--out-gif", default="figures/Anim_64Agent_Traits_and_LoRA_Weights.gif")
+    ap.add_argument("--static-only", action="store_true")
     args = ap.parse_args()
 
     data = json.load(open(args.in_json, "r", encoding="utf-8"))
     run_dict = data["runs"][args.run_key]
-    render_static_and_animated(run_dict, args.out_fig_prefix, args.out_gif)
+    render_static_and_animated(run_dict, args.out_fig_prefix, args.out_gif, static_only=args.static_only)
 
 
 if __name__ == "__main__":
