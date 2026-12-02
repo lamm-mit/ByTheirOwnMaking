@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
 Render Overall Scientific Swarm Architecture Scorecard & Performance Plot (pure Swarm focus)
-incorporating all 9 matched N = 64 architectures (including 64 Personal LoRAs + 64 Evolving Traits
-with & without Shared Trunk, plus Emergent + Scarcity Whiteboard + Branched Guild LoRA) and
-Block II N = 4 Weight-Consolidation Rules.
+across three 100%-compatible benchmark blocks:
+  - Block I:   N = 128 Very-Large Swarm Frontier (Qwen3-4B, locked 840 Supercells / 8 OOD Regimes)
+  - Block II:  N = 64 Architecture & Self-Organization Benchmark (Qwen3-4B, locked 840 Supercells / 8 OOD Regimes)
+  - Block III: N = 4 Weight-Consolidation Rules (Qwen3-8B, locked 454 Supercells / 5 OOD Regimes)
 """
 import os
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl_cache_agy")
@@ -26,31 +27,38 @@ os.makedirs("figures", exist_ok=True)
 
 v4 = json.load(open("results/swarm_scaling_1_to_128_v4_complete.json"))["runs"]
 v5 = json.load(open("results/emergent_role_differentiation_v5_complete.json"))["runs"]
-v5_scarc = json.load(open("results/emergent_scarcity_branched_64_results.json"))["runs"]
-v6_trunk = json.load(open("results/individual_64lora_64traits_v6_results.json"))["runs"]
-v6_pure  = json.load(open("results/individual_64lora_notrunk_v6_results.json"))["runs"]
-v6_128_tr = json.load(open("results/individual_128lora_trunk_10rnd_v6_results.json"))["runs"]
+v5_scarc   = json.load(open("results/emergent_scarcity_branched_64_results.json"))["runs"]
+v6_trunk64 = json.load(open("results/individual_64lora_64traits_v6_results.json"))["runs"]
+v6_pure64  = json.load(open("results/individual_64lora_notrunk_v6_results.json"))["runs"]
+v6_trunk128 = json.load(open("results/individual_128lora_trunk_10rnd_v6_results.json"))["runs"]
+v6_pure128  = json.load(open("results/individual_128lora_notrunk_10rnd_v6_results.json"))["runs"]
 v3 = json.load(open("results/multiagent_alchemi_v3_complete_6arms.json"))["arms"]
 
 # Exact locked OOD test-set Mean Absolute Deviations (MAD around median) for equal 1/3:1/3:1/3 weighting:
-# Block I (280 OOD 3D supercells across 8 regimes): MAD = [6.382 GPa, 1.931 GPa, 87.21 meV/atom]
-# Block II (150 OOD 3D supercells across 5 regimes): MAD = [9.420 GPa, 2.530 GPa, 57.40 meV/atom]
+# Blocks I & II (280 OOD 3D supercells across 8 regimes): MAD = [6.382 GPa, 1.931 GPa, 87.21 meV/atom]
+# Block III     (150 OOD 3D supercells across 5 regimes): MAD = [9.420 GPa, 2.530 GPa, 57.40 meV/atom]
 MAD_840 = np.array([6.382, 1.931, 87.21])
 MAD_454 = np.array([9.420, 2.530, 57.40])
 
-# Exact verified Symbolic Law OOD evaluation on locked 840 splits:
+# Exact verified Symbolic Law OOD evaluation on the identical locked 280-supercell OOD split:
 # Tuple: (Static-Refit R^2, Best Law Stress MAE [GPa], Balanced 3D Law NMAE)
 LAW_METRICS_840 = {
-    "indiv64_trunk_and_64lora_64traits__N128_s101":    (0.661, 1.71, 0.572),
-    "specialized_orth_lora__N064_s101":                (0.697, 1.69, 0.514),
-    "indiv64_pure_64lora_no_trunk_64traits__N064_s101":(0.715, 1.15, 0.495),
-    "emergent_scarcity_branched_orth_lora__N064_s101": (0.612, 1.45, 0.555),
-    "emergent_specialized_weights_lora__N064_s101":    (0.546, 1.22, 0.629),
-    "indiv64_trunk_and_64lora_64traits__N064_s101":    (0.528, 1.90, 0.660),
-    "emergent_stigmergic_orth_lora__N064_s101":        (0.542, 1.38, 0.611),
-    "homogeneous_clones_orth_lora__N064_s101":         (0.586, 1.71, 0.605),
-    "emergent_no_board_orth_lora__N064_s101":          (0.020, None, 0.959),
-    "unverified_consensus_no_alchemi__N064_s101":      (0.028, None, 0.959),
+    # Block I (N = 128)
+    "specialized_orth_lora__N128_s101":                 (0.768, 1.54, 0.447),
+    "indiv64_trunk_and_64lora_64traits__N128_s101":     (0.661, 1.71, 0.572),
+    "emergent_stigmergic_orth_lora__N128_s101":         (0.500, 1.64, 0.690),
+    "homogeneous_clones_orth_lora__N128_s101":          (0.556, 1.99, 0.632),
+    "indiv64_pure_64lora_no_trunk_64traits__N128_s101": (0.535, 2.01, 0.658),
+    # Block II (N = 64)
+    "indiv64_pure_64lora_no_trunk_64traits__N064_s101": (0.715, 1.15, 0.495),
+    "specialized_orth_lora__N064_s101":                 (0.697, 1.69, 0.514),
+    "emergent_scarcity_branched_orth_lora__N064_s101":  (0.612, 1.45, 0.555),
+    "emergent_specialized_weights_lora__N064_s101":     (0.546, 1.22, 0.629),
+    "indiv64_trunk_and_64lora_64traits__N064_s101":     (0.528, 1.90, 0.660),
+    "emergent_stigmergic_orth_lora__N064_s101":         (0.542, 1.38, 0.611),
+    "homogeneous_clones_orth_lora__N064_s101":          (0.586, 1.71, 0.605),
+    "emergent_no_board_orth_lora__N064_s101":           (0.020, None, 0.959),
+    "unverified_consensus_no_alchemi__N064_s101":       (0.028, None, 0.959),
 }
 
 
@@ -94,11 +102,21 @@ FEAT_NAMES = [
 ]
 
 ROWS = [
-    # --- BLOCK I: Large-Swarm Self-Organization & Individualized Per-Agent LoRA + Trait Evolution (Qwen3-4B, 840 Supercells / 8 Regimes) ---
+    # --- BLOCK I: N = 128 Very-Large Swarm Scaling Frontier (Qwen3-4B, 840 Supercells / 8 Regimes) ---
     ("Shared Trunk + 128 LoRAs + Traits (N=128, 10R)",
-     [1, 1, 1, 1, 1, 1, 0, 1], *v456_row(v6_128_tr, "indiv64_trunk_and_64lora_64traits__N128_s101"), "#0B5345"),
+     [1, 1, 1, 1, 1, 1, 0, 1], *v456_row(v6_trunk128, "indiv64_trunk_and_64lora_64traits__N128_s101"), "#0B5345"),
+    ("Human-Protected Guilds + Orth-LoRA (N=128, 6R)",
+     [1, 1, 1, 1, 0, 1, 0, 0], *v456_row(v4, "specialized_orth_lora__N128_s101"), "#13795B"),
+    ("Emergent Roles + Unified Shared Brain (N=128, 6R)",
+     [1, 1, 1, 1, 1, 1, 0, 0], *v456_row(v5, "emergent_stigmergic_orth_lora__N128_s101"), "#1B4F72"),
+    ("Homogeneous Clones + Shared Orth-LoRA (N=128, 6R)",
+     [1, 1, 1, 0, 1, 0.5, 0, 0], *v456_row(v4, "homogeneous_clones_orth_lora__N128_s101"), "#E2834A"),
+    ("128 Personal LoRAs + Traits (No Trunk, N=128, 10R)",
+     [1, 1, 0, 1, 1, 1, 0, 1], *v456_row(v6_pure128, "indiv64_pure_64lora_no_trunk_64traits__N128_s101"), "#C0392B"),
+
+    # --- BLOCK II: N = 64 Architecture & Self-Organization Benchmark (Qwen3-4B, 840 Supercells / 8 Regimes) ---
     ("64 Personal LoRAs + Evolving Traits (No Trunk, N=64)",
-     [1, 1, 0, 1, 1, 1, 0, 1], *v456_row(v6_pure, "indiv64_pure_64lora_no_trunk_64traits__N064_s101"), "#0E6251"),
+     [1, 1, 0, 1, 1, 1, 0, 1], *v456_row(v6_pure64, "indiv64_pure_64lora_no_trunk_64traits__N064_s101"), "#0E6251"),
     ("Human-Protected Guilds + Orth-LoRA (N=64)",
      [1, 1, 1, 1, 0, 1, 0, 0], *v456_row(v4, "specialized_orth_lora__N064_s101"), "#13795B"),
     ("Emergent + Scarcity Board + Guild LoRA (N=64)",
@@ -106,7 +124,7 @@ ROWS = [
     ("Emergent Roles + Branched Guild LoRA (N=64)",
      [1, 1, 1, 1, 1, 1, 1, 0], *v456_row(v5, "emergent_specialized_weights_lora__N064_s101"), "#9A7D0A"),
     ("Shared Trunk + 64 Personal LoRAs + Traits (N=64)",
-     [1, 1, 1, 1, 1, 1, 0, 1], *v456_row(v6_trunk, "indiv64_trunk_and_64lora_64traits__N064_s101"), "#2471A3"),
+     [1, 1, 1, 1, 1, 1, 0, 1], *v456_row(v6_trunk64, "indiv64_trunk_and_64lora_64traits__N064_s101"), "#2471A3"),
     ("Emergent Roles + Unified Shared Brain (N=64)",
      [1, 1, 1, 1, 1, 1, 0, 0], *v456_row(v5, "emergent_stigmergic_orth_lora__N064_s101"), "#1B4F72"),
     ("Homogeneous Clones + Shared Orth-LoRA (N=64)",
@@ -116,7 +134,7 @@ ROWS = [
     ("Unverified Consensus, No ALCHEMI (N=64)",
      [0, 1, 1, 0, 0, 0, 0, 0], *v456_row(v4, "unverified_consensus_no_alchemi__N064_s101"), "#78281F"),
 
-    # --- BLOCK II: N = 4 Weight-Consolidation Rules (Qwen3-8B, 454 Supercells / 5 Regimes) ---
+    # --- BLOCK III: N = 4 Weight-Consolidation Rules (Qwen3-8B, 454 Supercells / 5 Regimes) ---
     ("Shared Orthogonal LoRA Swarm (N=4, 8B)",
      [1, 1, 1, 1, 0.5, 1, 0, 0], *v3_row("full_multiagent_alchemi_rsi_s101", 2.10, 0.549), "#13795B"),
     ("Isolated 4-Adapter Swarm (No Shared Trunk, 8B)",
@@ -126,33 +144,40 @@ ROWS = [
 ]
 
 n_rows = len(ROWS)
-n_block1 = 10
+n_b1 = 5
+n_b2 = 9  # rows 5..13
+
 y_coords = []
 for idx in range(n_rows):
-    base_y = (n_rows - 1 - idx)
-    if idx < n_block1:
+    base_y = float(n_rows - 1 - idx)
+    if idx < n_b1 + n_b2:
+        base_y += 1.05
+    if idx < n_b1:
         base_y += 1.05
     y_coords.append(base_y)
 y_coords = np.array(y_coords, dtype=float)
-divider_y = 0.5 * (y_coords[n_block1 - 1] + y_coords[n_block1]) + 0.12
 
-fig = plt.figure(figsize=(17.6, 10.1), dpi=220)
-gs = fig.add_gridspec(1, 4, width_ratios=[1.52, 1.00, 1.15, 1.15], wspace=0.14,
-                      left=0.252, right=0.985, top=0.800, bottom=0.080)
+div1_y = 0.5 * (y_coords[n_b1 - 1] + y_coords[n_b1]) + 0.12
+div2_y = 0.5 * (y_coords[n_b1 + n_b2 - 1] + y_coords[n_b1 + n_b2]) + 0.12
+
+fig = plt.figure(figsize=(17.8, 12.0), dpi=220)
+gs = fig.add_gridspec(1, 4, width_ratios=[1.54, 1.00, 1.15, 1.15], wspace=0.14,
+                      left=0.258, right=0.985, top=0.835, bottom=0.065)
 
 ax_chk = fig.add_subplot(gs[0, 0])
 ax_r2  = fig.add_subplot(gs[0, 1])
 ax_sv  = fig.add_subplot(gs[0, 2])
 ax_m3  = fig.add_subplot(gs[0, 3])
 
-y_min, y_max = -0.65, y_coords[0] + 0.88
+y_min, y_max = -0.65, y_coords[0] + 0.90
 
 for ax_any in (ax_chk, ax_r2, ax_sv, ax_m3):
     ax_any.set_ylim(y_min, y_max)
     for r_i, yc in enumerate(y_coords):
         if r_i % 2 == 0:
             ax_any.axhspan(yc - 0.42, yc + 0.42, color="#F5F7F8", zorder=0)
-    ax_any.axhline(divider_y, color="#888888", ls="--", lw=1.1, zorder=2)
+    ax_any.axhline(div1_y, color="#888888", ls="--", lw=1.1, zorder=2)
+    ax_any.axhline(div2_y, color="#888888", ls="--", lw=1.1, zorder=2)
 
 # --- Panel A: Architectural Feature Checkmark Matrix ---
 n_feats = len(FEAT_NAMES)
@@ -165,19 +190,19 @@ for r_i, row in enumerate(ROWS):
     feats = row[1]
     for f_j, fv in enumerate(feats):
         if fv == 1:
-            ax_chk.scatter([f_j], [yc], s=195, color="#13795B", edgecolors="white", lw=1.0, zorder=4)
+            ax_chk.scatter([f_j], [yc], s=185, color="#13795B", edgecolors="white", lw=1.0, zorder=4)
             ax_chk.plot([f_j - 0.14, f_j - 0.03, f_j + 0.15],
                         [yc - 0.01, yc - 0.12, yc + 0.12],
-                        color="white", lw=1.8, solid_capstyle="round", zorder=5)
+                        color="white", lw=1.75, solid_capstyle="round", zorder=5)
         elif fv == 0.5:
-            ax_chk.scatter([f_j], [yc], s=185, color="#D4AC0D", edgecolors="white", lw=1.0, zorder=4)
-            ax_chk.text(f_j, yc, "~", ha="center", va="center", fontsize=10.0, color="white", fontweight="bold", zorder=5)
+            ax_chk.scatter([f_j], [yc], s=175, color="#D4AC0D", edgecolors="white", lw=1.0, zorder=4)
+            ax_chk.text(f_j, yc, "~", ha="center", va="center", fontsize=9.8, color="white", fontweight="bold", zorder=5)
         else:
-            ax_chk.scatter([f_j], [yc], s=150, color="#E5E8E8", edgecolors="white", lw=0.8, zorder=3)
-            ax_chk.text(f_j, yc, "–", ha="center", va="center", fontsize=9.2, color="#7F8C8D", fontweight="bold", zorder=4)
+            ax_chk.scatter([f_j], [yc], s=145, color="#E5E8E8", edgecolors="white", lw=0.8, zorder=3)
+            ax_chk.text(f_j, yc, "–", ha="center", va="center", fontsize=9.0, color="#7F8C8D", fontweight="bold", zorder=4)
 
 ax_chk.set_yticks(y_coords)
-ax_chk.set_yticklabels([r[0] for r in ROWS], fontsize=8.9, color="#1C2833")
+ax_chk.set_yticklabels([r[0] for r in ROWS], fontsize=8.7, color="#1C2833")
 ax_chk.xaxis.tick_top()
 ax_chk.set_xticks(np.arange(n_feats))
 ax_chk.set_xticklabels(FEAT_NAMES, fontsize=7.8, rotation=26, ha="left")
@@ -185,11 +210,14 @@ ax_chk.tick_params(axis="both", length=0)
 for sp_name in ("top", "right", "bottom", "left"):
     ax_chk.spines[sp_name].set_visible(False)
 
-ax_chk.text(-7.45, y_coords[0] + 0.54,
-            "Block I — Self-Organization & Per-Agent LoRA + Trait Evolution (N = 64–128, Qwen3-4B, 840 Supercells)",
+ax_chk.text(-7.65, y_coords[0] + 0.54,
+            "Block I — Very-Large Swarm Scaling Frontier (N = 128, Qwen3-4B, 840 Supercells / 8 OOD Regimes)",
+            fontsize=8.3, color="#0B5345", fontweight="bold", clip_on=False)
+ax_chk.text(-7.65, y_coords[n_b1] + 0.52,
+            "Block II — Architecture & Self-Organization Benchmark (N = 64, Qwen3-4B, 840 Supercells / 8 OOD Regimes)",
             fontsize=8.3, color="#1B4F72", fontweight="bold", clip_on=False)
-ax_chk.text(-7.45, y_coords[n_block1] + 0.50,
-            "Block II — Weight-Consolidation Rules in Multi-Agent Swarms (N = 4, Qwen3-8B, 454 Supercells)",
+ax_chk.text(-7.65, y_coords[n_b1 + n_b2] + 0.50,
+            "Block III — Weight-Consolidation Rules in Multi-Agent Swarms (N = 4, Qwen3-8B, 454 Supercells / 5 Regimes)",
             fontsize=8.3, color="#526B75", fontweight="bold", clip_on=False)
 
 # --- Panel B: Explicit Symbolic Law Discovery R^2 ---
@@ -198,7 +226,7 @@ for r_i, row in enumerate(ROWS):
     r2_v = row[2]
     col = row[9]
     ax_r2.barh([yc], [r2_v], height=0.58, color=col, alpha=0.88, edgecolor="white", lw=0.8, zorder=3)
-    ax_r2.text(r2_v + 0.022, yc, f"{r2_v:.3f}", va="center", ha="left", fontsize=8.3, color=col,
+    ax_r2.text(r2_v + 0.022, yc, f"{r2_v:.3f}", va="center", ha="left", fontsize=8.1, color=col,
                fontweight="bold" if r2_v >= 0.60 else "normal")
 
 ax_r2.set_xlim(0, 0.96)
@@ -219,16 +247,16 @@ for r_i, row in enumerate(ROWS):
     if h_nb is None:
         h_nb = b[0]
     if sv_min < sv_end - 0.03:
-        s1 = ax_sv.scatter([sv_min], [yc], marker="o", s=32, color="white", edgecolors=col, lw=1.4, zorder=5)
+        s1 = ax_sv.scatter([sv_min], [yc], marker="o", s=30, color="white", edgecolors=col, lw=1.4, zorder=5)
         if h_bs is None:
             h_bs = s1
     if law_sv is not None:
-        s2 = ax_sv.scatter([law_sv], [yc], marker="D", s=44, color="#F4D03F", edgecolors="#1C2833", lw=1.0, zorder=6)
+        s2 = ax_sv.scatter([law_sv], [yc], marker="D", s=42, color="#F4D03F", edgecolors="#1C2833", lw=1.0, zorder=6)
         if h_lb is None:
             h_lb = s2
     lbl_sv = f"{sv_end:.2f}" + (f" (law {law_sv:.2f})" if law_sv is not None else "")
-    ax_sv.text(sv_end + 0.11, yc, lbl_sv, va="center", ha="left", fontsize=7.7, color=col,
-               fontweight="bold" if (sv_end <= 2.30 or (law_sv is not None and law_sv <= 1.25)) else "normal")
+    ax_sv.text(sv_end + 0.11, yc, lbl_sv, va="center", ha="left", fontsize=7.6, color=col,
+               fontweight="bold" if (sv_end <= 2.26 or (law_sv is not None and law_sv <= 1.55)) else "normal")
 
 ax_sv.set_xlim(0, 7.15)
 ax_sv.set_yticks([])
@@ -238,7 +266,7 @@ ax_sv.spines["left"].set_color("#CCCCCC")
 ax_sv.grid(True, axis="x", alpha=0.25, ls="--")
 ax_sv.set_xlabel("Stress-Only Error [GPa] (↓ shorter = better)", fontsize=8.6)
 ax_sv.legend([h_nb, h_bs, h_lb], ["Neural (End)", "Neural (Best Rnd)", "Explicit Law"],
-             loc="center right", bbox_to_anchor=(0.99, 0.365), fontsize=7.4, frameon=True,
+             loc="center right", bbox_to_anchor=(0.99, 0.255), fontsize=7.4, frameon=True,
              facecolor="white", framealpha=0.92, edgecolor="none")
 
 # --- Panel D: Properly Variance-Balanced 3D Error (NMAE: 1/3 hyd + 1/3 vm + 1/3 dE, 1.0 = baseline) ---
@@ -251,13 +279,13 @@ for r_i, row in enumerate(ROWS):
     col = row[9]
     ax_m3.barh([yc], [neu_nmae], height=0.58, color=col, alpha=0.82, edgecolor="white", lw=0.8, zorder=3)
     if neu_min < neu_nmae - 0.02:
-        ax_m3.scatter([neu_min], [yc], marker="o", s=32, color="white", edgecolors=col, lw=1.4, zorder=5)
+        ax_m3.scatter([neu_min], [yc], marker="o", s=30, color="white", edgecolors=col, lw=1.4, zorder=5)
     if law_nmae < 0.90:
-        ax_m3.scatter([law_nmae], [yc], marker="D", s=44, color="#F4D03F", edgecolors="#1C2833", lw=1.0, zorder=6)
+        ax_m3.scatter([law_nmae], [yc], marker="D", s=42, color="#F4D03F", edgecolors="#1C2833", lw=1.0, zorder=6)
     lbl_nmae = f"{neu_nmae:.2f}" + (f" (law {law_nmae:.2f})" if law_nmae < 0.90 else "")
     ax_m3.text(max(neu_nmae, law_nmae if law_nmae < 0.90 else 0) + 0.03, yc, lbl_nmae,
-               va="center", ha="left", fontsize=7.7, color=col,
-               fontweight="bold" if (neu_nmae <= 0.80 or law_nmae <= 0.56) else "normal")
+               va="center", ha="left", fontsize=7.6, color=col,
+               fontweight="bold" if (neu_nmae <= 0.76 or neu_min <= 0.68 or law_nmae <= 0.56) else "normal")
 
 ax_m3.set_xlim(0, 1.56)
 ax_m3.set_yticks([])
@@ -267,22 +295,22 @@ ax_m3.spines["left"].set_color("#CCCCCC")
 ax_m3.grid(True, axis="x", alpha=0.25, ls="--")
 ax_m3.set_xlabel("Balanced 3D NMAE (1/3 each, 1.0=baseline; ↓)", fontsize=8.5)
 
-y_hdr = 0.875
-fig.text(0.252, y_hdr, "a  Swarm Architectural Features", fontsize=10.6, color="#1C2833")
-fig.text(0.490, y_hdr, "b  Discovered Equations ($R^2$, ↑)", fontsize=10.6, color="#1C2833")
-fig.text(0.658, y_hdr, "c  Stress Error Only (↓)", fontsize=10.6, color="#1C2833")
-fig.text(0.835, y_hdr, "d  Balanced Stress + Energy (↓)", fontsize=10.6, color="#1C2833")
+y_hdr = 0.896
+fig.text(0.258, y_hdr, "a  Swarm Architectural Features", fontsize=10.6, color="#1C2833")
+fig.text(0.494, y_hdr, "b  Discovered Equations ($R^2$, ↑)", fontsize=10.6, color="#1C2833")
+fig.text(0.660, y_hdr, "c  Stress Error Only (↓)", fontsize=10.6, color="#1C2833")
+fig.text(0.836, y_hdr, "d  Balanced Stress + Energy (↓)", fontsize=10.6, color="#1C2833")
 
 h_k1 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#13795B", markersize=9.2, label="Enabled / Full")
 h_k2 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#D4AC0D", markersize=9.2, label="Partial (code-only board / fixed roles)")
 h_k3 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#E5E8E8", markersize=8.8, label="Disabled / Absent (–)")
-fig.legend(handles=[h_k1, h_k2, h_k3], loc="upper center", bbox_to_anchor=(0.50, 0.935),
+fig.legend(handles=[h_k1, h_k2, h_k3], loc="upper center", bbox_to_anchor=(0.50, 0.945),
            ncol=3, fontsize=8.9, frameon=False)
 
 fig.suptitle("Overall Scientific Swarm Architecture Scorecard — Mechanisms vs. Discovery & Variance-Balanced Performance",
-             fontsize=13.5, fontweight="normal", y=0.970)
+             fontsize=13.5, fontweight="normal", y=0.974)
 
 fig.savefig("figures/Fig_Overall_Swarm_Architecture_Benchmark.png", dpi=220)
 fig.savefig("figures/Fig_Overall_Swarm_Architecture_Benchmark.pdf")
 plt.close(fig)
-print("Saved updated 12-row variance-balanced Scorecard -> figures/Fig_Overall_Swarm_Architecture_Benchmark.{png,pdf}")
+print("Saved 3-block (N=128 | N=64 | N=4) Overall Swarm Scorecard -> figures/Fig_Overall_Swarm_Architecture_Benchmark.{png,pdf}")
