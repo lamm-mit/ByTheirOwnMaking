@@ -32,6 +32,8 @@ v6_trunk64 = json.load(open("results/individual_64lora_64traits_v6_results.json"
 v6_pure64  = json.load(open("results/individual_64lora_notrunk_v6_results.json"))["runs"]
 v6_trunk128 = json.load(open("results/individual_128lora_trunk_10rnd_v6_results.json"))["runs"]
 v6_pure128  = json.load(open("results/individual_128lora_notrunk_10rnd_v6_results.json"))["runs"]
+v7_128x48   = json.load(open("results/overnight_v7_N128_R48_results.json"))["runs"]
+v7_256x32   = json.load(open("results/overnight_v7_N256_R32_results.json"))["runs"]
 v3 = json.load(open("results/multiagent_alchemi_v3_complete_6arms.json"))["arms"]
 
 # Exact locked OOD test-set Mean Absolute Deviations (MAD around median) for equal 1/3:1/3:1/3 weighting:
@@ -41,9 +43,11 @@ MAD_840 = np.array([6.382, 1.931, 87.21])
 MAD_454 = np.array([9.420, 2.530, 57.40])
 
 # Exact verified Symbolic Law OOD evaluation on the identical locked 280-supercell OOD split:
-# Tuple: (Static-Refit R^2, Best Law Stress MAE [GPa], Balanced 3D Law NMAE)
+# Tuple: (Static-Refit R^2, Best Law Stress MAE [GPa], Static-Refit Balanced 3D Law NMAE)
 LAW_METRICS_840 = {
-    # Block I (N = 128)
+    # Block I (N = 128 - 256 Large-Scale & Deep-Horizon Frontier)
+    "overnight_v7_trunk_persr8_prune1__N128_R48_s101":  (0.751, 0.98, 0.461),
+    "overnight_v7_trunk_persr8_prune1__N256_R32_s101":  (0.742, 1.44, 0.446),
     "specialized_orth_lora__N128_s101":                 (0.768, 1.54, 0.447),
     "indiv64_trunk_and_64lora_64traits__N128_s101":     (0.661, 1.71, 0.572),
     "emergent_stigmergic_orth_lora__N128_s101":         (0.500, 1.64, 0.690),
@@ -98,54 +102,59 @@ FEAT_NAMES = [
     "Zero Role\nHints",
     "Stigmergic\nBoard",
     "Branched\nGuild LoRA",
-    "Per-Agent\nLoRAs+Traits",
+    "Per-Agent\nLoRA+Trait",
+    "BIC Prune +\nSVD Trunk",
 ]
 
 ROWS = [
-    # --- BLOCK I: N = 128 Very-Large Swarm Scaling Frontier (Qwen3-4B, 840 Supercells / 8 Regimes) ---
+    # --- BLOCK I: N = 128 - 256 Large-Scale & Deep-Horizon Swarm Frontier (Qwen3-4B, Locked 280 OOD Supercells) ---
+    ("Bounded Trunk + 128 LoRAs + Prune (N=128, 48R)",
+     [1, 1, 1, 1, 1, 1, 0, 1, 1], *v456_row(v7_128x48, "overnight_v7_trunk_persr8_prune1__N128_R48_s101"), "#084C3F"),
+    ("Bounded Trunk + 256 LoRAs + Prune (N=256, 32R)",
+     [1, 1, 1, 1, 1, 1, 0, 1, 1], *v456_row(v7_256x32, "overnight_v7_trunk_persr8_prune1__N256_R32_s101"), "#0B5345"),
     ("Shared Trunk + 128 LoRAs + Traits (N=128, 10R)",
-     [1, 1, 1, 1, 1, 1, 0, 1], *v456_row(v6_trunk128, "indiv64_trunk_and_64lora_64traits__N128_s101"), "#0B5345"),
+     [1, 1, 1, 1, 1, 1, 0, 1, 0], *v456_row(v6_trunk128, "indiv64_trunk_and_64lora_64traits__N128_s101"), "#117A65"),
     ("Human-Protected Guilds + Orth-LoRA (N=128, 6R)",
-     [1, 1, 1, 1, 0, 1, 0, 0], *v456_row(v4, "specialized_orth_lora__N128_s101"), "#13795B"),
+     [1, 1, 1, 1, 0, 1, 0, 0, 0], *v456_row(v4, "specialized_orth_lora__N128_s101"), "#13795B"),
     ("Emergent Roles + Unified Shared Brain (N=128, 6R)",
-     [1, 1, 1, 1, 1, 1, 0, 0], *v456_row(v5, "emergent_stigmergic_orth_lora__N128_s101"), "#1B4F72"),
+     [1, 1, 1, 1, 1, 1, 0, 0, 0], *v456_row(v5, "emergent_stigmergic_orth_lora__N128_s101"), "#1B4F72"),
     ("Homogeneous Clones + Shared Orth-LoRA (N=128, 6R)",
-     [1, 1, 1, 0, 1, 0.5, 0, 0], *v456_row(v4, "homogeneous_clones_orth_lora__N128_s101"), "#E2834A"),
+     [1, 1, 1, 0, 1, 0.5, 0, 0, 0], *v456_row(v4, "homogeneous_clones_orth_lora__N128_s101"), "#E2834A"),
     ("128 Personal LoRAs + Traits (No Trunk, N=128, 10R)",
-     [1, 1, 0, 1, 1, 1, 0, 1], *v456_row(v6_pure128, "indiv64_pure_64lora_no_trunk_64traits__N128_s101"), "#C0392B"),
+     [1, 1, 0, 1, 1, 1, 0, 1, 0], *v456_row(v6_pure128, "indiv64_pure_64lora_no_trunk_64traits__N128_s101"), "#C0392B"),
 
     # --- BLOCK II: N = 64 Architecture & Self-Organization Benchmark (Qwen3-4B, 840 Supercells / 8 Regimes) ---
     ("64 Personal LoRAs + Evolving Traits (No Trunk, N=64)",
-     [1, 1, 0, 1, 1, 1, 0, 1], *v456_row(v6_pure64, "indiv64_pure_64lora_no_trunk_64traits__N064_s101"), "#0E6251"),
+     [1, 1, 0, 1, 1, 1, 0, 1, 0], *v456_row(v6_pure64, "indiv64_pure_64lora_no_trunk_64traits__N064_s101"), "#0E6251"),
     ("Human-Protected Guilds + Orth-LoRA (N=64)",
-     [1, 1, 1, 1, 0, 1, 0, 0], *v456_row(v4, "specialized_orth_lora__N064_s101"), "#13795B"),
+     [1, 1, 1, 1, 0, 1, 0, 0, 0], *v456_row(v4, "specialized_orth_lora__N064_s101"), "#13795B"),
     ("Emergent + Scarcity Board + Guild LoRA (N=64)",
-     [1, 1, 1, 1, 1, 1, 1, 0], *v456_row(v5_scarc, "emergent_scarcity_branched_orth_lora__N064_s101"), "#7D6608"),
+     [1, 1, 1, 1, 1, 1, 1, 0, 0], *v456_row(v5_scarc, "emergent_scarcity_branched_orth_lora__N064_s101"), "#7D6608"),
     ("Emergent Roles + Branched Guild LoRA (N=64)",
-     [1, 1, 1, 1, 1, 1, 1, 0], *v456_row(v5, "emergent_specialized_weights_lora__N064_s101"), "#9A7D0A"),
+     [1, 1, 1, 1, 1, 1, 1, 0, 0], *v456_row(v5, "emergent_specialized_weights_lora__N064_s101"), "#9A7D0A"),
     ("Shared Trunk + 64 Personal LoRAs + Traits (N=64)",
-     [1, 1, 1, 1, 1, 1, 0, 1], *v456_row(v6_trunk64, "indiv64_trunk_and_64lora_64traits__N064_s101"), "#2471A3"),
+     [1, 1, 1, 1, 1, 1, 0, 1, 0], *v456_row(v6_trunk64, "indiv64_trunk_and_64lora_64traits__N064_s101"), "#2471A3"),
     ("Emergent Roles + Unified Shared Brain (N=64)",
-     [1, 1, 1, 1, 1, 1, 0, 0], *v456_row(v5, "emergent_stigmergic_orth_lora__N064_s101"), "#1B4F72"),
+     [1, 1, 1, 1, 1, 1, 0, 0, 0], *v456_row(v5, "emergent_stigmergic_orth_lora__N064_s101"), "#1B4F72"),
     ("Homogeneous Clones + Shared Orth-LoRA (N=64)",
-     [1, 1, 1, 0, 1, 0.5, 0, 0], *v456_row(v4, "homogeneous_clones_orth_lora__N064_s101"), "#E2834A"),
+     [1, 1, 1, 0, 1, 0.5, 0, 0, 0], *v456_row(v4, "homogeneous_clones_orth_lora__N064_s101"), "#E2834A"),
     ("Emergent No-Whiteboard Control (N=64)",
-     [1, 1, 1, 0, 1, 0, 0, 0], *v456_row(v5, "emergent_no_board_orth_lora__N064_s101"), "#B03A2E"),
+     [1, 1, 1, 0, 1, 0, 0, 0, 0], *v456_row(v5, "emergent_no_board_orth_lora__N064_s101"), "#B03A2E"),
     ("Unverified Consensus, No ALCHEMI (N=64)",
-     [0, 1, 1, 0, 0, 0, 0, 0], *v456_row(v4, "unverified_consensus_no_alchemi__N064_s101"), "#78281F"),
+     [0, 1, 1, 0, 0, 0, 0, 0, 0], *v456_row(v4, "unverified_consensus_no_alchemi__N064_s101"), "#78281F"),
 
     # --- BLOCK III: N = 4 Weight-Consolidation Rules (Qwen3-8B, 454 Supercells / 5 Regimes) ---
     ("Shared Orthogonal LoRA Swarm (N=4, 8B)",
-     [1, 1, 1, 1, 0.5, 1, 0, 0], *v3_row("full_multiagent_alchemi_rsi_s101", 2.10, 0.549), "#13795B"),
+     [1, 1, 1, 1, 0.5, 1, 0, 0, 0], *v3_row("full_multiagent_alchemi_rsi_s101", 2.10, 0.549), "#13795B"),
     ("Isolated 4-Adapter Swarm (No Shared Trunk, 8B)",
-     [1, 1, 0, 1, 0.5, 1, 1, 0], *v3_row("isolated_4adapters_multiagent_alchemi_s101", 2.39, 0.743), "#D98841"),
+     [1, 1, 0, 1, 0.5, 1, 1, 0, 0], *v3_row("isolated_4adapters_multiagent_alchemi_s101", 2.39, 0.743), "#D98841"),
     ("Unconstrained Stream LoRA (No Orthogonality, 8B)",
-     [1, 0, 1, 1, 0.5, 1, 0, 0], *v3_row("unconstrained_lora_multiagent_alchemi_s101", 2.50, 0.699), "#9C4221"),
+     [1, 0, 1, 1, 0.5, 1, 0, 0, 0], *v3_row("unconstrained_lora_multiagent_alchemi_alchemi_s101" if False else "unconstrained_lora_multiagent_alchemi_s101", 2.50, 0.699), "#9C4221"),
 ]
 
 n_rows = len(ROWS)
-n_b1 = 5
-n_b2 = 9  # rows 5..13
+n_b1 = 7
+n_b2 = 9  # rows 7..15
 
 y_coords = []
 for idx in range(n_rows):
@@ -160,9 +169,9 @@ y_coords = np.array(y_coords, dtype=float)
 div1_y = 0.5 * (y_coords[n_b1 - 1] + y_coords[n_b1]) + 0.12
 div2_y = 0.5 * (y_coords[n_b1 + n_b2 - 1] + y_coords[n_b1 + n_b2]) + 0.12
 
-fig = plt.figure(figsize=(17.8, 12.0), dpi=220)
-gs = fig.add_gridspec(1, 4, width_ratios=[1.54, 1.00, 1.15, 1.15], wspace=0.14,
-                      left=0.258, right=0.985, top=0.835, bottom=0.065)
+fig = plt.figure(figsize=(18.2, 13.0), dpi=220)
+gs = fig.add_gridspec(1, 4, width_ratios=[1.66, 1.00, 1.15, 1.15], wspace=0.14,
+                      left=0.258, right=0.985, top=0.840, bottom=0.060)
 
 ax_chk = fig.add_subplot(gs[0, 0])
 ax_r2  = fig.add_subplot(gs[0, 1])
@@ -205,18 +214,18 @@ ax_chk.set_yticks(y_coords)
 ax_chk.set_yticklabels([r[0] for r in ROWS], fontsize=8.7, color="#1C2833")
 ax_chk.xaxis.tick_top()
 ax_chk.set_xticks(np.arange(n_feats))
-ax_chk.set_xticklabels(FEAT_NAMES, fontsize=7.8, rotation=26, ha="left")
+ax_chk.set_xticklabels(FEAT_NAMES, fontsize=7.5, rotation=32, ha="left")
 ax_chk.tick_params(axis="both", length=0)
 for sp_name in ("top", "right", "bottom", "left"):
     ax_chk.spines[sp_name].set_visible(False)
 
-ax_chk.text(-7.65, y_coords[0] + 0.54,
-            "Block I — Very-Large Swarm Scaling Frontier (N = 128, Qwen3-4B, 840 Supercells / 8 OOD Regimes)",
-            fontsize=8.3, color="#0B5345", fontweight="bold", clip_on=False)
-ax_chk.text(-7.65, y_coords[n_b1] + 0.52,
-            "Block II — Architecture & Self-Organization Benchmark (N = 64, Qwen3-4B, 840 Supercells / 8 OOD Regimes)",
+ax_chk.text(-8.35, y_coords[0] + 0.58,
+            "Block I — Deep-Horizon & Large-Scale Swarm Frontier (N = 128–256, Qwen3-4B, Locked 280 OOD Supercells)",
+            fontsize=8.2, color="#0B5345", fontweight="bold", clip_on=False)
+ax_chk.text(-8.35, y_coords[n_b1] + 0.52,
+            "Block II — Architecture & Self-Organization Benchmark (N = 64, Qwen3-4B, Locked 280 OOD Supercells)",
             fontsize=8.3, color="#1B4F72", fontweight="bold", clip_on=False)
-ax_chk.text(-7.65, y_coords[n_b1 + n_b2] + 0.50,
+ax_chk.text(-8.35, y_coords[n_b1 + n_b2] + 0.50,
             "Block III — Weight-Consolidation Rules in Multi-Agent Swarms (N = 4, Qwen3-8B, 454 Supercells / 5 Regimes)",
             fontsize=8.3, color="#526B75", fontweight="bold", clip_on=False)
 
