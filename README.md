@@ -180,6 +180,7 @@ ByTheirOwnMaking/
 │   ├── plot_swarm_scaling_1_to_128.py      # Renders N = 1..128 specialized vs. clone vs. unverified scaling curves
 │   ├── plot_emergent_role_differentiation_v5.py # Renders v5.0 emergent role & per-guild weight differentiation curves
 │   ├── plot_overall_swarm_benchmark.py     # Renders 19-run overall swarm benchmark figure (Fig. S9)
+│   ├── plot_si_crystal_atlas_and_ashby.py  # Renders 162-cell 3D crystal atlas & 638-cell Ashby landscape (Fig. S10)
 │   ├── plot_paper_focused_swarm_comparison.py # Renders 8-arm focused swarm comparison figure (Fig. 12)
 │   ├── render_swarmworld_network_and_coevolution_v7.py # Renders SwarmWorld multiplex & co-evolution figures/movies (Fig. 13, S6-S8)
 │   ├── plot_paired_swarmworld_128_and_256.py  # Renders paired 128- and 256-agent SwarmWorld network plate (Fig. 14)
