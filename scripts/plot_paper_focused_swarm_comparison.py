@@ -178,12 +178,12 @@ for idx in range(n_rows):
     y_coords.append(y_val)
 y_coords = np.array(y_coords, dtype=np.float64)
 
-fig = plt.figure(figsize=(18.4, 8.8), dpi=240)
+fig = plt.figure(figsize=(18.4, 8.5), dpi=240)
 gs = fig.add_gridspec(
     1, 4,
     width_ratios=[1.48, 1.02, 1.18, 1.16],
     wspace=0.14,
-    left=0.295, right=0.982, top=0.805, bottom=0.105,
+    left=0.295, right=0.982, top=0.812, bottom=0.105,
 )
 
 ax_chk = fig.add_subplot(gs[0, 0])
@@ -394,8 +394,8 @@ ax_sc.spines["left"].set_color("#BDC3C7")
 ax_sc.grid(True, axis="x", alpha=0.25, ls="--")
 ax_sc.set_xlabel("Overall Discovery Score [0–100] (↑ longer = better)", fontsize=8.8, fontweight="bold")
 
-# Column Headers & Top Legend
-y_hdr = 0.892
+# Column Headers & Top Legend (No top suptitle banner, matching main.tex figure conventions)
+y_hdr = 0.930
 fig.text(0.295, y_hdr, "a  Swarm Mechanisms", fontsize=10.8, fontweight="bold", color="#1C2833")
 fig.text(0.512, y_hdr, "b  Equation Accuracy ($R^2$, ↑)", fontsize=10.8, fontweight="bold", color="#1C2833")
 fig.text(0.668, y_hdr, "c  3D Stress Error [GPa] (↓)", fontsize=10.8, fontweight="bold", color="#1C2833")
@@ -404,12 +404,7 @@ fig.text(0.838, y_hdr, "d  Overall Swarm Score (↑)", fontsize=10.8, fontweight
 h_k1 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#0E6E58", markersize=9.5, label="Enabled")
 h_k2 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#D4AC0D", markersize=9.5, label="Partial (code-only board)")
 h_k3 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#E5E8E8", markersize=9.0, label="Absent (–)")
-fig.legend(handles=[h_k1, h_k2, h_k3], loc="upper center", bbox_to_anchor=(0.54, 0.942), ncol=3, fontsize=9.0, frameon=False)
-
-fig.suptitle(
-    "Ordered Architecture Comparison on Unseen 3D Alloy Supercells — Why Distilled Shared Trunk + Personal LoRAs + Pruning Wins",
-    fontsize=13.0, fontweight="bold", y=0.976,
-)
+fig.legend(handles=[h_k1, h_k2, h_k3], loc="upper center", bbox_to_anchor=(0.54, 0.985), ncol=3, fontsize=9.0, frameon=False)
 
 fig.savefig("figures/Fig_Paper_Focused_Swarm_Comparison.png", dpi=240)
 fig.savefig("figures/Fig_Paper_Focused_Swarm_Comparison.pdf")

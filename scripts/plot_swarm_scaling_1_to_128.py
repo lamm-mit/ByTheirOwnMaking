@@ -56,8 +56,8 @@ unver = extract_series(runs, "unverified_consensus_no_alchemi", [4, 16, 64, 128]
 alpha, log_c = np.polyfit(np.log(spec[0]), np.log(spec[4]), 1)
 c_fit = np.exp(log_c)
 
-fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.95), dpi=220)
-plt.subplots_adjust(wspace=0.27, top=0.77, bottom=0.15, left=0.055, right=0.985)
+fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.65), dpi=220)
+plt.subplots_adjust(wspace=0.27, top=0.815, bottom=0.15, left=0.055, right=0.985)
 
 xticks = [1, 2, 4, 8, 16, 32, 64, 128]
 
@@ -77,11 +77,11 @@ h_unver, = ax.plot(unver[0], unver[1], "-.^", color=C_UNVER, lw=1.9, ms=6.2, zor
 ax.axhline(0.028, color=C_REF, ls=":", lw=1.1, alpha=0.75)
 ax.text(8.5, 0.068, "5D Continuum Prior ($R^2 = 0.028$)", fontsize=8.3, color=C_REF)
 
-ax.annotate("N=16: 0.760", (16, 0.760), xytext=(4.2, 0.825), fontsize=8.3, color=C_SPEC,
+ax.annotate("N=16: 0.760", (16, 0.760), xytext=(3.6, 0.815), fontsize=8.2, color=C_SPEC,
             arrowprops=dict(arrowstyle="-", color=C_SPEC, lw=0.8))
-ax.annotate("N=64: 0.790\n(7 probes + 7 laws)", (64, 0.790), xytext=(14.5, 0.865), fontsize=8.3, color=C_SPEC,
+ax.annotate("N=64: 0.790\n(7 probes + 7 laws)", (64, 0.790), xytext=(10.2, 0.870), fontsize=8.1, color=C_SPEC,
             arrowprops=dict(arrowstyle="-", color=C_SPEC, lw=0.8))
-ax.annotate("N=128: 0.776\n(peak 0.788, 12+12)", (128, 0.776), xytext=(50, 0.855), fontsize=8.1, color=C_SPEC,
+ax.annotate("N=128: 0.776\n(peak 0.788, 12+12)", (128, 0.776), xytext=(52, 0.855), fontsize=8.0, color=C_SPEC,
             arrowprops=dict(arrowstyle="-", color=C_SPEC, lw=0.8))
 ax.annotate("Clones invert at N=128:\n0.605 → 0.602 → 0.545", (128, 0.545), xytext=(14.5, 0.425),
             fontsize=8.2, color=C_CLONE,
@@ -173,11 +173,8 @@ ax.set_title("c  3D Atomistic Generalization Across 8 Regimes", loc="left", font
 ax.grid(True, alpha=0.22, ls="--")
 ax.legend(handles=[h_best], loc="upper right", bbox_to_anchor=(0.99, 0.91), fontsize=8.0, frameon=True, facecolor="white", framealpha=0.90, edgecolor="none")
 
-fig.legend(handles=[h_spec, h_clone, h_unver], loc="upper center", bbox_to_anchor=(0.51, 0.905),
+fig.legend(handles=[h_spec, h_clone, h_unver], loc="upper center", bbox_to_anchor=(0.51, 0.968),
            ncol=3, fontsize=8.8, frameon=False)
-
-fig.suptitle("Complete Multi-Agent Scientific Swarm Scaling (16/16 Runs, N = 1 to 128 on Qwen3-4B, 840 3D Supercells)",
-             fontsize=13.0, fontweight="normal", y=0.965)
 
 os.makedirs("figures", exist_ok=True)
 fig.savefig("figures/Fig_swarm_scaling_1_to_128.png", dpi=220)

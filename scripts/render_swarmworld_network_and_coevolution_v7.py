@@ -468,7 +468,7 @@ def save_anim_mp4_and_gif(anim: FuncAnimation, fig: plt.Figure, out_prefix: str,
 # 3. Render SwarmWorld Network-Science Movie & Static Final-State Summary Plate
 # ==============================================================================
 
-def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out_anim_prefix: str, out_fig_prefix: str) -> None:
+def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out_anim_prefix: str, out_fig_prefix: str, static_only: bool = False) -> None:
     traj = run_dict["trajectory"]
     n_ag = net["n_ag"]
     n_rounds = net["n_rounds"]
@@ -509,7 +509,7 @@ def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out
 
     k_draw = 3 if n_ag <= 128 else 2
 
-    def _draw_swarmworld_axes(fig_obj: plt.Figure, ax_net, ax_top, ax_mid, ax_bot, tv: float) -> None:
+    def _draw_swarmworld_axes(fig_obj: plt.Figure, ax_net, ax_top, ax_mid, ax_bot, tv: float, show_suptitle: bool = True) -> None:
         ax_net.clear()
         ax_top.clear()
         ax_mid.clear()
@@ -631,8 +631,14 @@ def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out
             )
 
         rc_counts = {g: cur_roles.count(g) for g in ROLE_ORDER}
+        # Compact Node-Size & Symbol Legend in lower-center margin inside arena
+        h_s1 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#566573", markersize=5.8, label="Size: Cumul. verified fitness")
+        h_s2 = plt.Line2D([0], [0], marker="D", color="w", markerfacecolor="#117A65", markeredgecolor="#1C2833", markersize=6.8, label="Active law/probe hub")
+        h_s3 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="none", markeredgecolor="#F39C12", markeredgewidth=1.6, markersize=7.8, label="New discovery")
+        ax_net.legend(handles=[h_s1, h_s2, h_s3], loc="lower center", bbox_to_anchor=(0.50, 0.008), ncol=3,
+                      fontsize=7.2, frameon=True, facecolor="white", framealpha=0.92, edgecolor="#D5D8DC", handletextpad=0.35, columnspacing=0.9)
         ax_net.set_xlim(-1.05, 1.05)
-        ax_net.set_ylim(-1.05, 1.05)
+        ax_net.set_ylim(-1.08, 1.05)
         ax_net.set_xticks([])
         ax_net.set_yticks([])
         for sp in ax_net.spines.values():
@@ -640,7 +646,7 @@ def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out
             sp.set_linewidth(1.1)
         ax_net.set_title(
             f"a  SwarmWorld Multiplex Agent Network ({n_ag} Agents: E={rc_counts['EXP']}, M={rc_counts['MICRO']}, "
-            f"T={rc_counts['THEO']}, P={rc_counts['PRED']} | ♦ = Active Law/Probe Hub)",
+            f"T={rc_counts['THEO']}, P={rc_counts['PRED']})",
             loc="left", fontsize=10.3, fontweight="bold", pad=7,
         )
 
@@ -722,25 +728,28 @@ def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out
         law_sv = float(step_s.get("ood_law_mae_GPa", 6.89))
         neu_sv = float(step_s.get("u_perp", {}).get("mae_joint_GPa", 3.50))
         neu_de = float(step_s.get("u_perp", {}).get("mae_dE_meV", 110.0))
-        fig_obj.suptitle(
-            f"SwarmWorld Network Dynamics  |  N = {n_ag} Persistent Agents  |  Round {r_idx:02d}/{n_rounds} ({obs_n} 3D Supercells)  |  "
-            f"Law R² = {l_sub[-1]:.3f} (Stress = {law_sv:.2f} GPa)  |  Neural Stress = {neu_sv:.2f} GPa (dE = {neu_de:.0f} meV)",
-            fontsize=11.2, fontweight="bold", y=0.968,
-        )
+        if show_suptitle:
+            fig_obj.suptitle(
+                f"SwarmWorld Network Dynamics  |  N = {n_ag} Persistent Agents  |  Round {r_idx:02d}/{n_rounds} ({obs_n} 3D Supercells)  |  "
+                f"Law R² = {l_sub[-1]:.3f} (Stress = {law_sv:.2f} GPa)  |  Neural Stress = {neu_sv:.2f} GPa (dE = {neu_de:.0f} meV)",
+                fontsize=11.2, fontweight="bold", y=0.968,
+            )
 
-    # 1) Save Static Final-Round SwarmWorld Summary Plate (`PNG` + `PDF`)
-    fig_s = plt.figure(figsize=(16.2, 9.2), dpi=200)
-    gs_s = fig_s.add_gridspec(3, 2, width_ratios=[1.58, 1.0], wspace=0.22, hspace=0.40, left=0.04, right=0.975, top=0.90, bottom=0.065)
+    # 1) Save Static Final-Round SwarmWorld Summary Plate (`PNG` + `PDF`, NO top banner title!)
+    fig_s = plt.figure(figsize=(16.2, 8.8), dpi=200)
+    gs_s = fig_s.add_gridspec(3, 2, width_ratios=[1.58, 1.0], wspace=0.22, hspace=0.40, left=0.04, right=0.975, top=0.945, bottom=0.065)
     ax_n_s = fig_s.add_subplot(gs_s[:, 0])
     ax_t_s = fig_s.add_subplot(gs_s[0, 1])
     ax_m_s = fig_s.add_subplot(gs_s[1, 1])
     ax_b_s = fig_s.add_subplot(gs_s[2, 1])
-    _draw_swarmworld_axes(fig_s, ax_n_s, ax_t_s, ax_m_s, ax_b_s, float(n_rounds))
+    _draw_swarmworld_axes(fig_s, ax_n_s, ax_t_s, ax_m_s, ax_b_s, float(n_rounds), show_suptitle=False)
     os.makedirs(os.path.dirname(out_fig_prefix) or ".", exist_ok=True)
     fig_s.savefig(f"{out_fig_prefix}.png", dpi=200)
     fig_s.savefig(f"{out_fig_prefix}.pdf")
     plt.close(fig_s)
     print(f"Saved static SwarmWorld network figure -> {out_fig_prefix}.{{png,pdf}}", flush=True)
+    if static_only:
+        return
 
     # 2) Render Full SwarmWorld Network Animation (`MP4` + `GIF`)
     fig_a = plt.figure(figsize=(15.2, 8.6), dpi=130)
@@ -761,7 +770,7 @@ def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out
 # 4. Render Trait + Personal LoRA Weight Co-Evolution Movie & Kymograph Plate
 # ==============================================================================
 
-def render_coevolution_kymograph_and_movie(run_dict: dict[str, Any], net: dict[str, Any], out_anim_prefix: str, out_fig_prefix: str) -> None:
+def render_coevolution_kymograph_and_movie(run_dict: dict[str, Any], net: dict[str, Any], out_anim_prefix: str, out_fig_prefix: str, static_only: bool = False) -> None:
     traj = run_dict["trajectory"]
     n_ag = net["n_ag"]
     n_rounds = net["n_rounds"]
@@ -806,9 +815,9 @@ def render_coevolution_kymograph_and_movie(run_dict: dict[str, Any], net: dict[s
     final_norms = np.linalg.norm(W_xy[-1], axis=-1)
     sort_order = sorted(range(n_ag), key=lambda i: (ROLE_ORDER.index(final_roles[i]), -float(final_norms[i])))
 
-    # 1) Static 4-Panel Co-Evolution & Kymograph Master Plate
-    fig = plt.figure(figsize=(16.4, 11.2), dpi=200)
-    gs = fig.add_gridspec(2, 2, wspace=0.24, hspace=0.28, left=0.06, right=0.95, top=0.90, bottom=0.07)
+    # 1) Static 4-Panel Co-Evolution & Kymograph Master Plate (NO top banner title!)
+    fig = plt.figure(figsize=(16.4, 10.6), dpi=220)
+    gs = fig.add_gridspec(2, 2, wspace=0.24, hspace=0.27, left=0.065, right=0.955, top=0.945, bottom=0.065)
 
     # Panel a: Simplex trajectories
     ax_a = fig.add_subplot(gs[0, 0])
@@ -858,26 +867,32 @@ def render_coevolution_kymograph_and_movie(run_dict: dict[str, Any], net: dict[s
     ax_b.set_ylabel(f"Persistent Agent Row ($1 \\dots {n_ag}$, Guild-Sorted)", fontsize=9.2)
     ax_b.set_title(f"b  Spatiotemporal Specialization Kymograph ({n_ag} Agents × {n_rounds+1} Steps)", loc="left", fontsize=10.5, fontweight="bold")
 
-    # Panel c: Sorted N x N Personal LoRA Weight Cosine Matrix
+    # Panel c: Option C1 — Robust Z-Scored Guild-Sorted N x N Personal LoRA Cosine Matrix!
     ax_c = fig.add_subplot(gs[1, 0])
     C_sorted = C_lora[-1][np.ix_(sort_order, sort_order)].copy()
     np.fill_diagonal(C_sorted, np.nan)
     off_v = C_sorted[np.isfinite(C_sorted)]
-    v_lim = max(0.08, float(np.percentile(np.abs(off_v), 98))) if off_v.size else 0.25
-    im_c = ax_c.imshow(C_sorted, cmap="RdBu_r", vmin=-v_lim, vmax=v_lim, aspect="equal", interpolation="nearest")
+    med_c = float(np.median(off_v)) if off_v.size else 0.0
+    iqr_c = (float(np.percentile(off_v, 75) - np.percentile(off_v, 25)) if off_v.size else 1.0) + 1e-8
+    Z_mat = (C_sorted - med_c) / (iqr_c / 1.349)
+    im_c = ax_c.imshow(Z_mat, cmap="RdBu_r", vmin=-2.2, vmax=3.0, aspect="equal", interpolation="nearest")
     cum_g = 0
     for g_nm in ROLE_ORDER:
         cnt_g = sorted_roles_final.count(g_nm)
-        if cnt_g > 0 and cum_g + cnt_g < n_ag:
-            ax_c.axhline(cum_g + cnt_g - 0.5, color="#1C2833", ls=":", lw=0.8, alpha=0.65)
-            ax_c.axvline(cum_g + cnt_g - 0.5, color="#1C2833", ls=":", lw=0.8, alpha=0.65)
+        if cnt_g > 0:
+            mid_g = cum_g + cnt_g / 2.0 - 0.5
+            ax_c.text(-n_ag * 0.025, mid_g, g_nm, ha="right", va="center", fontsize=8.0, fontweight="bold", color=ROLE_COLORS[g_nm], clip_on=False)
+            if cum_g + cnt_g < n_ag:
+                ax_c.axhline(cum_g + cnt_g - 0.5, color="#1C2833", ls="--", lw=0.85, alpha=0.75)
+                ax_c.axvline(cum_g + cnt_g - 0.5, color="#1C2833", ls="--", lw=0.85, alpha=0.75)
         cum_g += cnt_g
+    ax_c.set_xticks([])
+    ax_c.set_yticks([])
     cb_c = fig.colorbar(im_c, ax=ax_c, fraction=0.045, pad=0.03)
-    cb_c.set_label("$\\cos(\\Delta W_i, \\Delta W_j)$", fontsize=8.6)
-    ax_c.set_xlabel(f"Sorted Scientist Agent Index ($1 \\dots {n_ag}$)", fontsize=9.2)
-    ax_c.set_ylabel(f"Sorted Scientist Agent Index ($1 \\dots {n_ag}$)", fontsize=9.2)
+    cb_c.set_label("Alignment Z-Score $(\\cos(\\Delta W_i, \\Delta W_j) - \\mu)/\\sigma$", fontsize=8.6)
+    ax_c.set_xlabel(f"Guild-Sorted Scientist Agents ($1 \\dots {n_ag}$)", fontsize=9.2)
     w_neff_end = traj[-1].get("personal_weight_geometry", {}).get("n_eff_personal_weights", 0.0)
-    ax_c.set_title(f"c  {n_ag}×{n_ag} Personal LoRA Cosine Matrix (Weight $N_{{\\mathrm{{eff}}}} = {w_neff_end:.1f} / {n_ag}$)", loc="left", fontsize=10.5, fontweight="bold")
+    ax_c.set_title(f"c  Z-Scored {n_ag}×{n_ag} LoRA Alignment (Weight $N_{{\\mathrm{{eff}}}} = {w_neff_end:.1f} / {n_ag}$)", loc="left", fontsize=10.5, fontweight="bold")
 
     # Panel d: 2D Spectral Weight-Subspace Divergence
     ax_d = fig.add_subplot(gs[1, 1])
@@ -898,16 +913,13 @@ def render_coevolution_kymograph_and_movie(run_dict: dict[str, Any], net: dict[s
     ax_d.set_ylabel("Spectral Personal-LoRA Axis $\\xi_2(\\Delta W_i)$", fontsize=9.2)
     ax_d.set_title(f"d  Personal LoRA Weight-Subspace Divergence ($r_{{\\mathrm{{personal}}}}={run_dict.get('r_personal', 8)}$)", loc="left", fontsize=10.5, fontweight="bold")
 
-    best_r2 = max(float(s.get("law_r2", 0.0)) for s in traj)
-    fig.suptitle(
-        f"Deep-Horizon Co-Evolution of {n_ag} Agent Trait Vectors & SVD-Bounded Trunk + {n_ag} Personal LoRAs ({n_rounds} Rounds, Peak Law R² = {best_r2:.3f})",
-        fontsize=12.4, fontweight="bold", y=0.962,
-    )
     os.makedirs(os.path.dirname(out_fig_prefix) or ".", exist_ok=True)
-    fig.savefig(f"{out_fig_prefix}.png", dpi=200)
+    fig.savefig(f"{out_fig_prefix}.png", dpi=220)
     fig.savefig(f"{out_fig_prefix}.pdf")
     plt.close(fig)
     print(f"Saved static 4-panel co-evolution figure -> {out_fig_prefix}.{{png,pdf}}", flush=True)
+    if static_only:
+        return
 
     # 2) Smooth Side-by-Side Co-Evolution Movie (`MP4` + `GIF`)
     fpr = 6 if n_rounds >= 36 else (8 if n_rounds >= 24 else 12)
@@ -1008,6 +1020,7 @@ def main() -> None:
     ap.add_argument("--run-key", default="")
     ap.add_argument("--tag", required=True, help="e.g., 128Agent_48Round or 256Agent_32Round")
     ap.add_argument("--out-dir", default="figures")
+    ap.add_argument("--static-only", action="store_true")
     args = ap.parse_args()
 
     data = json.load(open(args.in_json, "r", encoding="utf-8"))
@@ -1019,11 +1032,13 @@ def main() -> None:
         run_dict, net,
         out_anim_prefix=os.path.join(args.out_dir, f"Anim_SwarmWorld_Network_{args.tag}"),
         out_fig_prefix=os.path.join(args.out_dir, f"Fig_SwarmWorld_Network_{args.tag}"),
+        static_only=args.static_only,
     )
     render_coevolution_kymograph_and_movie(
         run_dict, net,
         out_anim_prefix=os.path.join(args.out_dir, f"Anim_CoEvolution_{args.tag}"),
         out_fig_prefix=os.path.join(args.out_dir, f"Fig_CoEvolution_{args.tag}"),
+        static_only=args.static_only,
     )
 
 

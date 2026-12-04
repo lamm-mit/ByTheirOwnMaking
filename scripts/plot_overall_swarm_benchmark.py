@@ -103,14 +103,14 @@ FEAT_NAMES = [
     "Stigmergic\nBoard",
     "Branched\nGuild LoRA",
     "Per-Agent\nLoRA+Trait",
-    "BIC Prune +\nSVD Trunk",
+    "BIC Prune +\nDistilled Trunk",
 ]
 
 ROWS = [
     # --- BLOCK I: N = 128 - 256 Large-Scale & Deep-Horizon Swarm Frontier (Qwen3-4B, Locked 280 OOD Supercells) ---
-    ("Bounded Trunk + 128 LoRAs + Prune (N=128, 48R)",
+    ("Distilled Trunk + 128 LoRAs + Prune (N=128, 48R)",
      [1, 1, 1, 1, 1, 1, 0, 1, 1], *v456_row(v7_128x48, "overnight_v7_trunk_persr8_prune1__N128_R48_s101"), "#084C3F"),
-    ("Bounded Trunk + 256 LoRAs + Prune (N=256, 32R)",
+    ("Distilled Trunk + 256 LoRAs + Prune (N=256, 32R)",
      [1, 1, 1, 1, 1, 1, 0, 1, 1], *v456_row(v7_256x32, "overnight_v7_trunk_persr8_prune1__N256_R32_s101"), "#0B5345"),
     ("Shared Trunk + 128 LoRAs + Traits (N=128, 10R)",
      [1, 1, 1, 1, 1, 1, 0, 1, 0], *v456_row(v6_trunk128, "indiv64_trunk_and_64lora_64traits__N128_s101"), "#117A65"),
@@ -169,9 +169,9 @@ y_coords = np.array(y_coords, dtype=float)
 div1_y = 0.5 * (y_coords[n_b1 - 1] + y_coords[n_b1]) + 0.12
 div2_y = 0.5 * (y_coords[n_b1 + n_b2 - 1] + y_coords[n_b1 + n_b2]) + 0.12
 
-fig = plt.figure(figsize=(18.2, 13.0), dpi=220)
+fig = plt.figure(figsize=(18.2, 12.6), dpi=220)
 gs = fig.add_gridspec(1, 4, width_ratios=[1.66, 1.00, 1.15, 1.15], wspace=0.14,
-                      left=0.258, right=0.985, top=0.840, bottom=0.060)
+                      left=0.258, right=0.985, top=0.848, bottom=0.060)
 
 ax_chk = fig.add_subplot(gs[0, 0])
 ax_r2  = fig.add_subplot(gs[0, 1])
@@ -304,7 +304,7 @@ ax_m3.spines["left"].set_color("#CCCCCC")
 ax_m3.grid(True, axis="x", alpha=0.25, ls="--")
 ax_m3.set_xlabel("Balanced 3D NMAE (1/3 each, 1.0=baseline; ↓)", fontsize=8.5)
 
-y_hdr = 0.896
+y_hdr = 0.930
 fig.text(0.258, y_hdr, "a  Swarm Architectural Features", fontsize=10.6, color="#1C2833")
 fig.text(0.494, y_hdr, "b  Discovered Equations ($R^2$, ↑)", fontsize=10.6, color="#1C2833")
 fig.text(0.660, y_hdr, "c  Stress Error Only (↓)", fontsize=10.6, color="#1C2833")
@@ -313,11 +313,8 @@ fig.text(0.836, y_hdr, "d  Balanced Stress + Energy (↓)", fontsize=10.6, color
 h_k1 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#13795B", markersize=9.2, label="Enabled / Full")
 h_k2 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#D4AC0D", markersize=9.2, label="Partial (code-only board / fixed roles)")
 h_k3 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#E5E8E8", markersize=8.8, label="Disabled / Absent (–)")
-fig.legend(handles=[h_k1, h_k2, h_k3], loc="upper center", bbox_to_anchor=(0.50, 0.945),
+fig.legend(handles=[h_k1, h_k2, h_k3], loc="upper center", bbox_to_anchor=(0.50, 0.984),
            ncol=3, fontsize=8.9, frameon=False)
-
-fig.suptitle("Overall Scientific Swarm Architecture Scorecard — Mechanisms vs. Discovery & Variance-Balanced Performance",
-             fontsize=13.5, fontweight="normal", y=0.974)
 
 fig.savefig("figures/Fig_Overall_Swarm_Architecture_Benchmark.png", dpi=220)
 fig.savefig("figures/Fig_Overall_Swarm_Architecture_Benchmark.pdf")

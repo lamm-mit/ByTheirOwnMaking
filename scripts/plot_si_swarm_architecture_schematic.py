@@ -172,8 +172,8 @@ def draw_weight_stack_icon(ax, cx, cy, w=13.0, trunk="none", pers="none", z=4):
         rbox(ax, x0 + 0.8, ty, w - 1.6, 2.25, fc="#76D7C4", ec="#085846", lw=1.3, rad=0.35, z=z)
         ax.text(cx, ty + 1.12, "Distilled Trunk ($\\leq 24$)", ha="center", va="center", fontsize=7.0, fontweight="bold", color="#06392E", zorder=z + 1)
 
-    # 3) Specialist / Personal LoRA Tier (y = cy + 1.4 .. cy + 4.1)
-    py = cy + 1.35
+    # 3) Specialist / Personal LoRA Tier (y = cy + 1.55 .. cy + 4.25)
+    py = cy + 1.58
     if pers == "none":
         rbox(ax, x0, py, w, 2.3, fc="#FAFAFA", ec="#CFD8DC", lw=0.9, rad=0.3, ls="--", z=z)
         ax.text(cx, py + 1.15, "No Personal LoRAs", ha="center", va="center", fontsize=6.8, color="#90A4AE", zorder=z + 1)
@@ -192,23 +192,20 @@ def draw_weight_stack_icon(ax, cx, cy, w=13.0, trunk="none", pers="none", z=4):
         )
         for ti in range(n_teeth):
             c_t = cmap(ti / max(1, n_teeth - 1))
-            ax.add_patch(Rectangle((x0 + ti * tw + 0.04, py + 0.55), tw - 0.08, 1.85, fc=c_t, ec="none", zorder=z))
+            ax.add_patch(Rectangle((x0 + ti * tw + 0.04, py + 0.65), tw - 0.08, 1.80, fc=c_t, ec="none", zorder=z))
         lbl = "$N$ Orth. LoRAs ($r=8$)" if pers == "comb_orth" else "$N$ Siloed LoRAs ($r=4$)"
-        ax.text(cx, py + 0.12, lbl, ha="center", va="center", fontsize=6.7, fontweight="bold",
+        ax.text(cx, py + 0.16, lbl, ha="center", va="center", fontsize=6.6, fontweight="bold",
                 color="#085846" if pers == "comb_orth" else "#BA4A00", zorder=z + 1)
 
 
 # ==============================================================================
-# CREATE FIGURE
+# CREATE FIGURE (No top banner title, matching SI.tex figure conventions)
 # ==============================================================================
-fig = plt.figure(figsize=(18.0, 11.4), dpi=240)
+fig = plt.figure(figsize=(18.0, 10.8), dpi=240)
 ax = fig.add_axes([0.01, 0.01, 0.98, 0.98])
 ax.set_xlim(0, 100)
-ax.set_ylim(0, 100)
+ax.set_ylim(2.8, 96.2)
 ax.axis("off")
-
-ax.text(50.0, 97.6, "Swarm System Construction & Closed-Loop Self-Organization Schematic",
-        ha="center", va="center", fontsize=14.0, fontweight="bold", color="#1C2833")
 
 # ==============================================================================
 # PANEL A: 5 MODULAR SWARM ARCHITECTURES (VISUAL STACK, MINIMAL TEXT)
