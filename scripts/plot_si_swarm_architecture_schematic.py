@@ -88,7 +88,7 @@ xs_cards = [1.4 + i * 19.6 for i in range(5)]
 FAMILIES = [
     {
         "title": "Family I: Unverified /\nNo-Board Controls",
-        "sub": "N = 64  (v4 / v5 Controls)",
+        "sub": "N = 64  (Control Baselines)",
         "border": "#A93226",
         "bg": "#FDEDEC",
         "hdr_bg": "#A93226",
@@ -103,7 +103,7 @@ FAMILIES = [
     },
     {
         "title": "Family II: Unified\nShared-Trunk Swarm",
-        "sub": "N = 4..128  (v3 / v4 / v5)",
+        "sub": "N = 4..128  (Shared-Brain Swarms)",
         "border": "#2471A3",
         "bg": "#F4F9FD",
         "hdr_bg": "#2471A3",
@@ -118,7 +118,7 @@ FAMILIES = [
     },
     {
         "title": "Family III: Guild-\nBranched LoRA Swarm",
-        "sub": "N = 64  (v5 + Scarcity)",
+        "sub": "N = 64  (Role-Branched Adapters)",
         "border": "#B7950B",
         "bg": "#FEFBF1",
         "hdr_bg": "#9A7D0A",
@@ -133,7 +133,7 @@ FAMILIES = [
     },
     {
         "title": "Family IV: Pure Personal\nLoRAs (No Trunk)",
-        "sub": "N = 64 → 128  (v6 Silo Ablation)",
+        "sub": "N = 64 → 128  (Siloed Adapter Ablation)",
         "border": "#CA6F1E",
         "bg": "#FDF6F0",
         "hdr_bg": "#BA4A00",
@@ -148,7 +148,7 @@ FAMILIES = [
     },
     {
         "title": "Family V: Bounded Trunk\n+ Personal LoRAs + Prune",
-        "sub": "N = 128×48R, 256×32R (v7 Flagship)",
+        "sub": "N = 128×48R, 256×32R (Flagship)",
         "border": "#085846",
         "bg": "#EBF7F4",
         "hdr_bg": "#085846",
@@ -240,7 +240,7 @@ for i in range(4):
 ax.axhline(47.8, color="#BDC3C7", lw=1.1, ls="-")
 ax.text(
     1.5, 45.4,
-    "b  Closed-Loop Discovery, Pruning & Dual-Scale Weight Consolidation Inside Flagship Family V (v7: Round $t \\to t+1$)",
+    "b  Closed-Loop Discovery, Pruning & Dual-Scale Weight Consolidation Inside Flagship Family V (Round $t \\to t+1$)",
     ha="left", va="center", fontsize=11.6, fontweight="bold", color="#085846",
 )
 

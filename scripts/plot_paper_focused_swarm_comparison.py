@@ -100,7 +100,7 @@ FEAT_COLS = [
 # Build the 8 focal comparison arms and verify strict descending sort by `comp_score`
 RAW_ARMS = [
     (
-        "v7 Deep Swarm: Bounded Trunk + 128 LoRAs + Prune",
+        "Deep Swarm: Bounded Trunk + 128 LoRAs + Prune",
         "N = 128 × 48 Rnds  (2,240 Supercells)",
         [1, 1, 1, 1, 1, 1, 1],
         *extract_metrics(v7_128x48, "overnight_v7_trunk_persr8_prune1__N128_R48_s101", 0.751, 0.461, 0.984),
@@ -108,7 +108,7 @@ RAW_ARMS = [
         True,
     ),
     (
-        "v7 Wide Swarm: Bounded Trunk + 256 LoRAs + Prune",
+        "Wide Swarm: Bounded Trunk + 256 LoRAs + Prune",
         "N = 256 × 32 Rnds  (1,728 Supercells)",
         [1, 1, 1, 1, 1, 1, 1],
         *extract_metrics(v7_256x32, "overnight_v7_trunk_persr8_prune1__N256_R32_s101", 0.742, 0.446, 1.440),
@@ -125,7 +125,7 @@ RAW_ARMS = [
     ),
     (
         "Unbounded Trunk + 128 LoRAs (No Pruning)",
-        "N = 128 × 10 Rnds  (v6 Append-Only Basis)",
+        "N = 128 × 10 Rnds  (Append-Only Whiteboard)",
         [1, 1, 1, 1, 1, 1, 0],
         *extract_metrics(v6_trunk, "indiv64_trunk_and_64lora_64traits__N128_s101", 0.661, 0.572, 1.710),
         "#2E86C1",
@@ -257,7 +257,7 @@ for r_i, arm in enumerate(ARMS):
 
 ax_chk.text(
     -6.95, y_coords[0] + 0.57,
-    "OVERALL WINNERS — Self-Organizing Deep/Wide Swarms with Bounded Trunk + Personal LoRAs + BIC Pruning (v7)",
+    "OVERALL WINNERS — Self-Organizing Deep/Wide Swarms with Bounded Trunk + Personal LoRAs + BIC Pruning",
     fontsize=8.5, fontweight="bold", color="#085846", clip_on=False,
 )
 ax_chk.text(
@@ -291,7 +291,8 @@ for r_i, arm in enumerate(ARMS):
 
 ax_r2.axvline(0.80, color="#117A65", ls=":", lw=1.0, alpha=0.65, zorder=2)
 ax_r2.text(0.805, y_min + 0.22, "0.80 Frontier", fontsize=7.2, color="#117A65")
-ax_r2.set_xlim(0.0, 1.03)
+ax_r2.set_xlim(0.0, 1.12)
+ax_r2.set_xticks([0.0, 0.25, 0.50, 0.75, 1.00])
 ax_r2.set_yticks([])
 ax_r2.spines["top"].set_visible(False)
 ax_r2.spines["right"].set_visible(False)
@@ -340,8 +341,9 @@ ax_sv.grid(True, axis="x", alpha=0.25, ls="--")
 ax_sv.set_xlabel("Unseen Stress Error [GPa] (↓ shorter = better)", fontsize=8.8, fontweight="bold")
 ax_sv.legend(
     [h_law_bar, h_neu_mk],
-    ["Explicit Discovered Law MAE", "Best Neural Predictor MAE"],
-    loc="center right", bbox_to_anchor=(0.99, 0.58), fontsize=7.4, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC",
+    ["Bar: Explicit Law MAE", "Diamond: Neural Predictor MAE"],
+    loc="lower left", bbox_to_anchor=(0.0, 1.012), ncol=1, fontsize=7.6, frameon=False,
+    handlelength=1.4, labelspacing=0.28,
 )
 
 # --- Panel d: Overall Swarm Discovery & 3D Generalization Index [0 -> 100, ↑ longer = better] ---
@@ -360,7 +362,8 @@ for r_i, arm in enumerate(ARMS):
         color=col,
     )
 
-ax_sc.set_xlim(0.0, 102.0)
+ax_sc.set_xlim(0.0, 122.0)
+ax_sc.set_xticks([0, 25, 50, 75, 100])
 ax_sc.set_yticks([])
 ax_sc.spines["top"].set_visible(False)
 ax_sc.spines["right"].set_visible(False)
