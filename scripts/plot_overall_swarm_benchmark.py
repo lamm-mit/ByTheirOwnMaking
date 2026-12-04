@@ -59,15 +59,20 @@ def v456_row(d: dict, k: str, use_last8: bool = False):
     neu_nmae = float(np.mean(np.array([u["mae_hyd_GPa"], u["mae_vm_GPa"], u["mae_dE_meV"]]) / MAD_840))
 
     if "unverified_consensus" in k:
-        return None, None, None, sv_end, sv_min, neu_nmae, None
+        return None, None, None, None, sv_end, sv_min, neu_nmae, None
 
-    r2_live = float(np.mean([float(x["law_r2"]) for x in act[-8:]])) if use_last8 else float(end["law_r2"])
+    cv_steps = [x for x in act if x.get("ood_law", {}).get("cv_r2") is not None]
+    if cv_steps:
+        r2_primary = float(max(cv_steps, key=lambda x: float(x["ood_law"]["cv_r2"]))["law_r2"])
+    else:
+        r2_primary = float(end["law_r2"])
+    r2_l8 = float(np.mean([float(x["law_r2"]) for x in act[-8:]])) if use_last8 else None
     r2_pk = max(float(x["law_r2"]) for x in act)
     n_disc = len(d[k].get("discovered_descriptors", [])) + len(d[k].get("discovered_invariants", []))
     rf = refit_db[k]
     r2_refit = float(rf["refit_r2_3d"]) if n_disc > 0 else None
     law_nmae_refit = float(rf["refit_nmae_3d"]) if n_disc > 0 else None
-    return r2_live, r2_pk, r2_refit, sv_end, sv_min, neu_nmae, law_nmae_refit
+    return r2_primary, r2_l8, r2_pk, r2_refit, sv_end, sv_min, neu_nmae, law_nmae_refit
 
 
 def v3_row(k: str):
@@ -87,7 +92,7 @@ def v3_row(k: str):
         law_nmae = float(np.mean(np.array([1.57 * msv, 0.43 * msv, mde]) / MAD_454))
     else:
         law_nmae = None
-    return r2_end, r2_end, law_r2_st, sv_m, sv_m, neu_nmae, law_nmae
+    return r2_end, None, r2_end, law_r2_st, sv_m, sv_m, neu_nmae, law_nmae
 
 
 FEAT_NAMES = [
@@ -97,26 +102,26 @@ FEAT_NAMES = [
     "Role\nDiversity",
     "Self-Sel.\nRoles",
     "Stigmergic\nBoard",
-    "Branched\nGuild LoRA",
-    "Per-Agent\nLoRA+Trait",
-    "BIC Prune +\nDistilled Trunk",
+    "Branched\nLoRA",
+    "Personal\nLoRA+Trait",
+    "BIC Prune +\nSVD Trunk",
 ]
 
 ROWS = [
     # Block I: N = 128 - 256 (Qwen3-4B, Locked 280 OOD)
-    ("Distilled Trunk + 128 LoRAs + Prune (N=128, 48R, Last-8)",
+    ("Distilled Trunk + 128 LoRAs + Prune (N=128, 48R, CV R32)",
      [1, 1, 1, 1, 1, 1, 0, 1, 1], *v456_row(v7_128x48, "overnight_v7_trunk_persr8_prune1__N128_R48_s101", True), "#084C3F"),
+    ("Distilled Trunk + 256 LoRAs + Prune (N=256, 32R, CV R15)",
+     [1, 1, 1, 1, 1, 1, 0, 1, 1], *v456_row(v7_256x32, "overnight_v7_trunk_persr8_prune1__N256_R32_s101", True), "#0B5345"),
     ("Pre-Assigned 1:3:3:1 Guilds + Orth-LoRA (N=128, 6R)",
      [1, 1, 1, 1, 0, 1, 0, 0, 0], *v456_row(v4, "specialized_orth_lora__N128_s101"), "#13795B"),
-    ("Distilled Trunk + 256 LoRAs + Prune (N=256, 32R, Last-8)",
-     [1, 1, 1, 1, 1, 1, 0, 1, 1], *v456_row(v7_256x32, "overnight_v7_trunk_persr8_prune1__N256_R32_s101", True), "#0B5345"),
-    ("Unpruned Trunk + 128 LoRAs + Traits (N=128, 10R)",
+    ("Unpruned Trunk + 128 LoRAs + Traits (N=128, 10R, CV R10)",
      [1, 1, 1, 1, 1, 1, 0, 1, 0], *v456_row(v6_trunk128, "indiv64_trunk_and_64lora_64traits__N128_s101"), "#1F618D"),
     ("Homogeneous Clones + Shared Orth-LoRA (N=128, 6R)",
      [1, 1, 1, 0, 0, 0.5, 0, 0, 0], *v456_row(v4, "homogeneous_clones_orth_lora__N128_s101"), "#D68910"),
     ("Self-Selected Roles + Unified Shared Brain (N=128, 6R)",
      [1, 1, 1, 1, 1, 1, 0, 0, 0], *v456_row(v5, "emergent_stigmergic_orth_lora__N128_s101"), "#5D6D7E"),
-    ("Siloed 128 Personal LoRAs (No Trunk, N=128, 10R)",
+    ("Siloed 128 Personal LoRAs (No Trunk, N=128, 10R, CV R2)",
      [1, 1, 0, 1, 1, 1, 0, 1, 0], *v456_row(v6_pure128, "indiv64_pure_64lora_no_trunk_64traits__N128_s101"), "#C0392B"),
 
     # Block II: N = 64 (Qwen3-4B, Locked 280 OOD)
@@ -190,49 +195,51 @@ for r_i, row in enumerate(ROWS):
                 fontweight="bold" if r_i < 3 else "normal", color="#1C2833", clip_on=False)
 
 ax_chk.set_xticks(range(nf))
-ax_chk.set_xticklabels(FEAT_NAMES, fontsize=7.5, fontweight="bold")
+ax_chk.set_xticklabels(FEAT_NAMES, fontsize=7.2, fontweight="bold", rotation=34, ha="left")
 ax_chk.xaxis.tick_top()
-ax_chk.tick_params(axis="x", length=0, pad=4)
+ax_chk.tick_params(axis="x", length=0, pad=2)
 ax_chk.set_yticks([])
 for sp in ax_chk.spines.values():
     sp.set_visible(False)
-ax_chk.set_title("a  Architecture Matrix (19 Swarm Runs)", loc="left", fontsize=10.2, fontweight="bold", pad=26)
+ax_chk.set_title("a  Architecture Matrix (19 Swarm Runs)", loc="left", fontsize=10.2, fontweight="bold", pad=38)
 
-# Panel b: Live R^2 (bar), Live Peak (tick), & 208-Pool Refit (open diamond)
+# Panel b: Live CV/End R^2 (bar), Last-8 (circle), Live Peak (tick), & 208-Pool Refit (open diamond)
 for r_i, row in enumerate(ROWS):
     yc = y_coords[r_i]
-    r2_live, r2_pk, r2_rf, _, _, _, _ = row[2:9]
-    col = row[9]
-    if r2_live is None:
+    r2_prim, r2_l8, r2_pk, r2_rf, _, _, _, _ = row[2:10]
+    col = row[10]
+    if r2_prim is None:
         ax_r2.text(0.03, yc, "Law discovery disabled", ha="left", va="center", fontsize=7.8, fontstyle="italic", color="#7F8C8D")
         continue
-    bv = max(0.0, r2_live)
+    bv = max(0.0, r2_prim)
     ax_r2.barh(yc, bv, height=0.52, color=col, alpha=0.88, edgecolor="white", zorder=3)
+    if r2_l8 is not None:
+        ax_r2.scatter([max(0.0, r2_l8)], [yc], s=36, marker="o", facecolor="#FEF9E7", edgecolor="#1C2833", lw=1.15, zorder=6)
     ax_r2.plot([max(0.0, r2_pk), max(0.0, r2_pk)], [yc - 0.25, yc + 0.25], color="#1C2833", lw=1.6, zorder=5)
     if r2_rf is not None:
         ax_r2.scatter([max(0.0, r2_rf)], [yc], s=46, marker="D", facecolor="white", edgecolor="#1C2833", lw=1.2, zorder=6)
     xmax_r = max([bv, max(0.0, r2_pk)] + ([max(0.0, r2_rf)] if r2_rf is not None else []))
     rf_txt = f" | rf {r2_rf:.2f}" if r2_rf is not None else ""
-    ax_r2.text(xmax_r + 0.02, yc, f"{r2_live:.2f} (pk {r2_pk:.2f}{rf_txt})", ha="left", va="center", fontsize=7.5, color="#1C2833")
+    ax_r2.text(xmax_r + 0.02, yc, f"{r2_prim:.2f} (pk {r2_pk:.2f}{rf_txt})", ha="left", va="center", fontsize=7.5, color="#1C2833")
 
-ax_r2.set_xlim(0.0, 1.24)
+ax_r2.set_xlim(0.0, 1.25)
 ax_r2.set_yticks([])
 ax_r2.spines["top"].set_visible(False)
 ax_r2.spines["right"].set_visible(False)
 ax_r2.grid(axis="x", ls="--", alpha=0.25)
-ax_r2.set_xlabel("Symbolic Law $R^2$ (Bar: Live End/Last-8 | $|$: Live Pk | $\\diamond$: Refit)", fontsize=8.0, fontweight="bold")
+ax_r2.set_xlabel("Symbolic Law $R^2$ (Bar: CV/End | $\\circ$: Last-8 | $|$: Pk | $\\diamond$: Refit)", fontsize=7.8, fontweight="bold")
 ax_r2.set_title("b  Live vs. Refit Symbolic Law $R^2$", loc="left", fontsize=10.2, fontweight="bold", pad=8)
 
 # Panel c: Neural Stress MAE (End bar + Best dot)
 for r_i, row in enumerate(ROWS):
     yc = y_coords[r_i]
-    _, _, _, sv_end, sv_min, _, _ = row[2:9]
-    col = row[9]
+    _, _, _, _, sv_end, sv_min, _, _ = row[2:10]
+    col = row[10]
     ax_sv.barh(yc, sv_end, height=0.50, color=col, alpha=0.80, edgecolor="white", zorder=3)
     ax_sv.scatter([sv_min], [yc], s=40, marker="o", facecolor="#F4D03F", edgecolor="#1C2833", lw=1.0, zorder=5)
     ax_sv.text(sv_end + 0.08, yc, f"{sv_end:.2f} ({sv_min:.2f})", ha="left", va="center", fontsize=7.6, color="#1C2833")
 
-ax_sv.set_xlim(0.0, 4.6)
+ax_sv.set_xlim(0.0, 6.6)
 ax_sv.set_yticks([])
 ax_sv.spines["top"].set_visible(False)
 ax_sv.spines["right"].set_visible(False)
@@ -243,8 +250,8 @@ ax_sv.set_title("c  Neural Stress Error", loc="left", fontsize=10.2, fontweight=
 # Panel d: Balanced 3D NMAE (Neural End bar + Static-Refit Law diamond)
 for r_i, row in enumerate(ROWS):
     yc = y_coords[r_i]
-    _, _, _, _, _, neu_nmae, law_nmae = row[2:9]
-    col = row[9]
+    _, _, _, _, _, _, neu_nmae, law_nmae = row[2:10]
+    col = row[10]
     ax_nm.barh(yc, neu_nmae, height=0.50, color="#7F8C8D", alpha=0.55, edgecolor="white", zorder=3)
     if law_nmae is not None:
         ax_nm.scatter([law_nmae], [yc], s=54, marker="D", facecolor="#F4D03F", edgecolor="#1C2833", lw=1.1, zorder=5)

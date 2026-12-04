@@ -59,7 +59,8 @@ def format_row(label_tex: str, scale_tex: str, store: dict, key: str, is_v4: boo
         sv_cv_str = f"${float(sv_cv):.2f}$" if sv_cv is not None else "---"
     else:
         cv_pk_col = f"--- (${r2_pk:.3f}$)"
-        sv_cv_str = "---"
+        sv_end = end.get("ood_law_mae_GPa")
+        sv_cv_str = f"${float(sv_end):.2f}_{{\\mathrm{{R{int(end['round'])}}}}}$" if sv_end is not None else "---"
 
     n_disc = len(r.get("discovered_descriptors", [])) + len(r.get("discovered_invariants", []))
     rf = refit_db[key]
@@ -100,8 +101,8 @@ def format_row(label_tex: str, scale_tex: str, store: dict, key: str, is_v4: boo
 
 BLOCK_I = [
     ("\\textbf{Distilled Trunk ($20{+}4$) + $128$ Orth.\\ LoRAs ($r{=}8$) + BIC Prune}", "$N{=}128, 48\\mathrm{R}$", v7_128, "overnight_v7_trunk_persr8_prune1__N128_R48_s101", False, True, "$^{\\dagger}$"),
-    ("Pre-Assigned $1{:}3{:}3{:}1$ Guilds + Shared Orth.\\ Trunk", "$N{=}128, 6\\mathrm{R}$", v4, "specialized_orth_lora__N128_s101", True, False, ""),
     ("\\textbf{Distilled Trunk ($20{+}4$) + $256$ Orth.\\ LoRAs ($r{=}8$) + BIC Prune}", "$N{=}256, 32\\mathrm{R}$", v7_256, "overnight_v7_trunk_persr8_prune1__N256_R32_s101", False, True, "$^{\\dagger}$"),
+    ("Pre-Assigned $1{:}3{:}3{:}1$ Guilds + Shared Orth.\\ Trunk", "$N{=}128, 6\\mathrm{R}$", v4, "specialized_orth_lora__N128_s101", True, False, ""),
     ("Unpruned Shared Trunk + $128$ Personal LoRAs ($r{=}4$)", "$N{=}128, 10\\mathrm{R}$", v6_t128, "indiv64_trunk_and_64lora_64traits__N128_s101", False, False, ""),
     ("Homogeneous Clones + Shared Orth.\\ Trunk", "$N{=}128, 6\\mathrm{R}$", v4, "homogeneous_clones_orth_lora__N128_s101", True, False, ""),
     ("Self-Selected Roles + Unified Shared Brain", "$N{=}128, 6\\mathrm{R}$", v5, "emergent_stigmergic_orth_lora__N128_s101", False, False, ""),
