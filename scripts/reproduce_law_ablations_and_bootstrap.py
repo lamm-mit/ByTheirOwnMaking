@@ -224,7 +224,8 @@ def main():
     # 2. If `base_splits_294.pkl` is provided, run exact per-supercell CPU controls
     splits_path = args.splits_pkl
     if not splits_path:
-        default_cand = "/Users/mbuehler/.gemini/antigravity/brain/e72a6720-6817-4ffa-b08e-26ee9bc9d89b/scratch/base_splits_294.pkl"
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        default_cand = os.path.join(root_dir, "results", "base_splits_294.pkl")
         if os.path.exists(default_cand):
             splits_path = default_cand
 

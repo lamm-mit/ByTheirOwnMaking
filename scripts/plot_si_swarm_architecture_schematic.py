@@ -170,7 +170,7 @@ def draw_weight_stack_icon(ax, cx, cy, w=13.0, trunk="none", pers="none", z=4):
     elif trunk == "distilled":
         # Trapezoid funnel compressing into compact emerald core slab!
         rbox(ax, x0 + 0.8, ty, w - 1.6, 2.25, fc="#76D7C4", ec="#085846", lw=1.3, rad=0.35, z=z)
-        ax.text(cx, ty + 1.12, "Distilled Trunk ($\\leq 24$)", ha="center", va="center", fontsize=7.0, fontweight="bold", color="#06392E", zorder=z + 1)
+        ax.text(cx, ty + 1.12, "Distilled Trunk ($20+4=24$)", ha="center", va="center", fontsize=6.7, fontweight="bold", color="#06392E", zorder=z + 1)
 
     # 3) Specialist / Personal LoRA Tier (y = cy + 1.55 .. cy + 4.25)
     py = cy + 1.58
@@ -224,16 +224,17 @@ for ry, rtxt in row_labels:
 
 FAMS = [
     {
-        "name": "I. Controls",
+        "name": "I. No Whiteboard",
         "n_lbl": "N = 64",
         "grid": (8, 8, "mono"),
         "traits": False,
-        "trunk": "simple",
+        "trunk": "unbounded",
         "pers": "none",
         "board": "off",
-        "board_lbl": "No Board / Oracle",
-        "oracle": False,
-        "r2": 0.03,
+        "board_lbl": "No Stigmergy",
+        "oracle": True,
+        "r2": 0.02,
+        "r2_lbl": "Live $R^2 = 0.02$",
         "col": "#A93226",
         "bg": "#FDEDEC",
     },
@@ -247,7 +248,8 @@ FAMS = [
         "board": "plain",
         "board_lbl": "Shared Board",
         "oracle": True,
-        "r2": 0.79,
+        "r2": 0.78,
+        "r2_lbl": "Guild $R^2 = 0.78$",
         "col": "#2471A3",
         "bg": "#F4F9FD",
     },
@@ -261,13 +263,14 @@ FAMS = [
         "board": "scarcity",
         "board_lbl": "Scarcity Board",
         "oracle": True,
-        "r2": 0.63,
+        "r2": 0.55,
+        "r2_lbl": "Live $R^2 = 0.44\\text{–}0.55$",
         "col": "#B7950B",
         "bg": "#FEFBF1",
     },
     {
         "name": "IV. Siloed N-LoRA",
-        "n_lbl": "N = 64 → 128",
+        "n_lbl": "N = 64 / 128",
         "grid": (8, 14, "rainbow"),
         "traits": True,
         "trunk": "none",
@@ -275,7 +278,8 @@ FAMS = [
         "board": "scarcity",
         "board_lbl": "Append-Only",
         "oracle": True,
-        "r2": 0.54,
+        "r2": 0.38,
+        "r2_lbl": "Live $R^2 = 0.38$ / $0.05$",
         "col": "#CA6F1E",
         "bg": "#FDF6F0",
     },
@@ -289,7 +293,8 @@ FAMS = [
         "board": "prune",
         "board_lbl": "Scarcity + BIC Prune",
         "oracle": True,
-        "r2": 0.84,
+        "r2": 0.79,
+        "r2_lbl": "Last-8 $0.79$ (pk $0.84$)",
         "col": "#085846",
         "bg": "#E8F6F3",
     },
@@ -330,8 +335,8 @@ for i, (xf, fm) in enumerate(zip(xs_f, FAMS)):
     bx, by, bw_max = xf + 5.7, 50.1, 9.6
     rbox(ax, bx, by, bw_max, 1.5, fc="white", ec="#CFD8DC", lw=0.8, rad=0.25, z=3)
     rbox(ax, bx, by, max(0.4, bw_max * fm["r2"]), 1.5, fc=fm["col"], ec="none", rad=0.25, z=4)
-    ax.text(bx + bw_max / 2, by + 2.35, f"Law $R^2 = {fm['r2']:.2f}$", ha="center", va="center",
-            fontsize=7.6, fontweight="bold", color=fm["col"], zorder=5)
+    ax.text(bx + bw_max / 2, by + 2.35, fm["r2_lbl"], ha="center", va="center",
+            fontsize=7.3, fontweight="bold", color=fm["col"], zorder=5)
 
     # Subtle internal vertical bus connecting Swarm -> Weights -> Board -> Oracle
     for y_top, y_bot in [(78.3, 74.2), (65.3, 61.0), (55.1, 52.6)]:

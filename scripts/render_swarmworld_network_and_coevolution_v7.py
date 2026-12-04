@@ -715,7 +715,7 @@ def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out
         ax_bot.spines["top"].set_visible(False)
         ax_bot.spines["right"].set_visible(False)
         ax_bot.set_xlabel("Self-Organizing Discovery Round $t$", fontsize=8.6)
-        ax_bot.set_ylabel("Zero-Hint Law $R^2$", fontsize=8.6)
+        ax_bot.set_ylabel("Discovered Law $R^2$", fontsize=8.6)
         ax_bot.legend(loc="lower right", fontsize=7.4, frameon=True, framealpha=0.90)
         n_phi_now = max(0, int(step_s.get("basis_dim", 5)) - 5)
         n_psi_now = int(step_s.get("n_invariants", 0))

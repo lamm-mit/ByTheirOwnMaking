@@ -911,11 +911,11 @@ def render_part4_phylogeny(fig: plt.Figure, aspect: str, p: float, _g: float, da
     hdr_col = th["gold"] if spoke_p > 0.5 else th["txt_main"]
     if aspect == "16x9":
         draw_guild_dot_key(ax_hud, 4.5, 95.2, th, spacing=7.2, fontsize=11.0)
-        ax_hud.text(95.5, 95.2, f"LoRA Phylogeny   •   Baldwin $r_M = {rm_now:.2f}$   •   ● Gold = Inventors",
+        ax_hud.text(95.5, 95.2, f"LoRA Weight Tree   •   Role–Weight $r_M = {rm_now:.2f}$   •   ● Gold = Authors",
                     ha="right", va="center", fontsize=12.0, fontweight="bold", color=hdr_col)
     else:
         draw_guild_dot_key(ax_hud, 7.5, 93.5, th, spacing=21.5, fontsize=11.5)
-        ax_hud.text(50.0, 6.8, f"LoRA Phylogeny  •  Baldwin $r_M = {rm_now:.2f}$  •  ● Inventors",
+        ax_hud.text(50.0, 6.8, f"LoRA Weight Tree  •  Role–Weight $r_M = {rm_now:.2f}$  •  ● Authors",
                     ha="center", va="center", fontsize=12.8, fontweight="bold", color=hdr_col)
 
 
@@ -981,11 +981,11 @@ def render_part5_swarm_law(fig: plt.Figure, aspect: str, p: float, _g: float, da
             ax.plot(xg, yg, "--", color=th["law_line"], lw=2.8, alpha=0.92, zorder=8)
 
     if wave1_p > 0.8:
-        ax.text(0.08, 0.09, "No Shared Trunk", fontsize=11.5, fontweight="bold", color=th["crimson"])
+        ax.text(0.18, 0.09, "No Shared Trunk", fontsize=11.5, fontweight="bold", color=th["crimson"])
     if wave3_p > 0.85:
-        ax.text(0.025, 0.88, "$R^2 = 0.85$   (CV $0.81$)", fontsize=15.0, fontweight="bold", color=th["roles"]["MICRO"])
+        ax.text(0.05, 0.88, "$R^2 = 0.89$   (Leave-One-Run-Out $0.85$)", fontsize=14.5, fontweight="bold", color=th["roles"]["MICRO"])
 
-    ax.set_xlim(0.0, 0.465)
+    ax.set_xlim(0.0, 1.05)
     ax.set_ylim(-0.03, 0.96)
     ax.grid(True, color=th["grid"], ls="--", alpha=0.85, zorder=0)
     ax.tick_params(colors=th["txt_sub"], labelsize=11.5)
@@ -993,9 +993,9 @@ def render_part5_swarm_law(fig: plt.Figure, aspect: str, p: float, _g: float, da
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(th["spine"])
     ax.spines["bottom"].set_color(th["spine"])
-    ax.set_xlabel("Phylogenetic Integration–Speciation–Selection  $\\Phi_{\\mathrm{ISS}}(t)$",
+    ax.set_xlabel("Two-Factor Index  $\\mathcal{C}_{\\mathrm{trunk}}(t)\\,\\tanh(\\|\\Delta W\\|_F / 3)$",
                   fontsize=13.5, fontweight="bold", color=th["txt_main"], labelpad=8)
-    ax.set_ylabel("Discovered Law $R^2(t)$", fontsize=13.5, fontweight="bold", color=th["txt_main"], labelpad=8)
+    ax.set_ylabel("Cumulative Best Law $R^2_{\\max}(t)$", fontsize=13.5, fontweight="bold", color=th["txt_main"], labelpad=8)
     if ax.get_legend_handles_labels()[0]:
         ax.legend(loc="lower right", fontsize=10.5, frameon=True, facecolor=bg,
                   edgecolor=th["grid"], labelcolor=th["txt_main"])

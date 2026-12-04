@@ -202,7 +202,7 @@ def main() -> None:
     ax_c.plot(xs128, net128["clustering_C"], color="#117A65", lw=2.0, label="Clustering $C(t)$ (128: 0.36 | 256: 0.31)")
     ax_c.plot(xs256, net256["clustering_C"], color="#117A65", lw=1.6, ls="--", alpha=0.82)
 
-    ax_c.plot(xs128, net128["modularity_Q"], color="#1F618D", lw=2.1, label="Guild Modularity $Q(t)$ (128: +0.24 | 256: +0.21)")
+    ax_c.plot(xs128, net128["modularity_Q"], color="#1F618D", lw=2.1, label="Multiplex Modularity $Q(t)$ (128: +0.24 | 256: +0.21)")
     ax_c.plot(xs256, net256["modularity_Q"], color="#1F618D", lw=1.7, ls="--", alpha=0.82)
 
     ax_c.set_xlim(0, 48)
@@ -260,28 +260,31 @@ def main() -> None:
     for pr_t in pruned_128:
         ax_e.axvline(pr_t, color="#E67E22", lw=0.75, alpha=0.22, zorder=1)
 
-    ax_e.plot(xs128, r2_128, color="#085846", lw=2.25, label="N=128×48R Locked 280 OOD (Peak 0.844)", zorder=4)
-    ax_e.plot(xs256, r2_256, color="#1F618D", lw=2.05, ls="-.", label="N=256×32R Locked 280 OOD (Peak 0.800)", zorder=4)
-    ax_e.plot(xs128, ext_128, color="#7D3C98", lw=1.45, ls="--", alpha=0.82, label="N=128 560-Quinary HEA OOD (Peak 0.821)", zorder=3)
-    ax_e.plot(xs256, ext_256, color="#D35400", lw=1.40, ls=":", alpha=0.85, label="N=256 560-Quinary HEA OOD (Peak 0.809)", zorder=3)
+    l8_128 = float(np.mean(r2_128[-8:]))
+    l8_256 = float(np.mean(r2_256[-8:]))
+    ax_e.plot(xs128, r2_128, color="#085846", lw=2.25, label=f"N=128×48R 280-OOD (Last-8 {l8_128:.3f}, Pk 0.844)", zorder=4)
+    ax_e.plot(xs256, r2_256, color="#1F618D", lw=2.05, ls="-.", label=f"N=256×32R 280-OOD (Last-8 {l8_256:.3f}, Pk 0.800)", zorder=4)
+    ax_e.plot(xs128, ext_128, color="#7D3C98", lw=1.45, ls="--", alpha=0.82, label="N=128 560-Extended OOD (Last-8 0.720, Pk 0.821)", zorder=3)
+    ax_e.plot(xs256, ext_256, color="#D35400", lw=1.40, ls=":", alpha=0.85, label="N=256 560-Extended OOD (Last-8 0.711, Pk 0.809)", zorder=3)
 
-    # Mark exact peak discoveries cleanly with white halo boxes so curves/ticks never cross text!
+    # Mark CV-selected and Peak rounds cleanly!
     pk128 = int(np.argmax(r2_128))
     pk256 = int(np.argmax(r2_256))
+    ax_e.scatter([32], [r2_128[32]], s=54, marker="s", color="#F4D03F", edgecolors="#1C2833", lw=1.0, zorder=6)
     ax_e.scatter([pk128], [r2_128[pk128]], s=62, marker="D", color="#085846", edgecolors="white", lw=0.9, zorder=6)
     ax_e.annotate(
-        f"$R^2 = {r2_128[pk128]:.3f}$ (Rnd {pk128})",
-        xy=(pk128, r2_128[pk128]), xytext=(pk128 - 13.0, 0.905),
-        fontsize=7.5, fontweight="bold", color="#085846",
+        f"CV R32: 0.797 (0.98 GPa)  |  Pk R{pk128}: {r2_128[pk128]:.3f}",
+        xy=(pk128, r2_128[pk128]), xytext=(9.5, 0.908),
+        fontsize=7.2, fontweight="bold", color="#085846",
         bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.90),
         arrowprops=dict(arrowstyle="->", color="#085846", lw=0.95, shrinkB=3),
         zorder=7,
     )
     ax_e.scatter([pk256], [r2_256[pk256]], s=56, marker="o", color="#1F618D", edgecolors="white", lw=0.9, zorder=6)
     ax_e.annotate(
-        f"N=256: 0.800 (Rnd {pk256})",
-        xy=(pk256, r2_256[pk256]), xytext=(pk256 - 17.5, 0.50),
-        fontsize=7.3, fontweight="bold", color="#1F618D",
+        f"N=256 Pk R{pk256}: 0.800 (End 0.686)",
+        xy=(pk256, r2_256[pk256]), xytext=(pk256 - 20.5, 0.49),
+        fontsize=7.2, fontweight="bold", color="#1F618D",
         bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.90),
         arrowprops=dict(arrowstyle="->", color="#1F618D", lw=0.95, shrinkB=3),
         zorder=7,
@@ -291,10 +294,10 @@ def main() -> None:
     ax_e.set_ylim(0.0, 0.985)
     ax_e.spines["top"].set_visible(False)
     ax_e.spines["right"].set_visible(False)
-    ax_e.set_xlabel("Self-Organizing Discovery Round $t$  (Orange ticks: BIC Pruning)", fontsize=8.5)
-    ax_e.set_ylabel("Zero-Hint Discovered Law $R^2$", fontsize=8.8)
-    ax_e.legend(loc="lower right", fontsize=6.95, frameon=True, facecolor="white", framealpha=0.94, edgecolor="#D5D8DC")
-    ax_e.set_title("e  Depth (48R) vs. Scale (256 Agents) Law Discovery", loc="left", fontsize=10.0, fontweight="bold", pad=6)
+    ax_e.set_xlabel("Discovery Round $t$  (Orange ticks: BIC Pruning; $s = 101$)", fontsize=8.5)
+    ax_e.set_ylabel("Discovered Symbolic Law $R^2$", fontsize=8.8)
+    ax_e.legend(loc="lower right", fontsize=6.8, frameon=True, facecolor="white", framealpha=0.94, edgecolor="#D5D8DC")
+    ax_e.set_title("e  48-Round Depth ($N=128$) vs. 256-Agent Width Trajectories", loc="left", fontsize=10.0, fontweight="bold", pad=6)
 
     out_prefix = "figures/Fig_SwarmWorld_Paired_128_and_256"
     fig.savefig(f"{out_prefix}.png", dpi=220)

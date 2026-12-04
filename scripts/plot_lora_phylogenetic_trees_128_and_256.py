@@ -149,9 +149,9 @@ def compute_phylo_bundle(run_dict: dict) -> dict:
     D_pheno = np.sqrt(np.sum((role_fracs[:, None, :] - role_fracs[None, :, :]) ** 2, axis=-1))
     r_mantel_end = float(np.corrcoef(C_coph_ward[iu], D_pheno[iu])[0, 1])
 
-    ckpts = [0] + [i for i, s in enumerate(traj) if len(s.get("cos_matrix_64x64", [])) == n_ag and i > 0]
-    t_rounds, t_mantel, t_coph = [0], [0.0], [1.0]
-    for t_i in ckpts[1:]:
+    ckpts = [i for i, s in enumerate(traj) if len(s.get("cos_matrix_64x64", [])) == n_ag and i > 0]
+    t_rounds, t_mantel, t_coph = [], [], []
+    for t_i in ckpts:
         C_t = np.array(traj[t_i]["cos_matrix_64x64"], dtype=np.float64)
         D_t = lora_profile_distance_matrix(C_t)
         Zw_t = hierarchical_linkage_numpy(D_t, method="ward")
@@ -182,12 +182,19 @@ def compute_phylo_bundle(run_dict: dict) -> dict:
     root_id = n_ag + len(Z_ward) - 1
     leaf_order = subtree_leaves(root_id)
 
+    # Label-free nearest-neighbor agreement directly on `D_corr` (independent of leaf-order rotation!)
+    D_nn = D_corr + np.eye(n_ag) * 99.0
+    nn_idx = np.argmin(D_nn, axis=1)
+    hemi_labels = ["EXP" if r == "EXP" else "SYNTH" for r in career_roles]
+    nn_guild_agree = float(np.mean([career_roles[i] == career_roles[int(nn_idx[i])] for i in range(n_ag)]))
+    nn_hemi_agree = float(np.mean([hemi_labels[i] == hemi_labels[int(nn_idx[i])] for i in range(n_ag)]))
+
     ord_c = [career_roles[i] for i in leaf_order]
     ord_h = ["EXP" if r == "EXP" else "SYNTH" for r in ord_c]
     guild_purity = float(np.mean([ord_c[k] == ord_c[k + 1] for k in range(n_ag - 1)]))
     hemi_purity = float(np.mean([ord_h[k] == ord_h[k + 1] for k in range(n_ag - 1)]))
     rand_guild = float(sum((career_roles.count(g) / n_ag) ** 2 for g in ROLE_ORDER))
-    rand_hemi = float((ord_h.count("EXP") / n_ag) ** 2 + (ord_h.count("SYNTH") / n_ag) ** 2)
+    rand_hemi = float((hemi_labels.count("EXP") / n_ag) ** 2 + (hemi_labels.count("SYNTH") / n_ag) ** 2)
 
     return {
         "net": net,
@@ -209,6 +216,8 @@ def compute_phylo_bundle(run_dict: dict) -> dict:
         "t_coph": np.array(t_coph),
         "guild_purity": guild_purity,
         "hemi_purity": hemi_purity,
+        "nn_guild_agree": nn_guild_agree,
+        "nn_hemi_agree": nn_hemi_agree,
         "rand_guild": rand_guild,
         "rand_hemi": rand_hemi,
     }
@@ -249,11 +258,15 @@ def compute_54checkpoint_iss_model() -> list[dict]:
             n_terms = float(s.get("basis_dim", 5) - 5 + s.get("n_invariants", 0))
             s_board = 1.0 / (1.0 + max(0.0, n_terms - 16.0) / 24.0)
 
-            phi_iss = c_trunk * m_evol * u_phylo * s_board
+            phi_2fac = c_trunk * m_evol
+            phi_4fac = c_trunk * m_evol * u_phylo * s_board
             r2_cum = max(float(x.get("law_r2", 0.028)) for x in tr[1 : t_i + 1])
+            r2_cur = float(s.get("law_r2", 0.028))
             pts.append({
                 "label": label, "color": col, "marker": mk,
-                "t": t_i, "phi": phi_iss, "r2": r2_cum,
+                "t": t_i, "phi": phi_2fac, "phi_4fac": phi_4fac,
+                "c_trunk": c_trunk, "m_evol": m_evol,
+                "r2": r2_cum, "r2_cur": r2_cur,
             })
     return pts
 
@@ -448,7 +461,7 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
         color="#4A5568", lw=1.1, zorder=8,
     )
     ax.add_patch(p_sp)
-    ax.text(1.080, 0.135, "Spokes: Brain uniqueness", ha="left", va="center", fontsize=8.7, fontweight="bold", color="#2C3E50")
+    ax.text(1.080, 0.135, "Spokes: Sister distance", ha="left", va="center", fontsize=8.7, fontweight="bold", color="#2C3E50")
 
     # 2) Middle label -> curves LEFTWARD (`rad = -0.20`) well clear of "Spokes" text up to Outer Ring tile!
     r_out_touch = 1.092
@@ -476,7 +489,7 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
 
     if n_ag > 128:
         ax.annotate(
-            "Scarcity Exaptation\n(EXP $\\to$ MICRO)",
+            "Scarcity Role Shift\n(EXP $\\to$ MICRO)",
             xy=(-0.92, 0.64), xytext=(-1.39, 1.19),
             fontsize=8.8, fontweight="bold", color="#117A65",
             bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="#A3E4D7", alpha=0.94),
@@ -486,12 +499,12 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
 
     max_gen = int(H_rem[root_nid])
     ax.text(
-        -1.39, -1.36,
+        -1.40, -1.37,
         f"Blind LoRA Tree ({max_gen} Split Levels)\n"
-        f"Hemisphere: {100*bundle['hemi_purity']:.1f}%\n"
-        f"4-Guild: {100*bundle['guild_purity']:.1f}% | $r_{{\\mathrm{{coph}}}}={bundle['r_coph_avg']:.2f}$",
-        ha="left", va="bottom", fontsize=8.7, fontweight="bold", color="#1C2833",
-        bbox=dict(boxstyle="round,pad=0.24", fc="#F8F9F9", ec="#D5D8DC", alpha=0.95),
+        f"NN Hemi: {100*bundle['nn_hemi_agree']:.1f}% (chance {100*bundle['rand_hemi']:.1f}%)\n"
+        f"NN Guild: {100*bundle['nn_guild_agree']:.1f}% ({100*bundle['rand_guild']:.0f}%) | $r_{{\\mathrm{{coph}}}}={bundle['r_coph_avg']:.2f}$",
+        ha="left", va="bottom", fontsize=7.8, fontweight="bold", color="#1C2833",
+        bbox=dict(boxstyle="round,pad=0.20", fc="#F8F9F9", ec="#D5D8DC", alpha=0.95),
         zorder=8,
     )
 
@@ -540,29 +553,33 @@ def main() -> None:
     draw_unfolded_circular_phylogram(ax_a, b128, "a", "128-Agent LoRA Phylogeny (After 48 Rounds)")
     draw_unfolded_circular_phylogram(ax_b, b256, "b", "256-Agent LoRA Phylogeny (After 32 Rounds)")
 
-    # --- Panel c: The Baldwin Effect Over Time (`Rounds 0 -> 48`) ---
+    # --- Panel c: Role-Routed Curriculum Imprinting Into LoRA Weights (`Rounds 1 -> 48`) ---
     ax_c = fig.add_subplot(gs_bot[0, 0])
     ax_c.axhspan(-0.04, 0.04, color="#BDC3C7", alpha=0.26, zorder=0, label="Null ($r_M \\approx 0$)")
-    ax_c.axvspan(0, 20, color="#FEF9E7", alpha=0.45, zorder=0)
-    ax_c.axvspan(20, 49.5, color="#E8F8F5", alpha=0.45, zorder=0)
+    ax_c.axvspan(1, 20, color="#FEF9E7", alpha=0.38, zorder=0)
+    ax_c.axvspan(20, 49.5, color="#E8F8F5", alpha=0.38, zorder=0)
+
+    rc_min, rc_max = float(np.min(b128["t_coph"])), float(np.max(b128["t_coph"]))
+    rm0_128, rm1_128 = float(b128["t_mantel"][0]), float(b128["t_mantel"][-1])
+    rm0_256, rmpk_256, rm1_256 = float(b256["t_mantel"][0]), float(np.max(b256["t_mantel"])), float(b256["t_mantel"][-1])
 
     ax_c.plot(b128["t_rounds"], b128["t_coph"], "--s", color="#5D6D7E", lw=1.8, ms=5.0, alpha=0.88,
-              label="Tree Fidelity $r_{\\mathrm{coph}}$ ($0.90\\text{–}0.98$)")
+              label=f"Tree Fidelity $r_{{\\mathrm{{coph}}}}$ ({rc_min:.2f}–{rc_max:.2f})")
     ax_c.plot(b128["t_rounds"], b128["t_mantel"], "-o", color="#085846", lw=2.6, ms=6.2, zorder=5,
-              label="$N=128\\times 48\\mathrm{R}$ ($0 \\to 0.824$)")
+              label=f"$N=128\\times 48\\mathrm{{R}}$ ({rm0_128:.2f} $\\to$ {rm1_128:.2f})")
     ax_c.plot(b256["t_rounds"], b256["t_mantel"], "-^", color="#1F618D", lw=2.2, ms=6.0, zorder=4,
-              label="$N=256\\times 32\\mathrm{R}$ (Peak $0.486$)")
+              label=f"$N=256\\times 32\\mathrm{{R}}$ ({rm0_256:.2f} $\\to$ {rmpk_256:.2f} $\\to$ {rm1_256:.2f})")
 
-    ax_c.text(10.0, 0.75, "Phase I:\nPlastic Behavior", ha="center", va="center",
-              fontsize=9.1, fontweight="bold", color="#7E5109",
+    ax_c.text(10.5, 0.75, "Early Sorting\n($r_M = 0.24\\text{–}0.31$)", ha="center", va="center",
+              fontsize=8.8, fontweight="bold", color="#7E5109",
               bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="#F5CBA7", alpha=0.93))
-    ax_c.text(33.2, 0.75, "Phase II:\nBaldwin Assimilation", ha="center", va="center",
-              fontsize=9.1, fontweight="bold", color="#085846",
+    ax_c.text(33.5, 0.75, "Deep Weight Imprinting\n($N=128$, Rnds 20–48)", ha="center", va="center",
+              fontsize=8.8, fontweight="bold", color="#085846",
               bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="#A3E4D7", alpha=0.93))
 
     ax_c.annotate(
-        "$r_M = 0.824$",
-        xy=(48, b128["t_mantel"][-1]), xytext=(36.2, 0.54),
+        f"$r_M = {rm1_128:.2f}$",
+        xy=(48, rm1_128), xytext=(36.2, 0.54),
         fontsize=9.4, fontweight="bold", color="#085846",
         bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.90),
         arrowprops=dict(arrowstyle="->", color="#085846", lw=1.2, shrinkB=3),
@@ -574,59 +591,75 @@ def main() -> None:
     ax_c.spines["right"].set_visible(False)
     ax_c.set_xlabel("Discovery Round $t$", fontsize=11.4, fontweight="bold")
     ax_c.set_ylabel("Tree–Role Alignment ($r_M, r_{\\mathrm{coph}}$)", fontsize=11.2, fontweight="bold")
-    ax_c.legend(loc="lower right", fontsize=8.8, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC")
-    ax_c.set_title("c  Baldwin Assimilation Over Time", loc="left", fontsize=12.4, fontweight="bold", pad=7)
+    ax_c.legend(loc="lower right", fontsize=8.4, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC")
+    ax_c.set_title("c  Curriculum Imprinting Into Weights", loc="left", fontsize=12.2, fontweight="bold", pad=7)
 
-    # --- Panel d: Individual Evolutionary Uniqueness Quartiles -> Discovery Yield (`0% -> 59.4%`) ---
+    # --- Panel d: Within-Guild Sister Distance (`MICRO + THEO` Careers) & Guild Stratification ---
     ax_d = fig.add_subplot(gs_bot[0, 1])
-    q_labels = ["Q1\nClones", "Q2\nCousins", "Q3\nClades", "Q4\nUnique"]
+    q_labels = ["Q1\nClosest", "Q2\nCousins", "Q3\nClades", "Q4\nWidest"]
     x_q = np.arange(4, dtype=np.float64)
 
-    def quartile_disc_rates(bundle_obj: dict) -> np.ndarray:
+    def within_mt_quartile_stats(bundle_obj: dict, seed_perm: int = 2026) -> tuple[np.ndarray, float, float, float]:
+        cr = np.array(bundle_obj["career_roles"])
         ds = bundle_obj["d_sis"]
-        dc = bundle_obj["disc_counts"]
-        qs = np.quantile(ds, [0.0, 0.25, 0.50, 0.75, 1.0])
-        rates = []
-        for k in range(4):
-            msk = (ds >= qs[k]) & (ds < qs[k + 1]) if k < 3 else (ds >= qs[k]) & (ds <= qs[k + 1])
-            rates.append(100.0 * float(np.mean(dc[msk] > 0)))
-        return np.array(rates)
+        dc = (bundle_obj["disc_counts"] > 0).astype(np.float64)
+        mt = (cr == "MICRO") | (cr == "THEO")
+        ds_mt = ds[mt]
+        dc_mt = dc[mt]
+        qs = np.quantile(ds_mt, [0.0, 0.25, 0.50, 0.75, 1.0])
+        masks = [
+            (ds_mt >= qs[k]) & (ds_mt < qs[k + 1]) if k < 3 else (ds_mt >= qs[k]) & (ds_mt <= qs[k + 1])
+            for k in range(4)
+        ]
+        rates = np.array([100.0 * float(np.mean(dc_mt[m])) for m in masks])
+        obs_diff = abs(float(np.mean(dc_mt[masks[3]]) - np.mean(dc_mt[masks[0]])))
+        rng_p = np.random.default_rng(seed_perm)
+        ge_cnt = 0
+        n_perm = 20000
+        for _ in range(n_perm):
+            perm_y = rng_p.permutation(dc_mt)
+            if abs(float(np.mean(perm_y[masks[3]]) - np.mean(perm_y[masks[0]]))) >= obs_diff - 1e-12:
+                ge_cnt += 1
+        p_val = (ge_cnt + 1.0) / (n_perm + 1.0)
+        exp_mean_ds = float(np.mean(ds[cr == "EXP"]))
+        mt_mean_ds = float(np.mean(ds_mt))
+        return rates, p_val, exp_mean_ds, mt_mean_ds
 
-    rates_128 = quartile_disc_rates(b128)
-    rates_256 = quartile_disc_rates(b256)
+    rates_128, p_mt_128, exp_ds_128, mt_ds_128 = within_mt_quartile_stats(b128, seed_perm=101)
+    rates_256, p_mt_256, _, _ = within_mt_quartile_stats(b256, seed_perm=202)
 
     w_bar = 0.37
     b1 = ax_d.bar(x_q - w_bar / 2, rates_128, width=w_bar, color="#085846", alpha=0.92, edgecolor="white", lw=0.9,
-                  label="$N=128$ ($p = 0.0001$)")
+                  label=f"$N=128$ MICRO+THEO ($p = {p_mt_128:.2f}$)")
     b2 = ax_d.bar(x_q + w_bar / 2, rates_256, width=w_bar, color="#1F618D", alpha=0.88, edgecolor="white", lw=0.9,
-                  label="$N=256$ ($p = 0.0072$)")
+                  label=f"$N=256$ MICRO+THEO ($p = {p_mt_256:.2f}$)")
 
     for rect, v in zip(b1, rates_128):
-        ax_d.text(rect.get_x() + rect.get_width() / 2, v + 1.5, f"{v:.0f}%" if v > 0 else "0%", ha="center", va="bottom",
-                  fontsize=9.6, fontweight="bold", color="#085846")
+        ax_d.text(rect.get_x() + rect.get_width() / 2, v + 1.4, f"{v:.0f}%", ha="center", va="bottom",
+                  fontsize=9.2, fontweight="bold", color="#085846")
     for rect, v in zip(b2, rates_256):
-        ax_d.text(rect.get_x() + rect.get_width() / 2, v + 1.5, f"{v:.0f}%", ha="center", va="bottom",
-                  fontsize=9.4, fontweight="bold", color="#1F618D")
+        ax_d.text(rect.get_x() + rect.get_width() / 2, v + 1.4, f"{v:.0f}%", ha="center", va="bottom",
+                  fontsize=9.0, fontweight="bold", color="#1F618D")
 
     ax_d.text(
-        -0.42, 55.0,
-        "Same weight norm $\\|\\Delta W_i\\|_F$\n($6.31$ vs $6.36$): tree niche\ndrives breakthroughs!",
-        ha="left", va="top", fontsize=8.9, fontweight="bold", color="#1C2833",
-        bbox=dict(boxstyle="round,pad=0.22", fc="#FEF9E7", ec="#F5CBA7", alpha=0.95),
+        -0.44, 92.0,
+        f"Guild stratification ($N=128$):\nEXP $\\bar{{d}}_{{\\mathrm{{sis}}}}={exp_ds_128:.2f}$ vs. M+T ${mt_ds_128:.2f}$\n(code wins widen M+T branches)",
+        ha="left", va="top", fontsize=8.4, fontweight="bold", color="#1C2833",
+        bbox=dict(boxstyle="round,pad=0.20", fc="#FEF9E7", ec="#F5CBA7", alpha=0.95),
     )
 
     ax_d.set_xticks(x_q)
-    ax_d.set_xticklabels(q_labels, fontsize=10.0, fontweight="bold")
+    ax_d.set_xticklabels(q_labels, fontsize=9.8, fontweight="bold")
     ax_d.tick_params(axis="y", labelsize=10.3)
-    ax_d.set_ylim(0, 74.5)
+    ax_d.set_ylim(0, 108.0)
     ax_d.spines["top"].set_visible(False)
     ax_d.spines["right"].set_visible(False)
-    ax_d.set_xlabel("Brain Uniqueness Quartile (Sister Distance)", fontsize=11.1, fontweight="bold")
-    ax_d.set_ylabel("Verified Inventors [%]", fontsize=11.2, fontweight="bold")
-    ax_d.legend(loc="upper left", bbox_to_anchor=(-0.01, 1.01), fontsize=9.1, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC")
-    ax_d.set_title("d  Unique Branches Invent Laws", loc="left", fontsize=12.4, fontweight="bold", pad=7)
+    ax_d.set_xlabel("Within-(MICRO+THEO) Sister Distance Quartile", fontsize=10.5, fontweight="bold")
+    ax_d.set_ylabel("Retained Formula Authors [%]", fontsize=11.0, fontweight="bold")
+    ax_d.legend(loc="upper right", fontsize=8.3, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC")
+    ax_d.set_title("d  Within-Guild Sister Distance", loc="left", fontsize=12.2, fontweight="bold", pad=7)
 
-    # --- Panel e: Quantitative Swarm Discovery Law Across All 54 Checkpoints & 6 Architectures ---
+    # --- Panel e: Parsimonious Two-Factor Scaling Across All 54 Checkpoints & 6 Runs ---
     ax_e = fig.add_subplot(gs_bot[0, 2])
     X_phi = np.array([p["phi"] for p in iss_pts], dtype=np.float64)
     Y_r2 = np.array([p["r2"] for p in iss_pts], dtype=np.float64)
@@ -634,16 +667,19 @@ def main() -> None:
     w_ols, _, _, _ = np.linalg.lstsq(A_ols, Y_r2, rcond=None)
     Y_pred = np.clip(A_ols @ w_ols, 0.0, 1.0)
     r2_fit = 1.0 - float(np.sum((Y_r2 - Y_pred) ** 2)) / float(np.sum((Y_r2 - np.mean(Y_r2)) ** 2))
+    r_pearson = float(np.corrcoef(X_phi, Y_r2)[0, 1])
 
-    Y_loao = np.zeros_like(Y_r2)
+    Y_loro = np.zeros_like(Y_r2)
     for hold_lbl in {p["label"] for p in iss_pts}:
         tr_m = np.array([p["label"] != hold_lbl for p in iss_pts])
         w_cv, _, _, _ = np.linalg.lstsq(A_ols[tr_m], Y_r2[tr_m], rcond=None)
-        Y_loao[~tr_m] = np.clip(A_ols[~tr_m] @ w_cv, 0.0, 1.0)
-    r2_loao = 1.0 - float(np.sum((Y_r2 - Y_loao) ** 2)) / float(np.sum((Y_r2 - np.mean(Y_r2)) ** 2))
+        Y_loro[~tr_m] = np.clip(A_ols[~tr_m] @ w_cv, 0.0, 1.0)
+    r2_loro = 1.0 - float(np.sum((Y_r2 - Y_loro) ** 2)) / float(np.sum((Y_r2 - np.mean(Y_r2)) ** 2))
 
-    x_grid = np.linspace(0.0, float(np.max(X_phi)) * 1.06, 100)
-    y_line = np.clip(w_ols[0] * x_grid + w_ols[1], 0.0, 0.92)
+    x_lo = max(0.0, float(-w_ols[1] / w_ols[0]))
+    x_hi = min(float(np.max(X_phi)) * 1.03, float((0.92 - w_ols[1]) / w_ols[0]))
+    x_grid = np.linspace(x_lo, x_hi, 80)
+    y_line = w_ols[0] * x_grid + w_ols[1]
     ax_e.plot(x_grid, y_line, "--", color="#1C2833", lw=1.9, zorder=2)
 
     seen_lbls = []
@@ -657,30 +693,30 @@ def main() -> None:
         )
 
     ax_e.annotate(
-        "Siloed Trap\n(No Trunk)",
-        xy=(0.048, 0.053), xytext=(0.02, 0.28),
-        fontsize=8.8, fontweight="bold", color="#A93226",
+        "128 Siloed\n(No Trunk)",
+        xy=(0.28, 0.053), xytext=(0.40, 0.16),
+        fontsize=8.6, fontweight="bold", color="#A93226",
         bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="#FADBD8", alpha=0.94),
         arrowprops=dict(arrowstyle="->", color="#A93226", lw=1.1),
     )
     ax_e.text(
-        0.015, 0.935,
-        f"$R^2 = {r2_fit:.2f}$ ($r = 0.92$)\nZero-Shot CV $R^2 = {r2_loao:.2f}$",
-        ha="left", va="top", fontsize=9.5, fontweight="bold", color="#085846",
+        0.03, 0.935,
+        f"$R^2 = {r2_fit:.2f}$ ($r = {r_pearson:.2f}$)\nLeave-One-Run-Out $R^2 = {r2_loro:.2f}$",
+        ha="left", va="top", fontsize=9.2, fontweight="bold", color="#085846",
         bbox=dict(boxstyle="round,pad=0.22", fc="#E8F8F5", ec="#A3E4D7", alpha=0.96),
         zorder=6,
     )
 
-    ax_e.set_xlim(0.0, float(np.max(X_phi)) * 1.08)
+    ax_e.set_xlim(0.0, 1.06)
     ax_e.set_ylim(-0.02, 0.98)
     ax_e.tick_params(axis="both", labelsize=10.3)
     ax_e.spines["top"].set_visible(False)
     ax_e.spines["right"].set_visible(False)
-    ax_e.set_xlabel("Phylogenetic Index $\\Phi_{\\mathrm{ISS}}(t)$", fontsize=11.4, fontweight="bold")
-    ax_e.set_ylabel("Collective Law $R^2(t)$", fontsize=11.2, fontweight="bold")
-    ax_e.legend(loc="lower right", fontsize=8.6, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC",
+    ax_e.set_xlabel("Two-Factor Index $\\mathcal{C}_{\\mathrm{trunk}}\\,\\tanh(\\|\\Delta W\\|_F / 3)$", fontsize=10.8, fontweight="bold")
+    ax_e.set_ylabel("Cumulative Best Law $R^2_{\\max}(t)$", fontsize=11.0, fontweight="bold")
+    ax_e.legend(loc="lower right", fontsize=8.4, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC",
                 handletextpad=0.3, borderpad=0.35)
-    ax_e.set_title("e  Swarm Law (54 Checkpoints)", loc="left", fontsize=12.4, fontweight="bold", pad=7)
+    ax_e.set_title("e  Two-Factor Scaling (54 Checkpoints)", loc="left", fontsize=12.2, fontweight="bold", pad=7)
 
     out_prefix = "figures/Fig_LoRA_Phylogenetic_Trees_128_and_256"
     fig.savefig(f"{out_prefix}.png", dpi=240)

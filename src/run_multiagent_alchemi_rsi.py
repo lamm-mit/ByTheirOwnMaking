@@ -1030,11 +1030,8 @@ def run_microscopist_agent(
         "  `s['pos']`: (N,3) coords; `s['frac']`: (N,3) in [0,1); `s['cell']`: (3,3) cell\n"
         "  `s['r_cov']`, `s['b0_atom']`, `s['g0_atom']`, `s['z_nums']`: (N,) atomic properties\n"
         "  `s['a0_ref']`: float lattice constant; `s['n_sites_ideal']` (108 FCC, 128 BCC); `s['n_atoms']`: int; `s['strain_6']`: (6,)\n"
-        "Target an unresolved 3D microscopic mechanism: e.g. shortest-bond core compression `np.min(s['dist_mat'])/s['a0_ref']` "
-        "or repulsive pair count `< 0.66*a0` (interstitials), coordination-number variance `np.std(np.sum(d < 0.82*a0, axis=1))` "
-        "(clustered divacancies/voids & planar stacking faults where N==N_ideal!), nearest-neighbor chemical radius/modulus difference "
-        "`np.sum((d < 0.85*a0) * np.abs(r[:,None]-r[None,:])) / (np.sum(d < 0.85*a0)+1.0)` (chemical SRO!), or finite-strain "
-        "triaxiality/det(F). Avoid `np.mean` on potentially empty boolean slices; return a single finite `float`."
+        "Target an unresolved 3D microscopic mechanism from the raw structural dictionary above without functional-form hints. "
+        "Avoid `np.mean` on potentially empty boolean slices; return a single finite `float`."
     )
 
     rollouts = batched_chat_generate(model, tokenizer, [prompt] * n_rollouts, prefill=DESC_PREFILL, max_new_tokens=175, temperature=0.84)
