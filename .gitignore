@@ -15,6 +15,7 @@ source/
 figures/Fig_perplexity_milestones*
 figures/Fig_discovery_regime_overview*
 figures/Fig_rings_grow_as_perplexity_falls*
+figures/social_media/
 results/scaling_checkpoints/
 
 # LaTeX & Python build artifacts
