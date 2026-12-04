@@ -68,10 +68,9 @@ def v456_row(d: dict, k: str, use_last8: bool = False):
         r2_primary = float(end["law_r2"])
     r2_l8 = float(np.mean([float(x["law_r2"]) for x in act[-8:]])) if use_last8 else None
     r2_pk = max(float(x["law_r2"]) for x in act)
-    n_disc = len(d[k].get("discovered_descriptors", [])) + len(d[k].get("discovered_invariants", []))
     rf = refit_db[k]
-    r2_refit = float(rf["refit_r2_3d"]) if n_disc > 0 else None
-    law_nmae_refit = float(rf["refit_nmae_3d"]) if n_disc > 0 else None
+    r2_refit = float(rf["refit_r2_3d"])
+    law_nmae_refit = float(rf["refit_nmae_3d"])
     return r2_primary, r2_l8, r2_pk, r2_refit, sv_end, sv_min, neu_nmae, law_nmae_refit
 
 
@@ -222,6 +221,8 @@ for r_i, row in enumerate(ROWS):
     rf_txt = f" | rf {r2_rf:.2f}" if r2_rf is not None else ""
     ax_r2.text(xmax_r + 0.02, yc, f"{r2_prim:.2f} (pk {r2_pk:.2f}{rf_txt})", ha="left", va="center", fontsize=7.5, color="#1C2833")
 
+ax_r2.axvline(0.4944, color="#5D6D7E", ls=":", lw=1.15, alpha=0.80, zorder=2)
+ax_r2.text(0.502, -0.52, "0-term refit 0.494", fontsize=7.0, color="#34495E", fontstyle="italic")
 ax_r2.set_xlim(0.0, 1.25)
 ax_r2.set_yticks([])
 ax_r2.spines["top"].set_visible(False)

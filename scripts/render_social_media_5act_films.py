@@ -231,7 +231,6 @@ def blend_with_bg(hex_col: str, bg_hex: str, weight_fg: float) -> tuple[float, f
 def load_all_movie_data() -> dict[str, Any]:
     pkl_candidates = [
         "results/swarm_splits_840.pkl",
-        "/Users/mbuehler/.gemini/antigravity/brain/e72a6720-6817-4ffa-b08e-26ee9bc9d89b/scratch/swarm_splits_840.pkl",
     ]
     pkl_path = next((p for p in pkl_candidates if os.path.exists(p)), None)
     if pkl_path is None:

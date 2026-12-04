@@ -238,9 +238,9 @@ def main():
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cache-dir", default="/home/mbuehler/overnight_multiagent_alchemi_20261128")
-    parser.add_argument("--v3-json", default="/home/mbuehler/overnight_multiagent_alchemi_20261128/multiagent_alchemi_v3_results.json")
-    parser.add_argument("--out-npz", default="/home/mbuehler/overnight_multiagent_alchemi_20261128/v3_lora_and_activation_geometry_s101.npz")
+    parser.add_argument("--cache-dir", default="results")
+    parser.add_argument("--v3-json", default="results/multiagent_alchemi_v3_results.json")
+    parser.add_argument("--out-npz", default="results/v3_lora_and_activation_geometry_s101.npz")
     parser.add_argument("--repo-id", default="Qwen/Qwen3-8B")
     args = parser.parse_args()
 

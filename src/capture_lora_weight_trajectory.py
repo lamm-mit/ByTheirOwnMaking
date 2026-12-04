@@ -270,7 +270,7 @@ def eval_encoded_nll(model, enc_eval: list[tuple[int, list[int]]], pad_id: int, 
 
 def main():
     t0_all = time.time()
-    out_dir = "/home/mbuehler/overnight_multiagent_alchemi_20261128"
+    out_dir = "results"
     res_json = os.path.join(out_dir, "multiagent_alchemi_rsi_results.json")
     out_npz = os.path.join(out_dir, "lora_weight_trajectory_s101.npz")
 

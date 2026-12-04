@@ -1330,8 +1330,8 @@ def run_emergent_swarm_condition(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cache-dir", default="/home/mbuehler/overnight_multiagent_alchemi_20261128")
-    parser.add_argument("--out-json", default="/home/mbuehler/overnight_multiagent_alchemi_20261128/emergent_role_differentiation_v5_results.json")
+    parser.add_argument("--cache-dir", default="results")
+    parser.add_argument("--out-json", default="results/emergent_role_differentiation_v5_results.json")
     parser.add_argument("--repo-id", default="Qwen/Qwen3-4B")
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--seed", type=int, default=101)

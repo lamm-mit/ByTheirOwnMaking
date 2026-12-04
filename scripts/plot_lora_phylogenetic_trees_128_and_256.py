@@ -502,7 +502,7 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
         -1.40, -1.37,
         f"Blind LoRA Tree ({max_gen} Split Levels)\n"
         f"NN Hemi: {100*bundle['nn_hemi_agree']:.1f}% (chance {100*bundle['rand_hemi']:.1f}%)\n"
-        f"NN Guild: {100*bundle['nn_guild_agree']:.1f}% ({100*bundle['rand_guild']:.0f}%) | $r_{{\\mathrm{{coph}}}}={bundle['r_coph_avg']:.2f}$",
+        f"NN Guild: {100*bundle['nn_guild_agree']:.1f}% ({100*bundle['rand_guild']:.1f}%) | $r_{{\\mathrm{{coph}}}}={bundle['r_coph_avg']:.2f}$",
         ha="left", va="bottom", fontsize=7.8, fontweight="bold", color="#1C2833",
         bbox=dict(boxstyle="round,pad=0.20", fc="#F8F9F9", ec="#D5D8DC", alpha=0.95),
         zorder=8,

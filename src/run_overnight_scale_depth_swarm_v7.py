@@ -1157,7 +1157,7 @@ def run_overnight_v7(
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cache-dir", default="/home/mbuehler/overnight_multiagent_alchemi_20261128")
+    ap.add_argument("--cache-dir", default="results")
     ap.add_argument("--out-json", required=True)
     ap.add_argument("--repo-id", default="Qwen/Qwen3-4B")
     ap.add_argument("--n-agents", type=int, default=128)

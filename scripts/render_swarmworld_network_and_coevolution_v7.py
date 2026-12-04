@@ -670,7 +670,7 @@ def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out
 
         ax_top.plot(xs_sub, n_sub, color="#D35400", lw=2.0, label=f"LoRA Weight Rank $N_{{\\mathrm{{eff}}}}/N$ ({n_sub[-1]:.2f})")
         ax_top.plot(xs_sub, c_sub, color="#117A65", lw=1.9, label=f"Clustering Coeff. $C(t)$ ({c_sub[-1]:.2f})")
-        ax_top.plot(xs_sub, q_sub, color="#1F618D", lw=2.0, label=f"Guild Modularity $Q(t)$ ({q_sub[-1]:+.2f})")
+        ax_top.plot(xs_sub, q_sub, color="#1F618D", lw=2.0, label=f"Composite Modularity $Q(t)$ ({q_sub[-1]:+.2f})")
         ax_top.axvline(tv, color="#7F8C8D", ls=":", lw=1.0)
         ax_top.set_xlim(0, n_rounds)
         ax_top.set_ylim(-0.08, 1.06)
@@ -708,7 +708,7 @@ def render_swarmworld_network(run_dict: dict[str, Any], net: dict[str, Any], out
                 ax_bot.axvline(pr_r, color="#E67E22", lw=0.8, alpha=0.28, zorder=1)
 
         ax_bot.plot(xs_sub, l_sub, color="#117A65", lw=2.2, label=f"Locked 280-OOD Law $R^2$ ({l_sub[-1]:.3f})")
-        ax_bot.plot(xs_sub, e_sub, color="#7D3C98", lw=1.8, ls="--", label=f"560-Supercell Extreme-OOD $R^2$ ({e_sub[-1]:.3f})")
+        ax_bot.plot(xs_sub, e_sub, color="#7D3C98", lw=1.8, ls="--", label=f"560-Supercell Extended-OOD $R^2$ ({e_sub[-1]:.3f})")
         ax_bot.axvline(tv, color="#7F8C8D", ls=":", lw=1.0)
         ax_bot.set_xlim(0, n_rounds)
         ax_bot.set_ylim(0.0, max(0.90, float(np.max(law_r2_arr)) + 0.06))

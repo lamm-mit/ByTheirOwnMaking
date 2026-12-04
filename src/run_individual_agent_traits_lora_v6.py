@@ -1491,8 +1491,8 @@ def run_individualized_swarm(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cache-dir", default="/home/mbuehler/overnight_multiagent_alchemi_20261128")
-    parser.add_argument("--out-json", default="/home/mbuehler/overnight_multiagent_alchemi_20261128/individual_64lora_64traits_v6_results.json")
+    parser.add_argument("--cache-dir", default="results")
+    parser.add_argument("--out-json", default="results/individual_64lora_64traits_v6_results.json")
     parser.add_argument("--repo-id", default="Qwen/Qwen3-4B")
     parser.add_argument("--n-agents", type=int, default=64)
     parser.add_argument("--rounds", type=int, default=6)

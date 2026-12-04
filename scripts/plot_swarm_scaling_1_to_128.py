@@ -183,7 +183,7 @@ h_unver, = ax.plot(unver["n"], unver["maesv_end"], "-.^", color=C_UNVER, lw=1.9,
 ax.annotate("N=4 No-Oracle:\n3.62 vs. 2.31 GPa", (4, unver["maesv_end"][0]), xytext=(6.8, 3.22),
             fontsize=8.0, color=C_UNVER,
             arrowprops=dict(arrowstyle="->", color=C_UNVER, lw=0.8))
-ax.annotate("For $N \\geq 16$ (with $C_0$ replay),\nneural stress plateaus at 2.15–2.53 GPa\nacross oracle & no-oracle arms",
+ax.annotate("For $N \\geq 16$ (consistent w/ $C_0$ replay),\nneural stress spans 2.15–2.57 GPa\nacross guild & no-oracle arms",
             (64, spec["maesv_end"][6]), xytext=(5.5, 1.82),
             fontsize=7.9, color="#1C2833",
             bbox=dict(boxstyle="round,pad=0.2", fc="#F8F9F9", ec="#D5D8DC"),

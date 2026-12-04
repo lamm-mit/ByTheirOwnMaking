@@ -68,8 +68,8 @@ def format_row(label_tex: str, scale_tex: str, store: dict, key: str, is_v4: boo
         refit_col = f"${rf['refit_r2_3d']:.3f}$ (${rf['refit_nmae_3d']:.3f}$)"
         sv_rf_str = f"${rf['refit_mae_stress_GPa']:.2f}$"
     else:
-        refit_col = "0 terms"
-        sv_rf_str = "---"
+        refit_col = f"${rf['refit_r2_3d']:.3f}$ (${rf['refit_nmae_3d']:.3f}$, 0 terms)"
+        sv_rf_str = f"${rf['refit_mae_stress_GPa']:.2f}$"
 
     law_sv_col = f"{sv_cv_str} / {sv_rf_str}"
 

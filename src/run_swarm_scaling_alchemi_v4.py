@@ -770,8 +770,8 @@ def run_single_swarm_point(
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cache-dir", default="/home/mbuehler/overnight_multiagent_alchemi_20261128")
-    parser.add_argument("--out-json", default="/home/mbuehler/overnight_multiagent_alchemi_20261128/swarm_scaling_1_to_128_v4_results.json")
+    parser.add_argument("--cache-dir", default="results")
+    parser.add_argument("--out-json", default="results/swarm_scaling_1_to_128_v4_results.json")
     parser.add_argument("--repo-id", default="Qwen/Qwen3-4B")
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--seed", type=int, default=101)
