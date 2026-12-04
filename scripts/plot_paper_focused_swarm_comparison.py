@@ -94,13 +94,13 @@ FEAT_COLS = [
     "Shared Orth.\nTrunk",
     "Per-Agent\nLoRA+Traits",
     "Zero Role\nHints",
-    "BIC Prune +\nSVD Trunk",
+    "BIC Prune +\nDistilled Trunk",
 ]
 
 # Build the 8 focal comparison arms and verify strict descending sort by `comp_score`
 RAW_ARMS = [
     (
-        "Deep Swarm: Bounded Trunk + 128 LoRAs + Prune",
+        "Deep Swarm: Distilled Trunk + 128 LoRAs + Prune",
         "N = 128 × 48 Rnds  (2,240 Supercells)",
         [1, 1, 1, 1, 1, 1, 1],
         *extract_metrics(v7_128x48, "overnight_v7_trunk_persr8_prune1__N128_R48_s101", 0.751, 0.461, 0.984),
@@ -108,7 +108,7 @@ RAW_ARMS = [
         True,
     ),
     (
-        "Wide Swarm: Bounded Trunk + 256 LoRAs + Prune",
+        "Wide Swarm: Distilled Trunk + 256 LoRAs + Prune",
         "N = 256 × 32 Rnds  (1,728 Supercells)",
         [1, 1, 1, 1, 1, 1, 1],
         *extract_metrics(v7_256x32, "overnight_v7_trunk_persr8_prune1__N256_R32_s101", 0.742, 0.446, 1.440),
@@ -257,7 +257,7 @@ for r_i, arm in enumerate(ARMS):
 
 ax_chk.text(
     -6.95, y_coords[0] + 0.57,
-    "OVERALL WINNERS — Self-Organizing Deep/Wide Swarms with Bounded Trunk + Personal LoRAs + BIC Pruning",
+    "OVERALL WINNERS — Self-Organizing Deep/Wide Swarms with Distilled Shared Trunk + Personal LoRAs + BIC Pruning",
     fontsize=8.5, fontweight="bold", color="#085846", clip_on=False,
 )
 ax_chk.text(
@@ -353,17 +353,22 @@ for r_i, arm in enumerate(ARMS):
     col = arm[9]
     is_win = arm[10]
 
-    ax_sc.barh([yc], [score_v], height=0.58, color=col, alpha=0.92 if is_win else 0.84, edgecolor="white", lw=0.9, zorder=3)
-    lbl_sc = f"{score_v:.1f}  (3D err {nmae_best:.2f})" if score_v > 10.0 else f"{score_v:.1f}  (baseline)"
+    ax_sc.barh([yc], [score_v], height=0.60, color=col, alpha=0.92 if is_win else 0.84, edgecolor="white", lw=0.9, zorder=3)
     ax_sc.text(
-        score_v + 1.6, yc, lbl_sc,
-        va="center", ha="left", fontsize=8.2 if is_win else 7.8,
+        score_v + 1.3, yc + 0.12, f"{score_v:.1f}",
+        va="center", ha="left", fontsize=8.5 if is_win else 8.1,
+        fontweight="bold", color=col,
+    )
+    sub_sc = f"(3D err {nmae_best:.2f})" if score_v > 10.0 else "(baseline)"
+    ax_sc.text(
+        score_v + 1.3, yc - 0.17, sub_sc,
+        va="center", ha="left", fontsize=6.9,
         fontweight="bold" if is_win else "normal",
-        color=col,
+        color=col, alpha=0.90,
     )
 
-ax_sc.set_xlim(0.0, 122.0)
-ax_sc.set_xticks([0, 25, 50, 75, 100])
+ax_sc.set_xlim(0.0, 91.5)
+ax_sc.set_xticks([0, 20, 40, 60, 80])
 ax_sc.set_yticks([])
 ax_sc.spines["top"].set_visible(False)
 ax_sc.spines["right"].set_visible(False)
@@ -384,7 +389,7 @@ h_k3 = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#E5E8E8", ma
 fig.legend(handles=[h_k1, h_k2, h_k3], loc="upper center", bbox_to_anchor=(0.54, 0.942), ncol=3, fontsize=9.0, frameon=False)
 
 fig.suptitle(
-    "Ordered Architecture Comparison on Unseen 3D Alloy Supercells — Why Bounded Shared Trunk + Personal LoRAs + Pruning Wins",
+    "Ordered Architecture Comparison on Unseen 3D Alloy Supercells — Why Distilled Shared Trunk + Personal LoRAs + Pruning Wins",
     fontsize=13.0, fontweight="bold", y=0.976,
 )
 

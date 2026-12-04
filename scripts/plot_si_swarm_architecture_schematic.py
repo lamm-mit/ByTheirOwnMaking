@@ -71,7 +71,7 @@ ax.text(
 )
 ax.text(
     50.0, 95.8,
-    "Progression from Unverified / Shared-Brain Swarms (Families I–III) and Siloed Adapters (Family IV) to Flagship Bounded-Trunk + Per-Agent LoRA + Trait Swarms (Family V)",
+    "Progression from Unverified / Shared-Brain Swarms (Families I–III) and Siloed Adapters (Family IV) to Distilled-Trunk + Per-Agent LoRA + Trait Swarms (Family V)",
     ha="center", va="center", fontsize=9.6, color="#566573",
 )
 
@@ -147,7 +147,7 @@ FAMILIES = [
         "verdict_col": "#A04000",
     },
     {
-        "title": "Family V: Bounded Trunk\n+ Personal LoRAs + Prune",
+        "title": "Family V: Distilled Trunk\n+ Personal LoRAs + Prune",
         "sub": "N = 128×48R, 256×32R (Flagship)",
         "border": "#085846",
         "bg": "#EBF7F4",
@@ -196,7 +196,7 @@ for idx_f, (xc, fam) in enumerate(zip(xs_cards, FAMILIES)):
         ax.text(xc + card_w / 2, 68.45, "Orth. Trunk $\\Delta W_1 \\oplus \\dots \\oplus \\Delta W_t$ (Unbounded)", ha="center", va="center", fontsize=6.85, fontweight="bold", color="#154360", zorder=4)
     elif tm == "svd_bounded":
         rbox(ax, xc + 1.4, 66.5, card_w - 2.8, 3.9, fc="#76D7C4", ec="#085846", lw=1.2, pad=0.12, z=3)
-        ax.text(xc + card_w / 2, 68.45, "SVD-Bounded Orth. Trunk ($\\mathrm{rank} \\leq 24$)", ha="center", va="center", fontsize=7.0, fontweight="bold", color="#06392E", zorder=4)
+        ax.text(xc + card_w / 2, 68.45, "SVD-Distilled Orth. Trunk ($\\mathrm{rank} \\leq 24$)", ha="center", va="center", fontsize=7.0, fontweight="bold", color="#06392E", zorder=4)
 
     # Personal / Specialist Adapter Sub-blocks (y = 61.4 .. 65.8)
     pm = fam["pers_mode"]
@@ -310,7 +310,7 @@ rbox(ax, x4 + 0.35, st_y + st_h - 4.8, st_w - 0.7, 4.4, fc="#085846", ec="none",
 ax.text(x4 + st_w / 2, st_y + st_h - 2.6, "4. Dual Orthogonal LoRAs", ha="center", va="center", fontsize=8.6, fontweight="bold", color="white", zorder=4)
 
 rbox(ax, x4 + 1.0, 28.2, st_w - 2.0, 8.8, fc="white", ec="#0E6E58", lw=1.05, pad=0.15, z=3)
-ax.text(x4 + st_w / 2, 35.2, "Step 4a: SVD-Bounded Trunk", ha="center", va="center", fontsize=7.5, fontweight="bold", color="#085846", zorder=4)
+ax.text(x4 + st_w / 2, 35.2, "Step 4a: SVD-Distilled Trunk", ha="center", va="center", fontsize=7.5, fontweight="bold", color="#085846", zorder=4)
 ax.text(x4 + st_w / 2, 31.4, "• Thin-QR SVD keeps top rank $\\leq 20$\n• Add $r=4$ block $\\perp V_{\\mathrm{in,ref}}, Q_{\\mathrm{trunk}}$\n• Train on frontier crystals + elite code", ha="center", va="center", fontsize=6.8, color="#1C2833", zorder=4)
 
 rbox(ax, x4 + 1.0, 18.2, st_w - 2.0, 8.9, fc="white", ec="#0E6E58", lw=1.05, pad=0.15, z=3)
