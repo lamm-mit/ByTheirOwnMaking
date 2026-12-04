@@ -1,23 +1,8 @@
 #!/usr/bin/env python3
 """
-Unfolded 13-Generation Circular LoRA Phylogenetic Trees & Quantitative Swarm Discovery Law:
+Unfolded 13-Generation Circular LoRA Phylogenetic Trees & Quantitative Swarm Discovery Law
+(High-Legibility Publication Typography — Large Trees & Large Labels, No Top Suptitle):
   `figures/Fig_LoRA_Phylogenetic_Trees_128_and_256.{png,pdf}`
-
-Layout (No top banner title, matching main.tex / SI.tex conventions):
-  - Top Row (`1 x 2` large square iTOL-style circular cladogram-phylograms, rooted at `W_0`):
-      * Panel a: `N = 128 x 48 Rounds` — Full 13-generation unfolded branching (`r(c) = r(p) + (r_tip - r(p))/(H(c)+1)`),
-                 concentric Career-Guild & Final-Guild rings, Evolutionary Uniqueness `d_sis` bars, and Inventor stars.
-      * Panel b: `N = 256 x 32 Rounds` — Full 13-generation unfolded branching across 256 LoRA brains, highlighting
-                 both inventor lineages and Round-32 scarcity-induced exaptation (`EXP genome -> MICRO role`).
-  - Bottom Row (`1 x 3` Evolutionary-to-Performance Meta-Insights):
-      * Panel c: The Baldwin Effect Over Time (`Rounds 0 -> 48`) — Roles start as plastic behavior, then compile
-                 into permanent LoRA weights (`Mantel r_M: 0.00 -> 0.824, p < 10^-4`).
-      * Panel d: Why Branching Matters for Individual Agents — Evolutionary Uniqueness (`d_sis` quartiles `Q1 -> Q4`)
-                 drives verified discovery probability from `0.0%` (crowded clone twigs) to `59.4%` (`p = 0.0001`),
-                 while `MICRO -> THEO` citations peak at intermediate cousin-clade distance (`d_Ward = 0.29 - 0.45`).
-      * Panel e: Quantitative Swarm Performance Model (`Phi_ISS`) Tested Across All `54` Checkpoints & `6` Personal-LoRA
-                 Swarm Architectures (`N = 64, 128, 256`; Siloed vs. Unpruned Trunk vs. Distilled + Pruned):
-                 `R^2 = 0.854` (`Pearson r = 0.924`; Zero-Shot Leave-One-Architecture-Out `R^2 = 0.811`).
 """
 from __future__ import annotations
 
@@ -154,11 +139,9 @@ def compute_phylo_bundle(run_dict: dict) -> dict:
     C_coph_avg = cophenetic_matrix(n_ag, Z_avg)
     r_coph_avg = float(np.corrcoef(D_corr[iu], C_coph_avg[iu])[0, 1])
 
-    # Terminal Sister-Branch Uniqueness `d_sis` (normalized UPGMA distance to closest cousin brain)
     Cc_norm = C_coph_avg / max(1e-8, float(np.max(C_coph_avg)))
     d_sis = np.min(Cc_norm + np.eye(n_ag) * 99.0, axis=1)
 
-    # Verified discovery authorship per agent (`phi_k` and `psi_m` accepted by 5-fold CV BIC)
     disc_counts = np.zeros(n_ag, dtype=int)
     for ev in net["disc_events"]:
         disc_counts[int(ev["agent_id"])] += 1
@@ -232,17 +215,13 @@ def compute_phylo_bundle(run_dict: dict) -> dict:
 
 
 def compute_54checkpoint_iss_model() -> list[dict]:
-    """
-    Evaluates the 4-factor Phylogenetic Integration-Speciation-Selection (`Phi_ISS`) model
-    across all 54 saved full-LoRA checkpoints spanning 6 architectures (`N = 64, 128, 256`).
-    """
     specs = [
-        ("N=64 Siloed LoRAs (No Trunk)",          "results/individual_64lora_notrunk_v6_results.json",       0, "#CA6F1E", "^"),
-        ("N=64 Unbounded Trunk + LoRAs",          "results/individual_64lora_64traits_v6_results.json",      1, "#5DADE2", "v"),
-        ("N=128 Siloed LoRAs (No Trunk)",         "results/individual_128lora_notrunk_10rnd_v6_results.json",0, "#A93226", "D"),
-        ("N=128 Unbounded Trunk + LoRAs",         "results/individual_128lora_trunk_10rnd_v6_results.json",  1, "#2471A3", "s"),
-        ("N=128×48R Distilled + LoRAs + Prune",   "results/overnight_v7_N128_R48_results.json",              1, "#085846", "o"),
-        ("N=256×32R Distilled + LoRAs + Prune",   "results/overnight_v7_N256_R32_results.json",              1, "#1F618D", "h"),
+        ("64 Siloed (No Trunk)",         "results/individual_64lora_notrunk_v6_results.json",       0, "#CA6F1E", "^"),
+        ("64 Trunk + LoRAs",             "results/individual_64lora_64traits_v6_results.json",      1, "#5DADE2", "v"),
+        ("128 Siloed (No Trunk)",        "results/individual_128lora_notrunk_10rnd_v6_results.json",0, "#A93226", "D"),
+        ("128 Trunk + LoRAs",            "results/individual_128lora_trunk_10rnd_v6_results.json",  1, "#2471A3", "s"),
+        ("128×48R Distilled + Prune",    "results/overnight_v7_N128_R48_results.json",              1, "#085846", "o"),
+        ("256×32R Distilled + Prune",    "results/overnight_v7_N256_R32_results.json",              1, "#1F618D", "h"),
     ]
     pts = []
     for label, fn, has_trunk, col, mk in specs:
@@ -264,13 +243,9 @@ def compute_54checkpoint_iss_model() -> list[dict]:
             Cc_norm = Cc_a / max(1e-8, float(np.max(Cc_a)))
             mean_sis = float(np.mean(np.min(Cc_norm + np.eye(n_ag) * 99.0, axis=1)))
 
-            # 1) Shared Ancestral Trunk Coupling C_trunk in [0, 1]
             c_trunk = 1.0 if has_trunk else min(1.0, (16.0 / float(n_ag)) * math.sqrt(float(t_i)))
-            # 2) Synaptic Branch Maturity M_evol = tanh(||dW||_F / 3)
             m_evol = math.tanh(mean_norm / 3.0)
-            # 3) Phylogenetic Niche Uniqueness U_phylo = (W_Neff / N) * d_sis
             u_phylo = w_neff_frac * mean_sis
-            # 4) Stigmergic Selection Sharpness S_board (penalizes unpruned formula clutter > 16 terms)
             n_terms = float(s.get("basis_dim", 5) - 5 + s.get("n_invariants", 0))
             s_board = 1.0 / (1.0 + max(0.0, n_terms - 16.0) / 24.0)
 
@@ -284,15 +259,10 @@ def compute_54checkpoint_iss_model() -> list[dict]:
 
 
 # ==============================================================================
-# Unfolded 13-Generation Circular Cladogram-Phylogram Renderer
+# Large, High-Legibility Unfolded 13-Generation Circular Phylogram Renderer
 # ==============================================================================
 
 def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str: str) -> None:
-    """
-    Uses exact top-down recursive cladogram spacing `r(c) = r(p) + (r_tip - r(p)) / (H(c) + 1)`
-    so ALL 13 hierarchical branching generations (`Kingdom -> Guild -> Sub-Guild -> Tribe -> Sister`)
-    unfold across the entire radial disk without Ward root-variance compression!
-    """
     n_ag = bundle["n_ag"]
     Z = bundle["Z_ward"]
     leaf_order = bundle["leaf_order"]
@@ -304,11 +274,11 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
     act_hubs = sorted(net["active_hub_agents_t"][-1])
     hub_scores = net["cum_hub"][-1]
 
-    deg_start, deg_end = 15.5, 344.5
+    # 36-degree right-hand opening so large 9.2pt ring labels fit cleanly inside tight xlim!
+    deg_start, deg_end = 18.0, 342.0
     leaf_degs = np.linspace(deg_start, deg_end, n_ag, endpoint=True)
     leaf_pos_deg = {leaf_id: float(leaf_degs[pos_k]) for pos_k, leaf_id in enumerate(leaf_order)}
 
-    # 1) Bottom-up pass: compute exact topological remaining height `H(nid)` and angular midpoints
     H_rem: dict[int, int] = {i: 0 for i in range(n_ag)}
     node_deg: dict[int, float] = {i: leaf_pos_deg[i] for i in range(n_ag)}
     node_desc_roles: dict[int, set[str]] = {i: {career_roles[i]} for i in range(n_ag)}
@@ -324,8 +294,7 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
         node_deg[nid] = 0.5 * (node_deg[c1] + node_deg[c2])
         node_desc_roles[nid] = node_desc_roles[c1] | node_desc_roles[c2]
 
-    # 2) Top-down pass: unfold EVERY branching generation smoothly from `r_root = 0.105` to `r_tip = 0.955`!
-    r_root, r_tip = 0.105, 0.955
+    r_root, r_tip = 0.115, 0.960
     root_nid = n_ag + len(Z) - 1
     node_r: dict[int, float] = {root_nid: r_root}
 
@@ -336,7 +305,6 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
             if ch < n_ag:
                 node_r[ch] = r_tip
             else:
-                # Blend 80% even topological step + 20% local metric contrast so sub-clades breathe naturally!
                 node_r[ch] = rp + (r_tip - rp) / float(H_rem[ch] + 1.05)
 
     def clade_color(nid: int) -> str:
@@ -344,17 +312,15 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
         if len(rs) == 1:
             return ROLE_COLORS[next(iter(rs))]
         if "EXP" not in rs:
-            return "#146C78"  # Synthesis Kingdom (MICRO + THEO + PRED)
-        return "#34495E"      # Basal Ancestor
+            return "#146C78"
+        return "#34495E"
 
-    # Subtle concentric generation guide circles (`Gen 3, Gen 6, Gen 9, Tips`)
-    for r_g in (0.28, 0.50, 0.73, r_tip):
+    for r_g in (0.30, 0.52, 0.74, r_tip):
         th = np.deg2rad(np.linspace(deg_start, deg_end, 180))
-        ax.plot(r_g * np.cos(th), r_g * np.sin(th), color="#EAEEF2", lw=0.75, ls=":", zorder=0)
+        ax.plot(r_g * np.cos(th), r_g * np.sin(th), color="#E6EBF0", lw=0.9, ls=":", zorder=0)
 
-    # Stem from W_0 (0,0) to first basal bifurcation
     th_root = math.radians(node_deg[root_nid])
-    ax.plot([0.0, r_root * math.cos(th_root)], [0.0, r_root * math.sin(th_root)], color="#1C2833", lw=2.0, zorder=3)
+    ax.plot([0.0, r_root * math.cos(th_root)], [0.0, r_root * math.sin(th_root)], color="#1C2833", lw=2.3, zorder=3)
 
     segs_deep, cols_deep = [], []
     segs_mid, cols_mid = [], []
@@ -370,8 +336,8 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
         n_arc = max(4, int((d2 - d1) / 1.6) + 2)
         arc_rads = np.deg2rad(np.linspace(d1, d2, n_arc))
         arc_pts = np.column_stack([rn * np.cos(arc_rads), rn * np.sin(arc_rads)])
-        target_s = segs_deep if rn < 0.42 else (segs_mid if rn < 0.74 else segs_tip)
-        target_c = cols_deep if rn < 0.42 else (cols_mid if rn < 0.74 else cols_tip)
+        target_s = segs_deep if rn < 0.44 else (segs_mid if rn < 0.74 else segs_tip)
+        target_c = cols_deep if rn < 0.44 else (cols_mid if rn < 0.74 else cols_tip)
 
         for k_pt in range(len(arc_pts) - 1):
             target_s.append([arc_pts[k_pt], arc_pts[k_pt + 1]])
@@ -382,19 +348,19 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
             rad_c = math.radians(node_deg[ch])
             seg = [[rn * math.cos(rad_c), rn * math.sin(rad_c)], [rc * math.cos(rad_c), rc * math.sin(rad_c)]]
             col_c = clade_color(ch)
-            ts = segs_deep if rn < 0.42 else (segs_mid if rn < 0.74 else segs_tip)
-            tc = cols_deep if rn < 0.42 else (cols_mid if rn < 0.74 else cols_tip)
+            ts = segs_deep if rn < 0.44 else (segs_mid if rn < 0.74 else segs_tip)
+            tc = cols_deep if rn < 0.44 else (cols_mid if rn < 0.74 else cols_tip)
             ts.append(seg)
             tc.append(col_c)
 
-    scale_lw = 1.0 if n_ag <= 128 else 0.76
-    ax.add_collection(LineCollection(segs_tip,  colors=cols_tip,  linewidths=0.85 * scale_lw, alpha=0.88, zorder=2))
-    ax.add_collection(LineCollection(segs_mid,  colors=cols_mid,  linewidths=1.25 * scale_lw, alpha=0.92, zorder=3))
-    ax.add_collection(LineCollection(segs_deep, colors=cols_deep, linewidths=1.95 * scale_lw, alpha=0.96, zorder=3))
+    scale_lw = 1.08 if n_ag <= 128 else 0.84
+    ax.add_collection(LineCollection(segs_tip,  colors=cols_tip,  linewidths=0.95 * scale_lw, alpha=0.90, zorder=2))
+    ax.add_collection(LineCollection(segs_mid,  colors=cols_mid,  linewidths=1.40 * scale_lw, alpha=0.93, zorder=3))
+    ax.add_collection(LineCollection(segs_deep, colors=cols_deep, linewidths=2.20 * scale_lw, alpha=0.97, zorder=3))
 
-    # Central LUCA Ancestor Badge (`W_0`)
-    ax.add_patch(Circle((0.0, 0.0), 0.082, facecolor="#1C2833", edgecolor="white", lw=1.2, zorder=6))
-    ax.text(0.0, 0.0, "$W_0$", ha="center", va="center", fontsize=8.2, fontweight="bold", color="white", zorder=7)
+    # Larger Central LUCA Ancestor Badge (`W_0`)
+    ax.add_patch(Circle((0.0, 0.0), 0.102, facecolor="#1C2833", edgecolor="white", lw=1.4, zorder=6))
+    ax.text(0.0, 0.0, "$W_0$", ha="center", va="center", fontsize=10.6, fontweight="bold", color="white", zorder=7)
 
     # --- Concentric iTOL Perimeter Rings + Evolutionary Uniqueness Bars + Inventor Stars ---
     d_step = (deg_end - deg_start) / max(1, n_ag - 1)
@@ -402,124 +368,122 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
     wedges_r1, cols_r1 = [], []
     wedges_r2, cols_r2 = [], []
     bar_segs, bar_cols = [], []
-    inv_x, inv_y, inv_cols = [], [], []
+    inv_x, inv_y = [], []
 
     sis_min, sis_max = float(np.min(d_sis)), float(np.max(d_sis))
     for pos_k, aid in enumerate(leaf_order):
         dg = float(leaf_degs[pos_k])
-        wedges_r1.append(Wedge((0.0, 0.0), 1.042, dg - half_w, dg + half_w, width=0.062))
+        wedges_r1.append(Wedge((0.0, 0.0), 1.048, dg - half_w, dg + half_w, width=0.068))
         cols_r1.append(ROLE_COLORS[career_roles[aid]])
 
-        wedges_r2.append(Wedge((0.0, 0.0), 1.116, dg - half_w, dg + half_w, width=0.062))
+        wedges_r2.append(Wedge((0.0, 0.0), 1.126, dg - half_w, dg + half_w, width=0.068))
         cols_r2.append(ROLE_COLORS[final_roles[aid]])
 
-        # Bar length = Normalized Sister-Branch Uniqueness `d_sis` (visually contrasts clone twigs vs deep specialists!)
         rad = math.radians(dg)
-        r_b0 = 1.132
+        r_b0 = 1.140
         u_rel = (float(d_sis[aid]) - 0.82 * sis_min) / max(1e-6, sis_max - 0.82 * sis_min)
-        r_b1 = r_b0 + 0.185 * max(0.08, u_rel)
+        r_b1 = r_b0 + 0.165 * max(0.08, u_rel)
         bar_segs.append([[r_b0 * math.cos(rad), r_b0 * math.sin(rad)], [r_b1 * math.cos(rad), r_b1 * math.sin(rad)]])
         bar_cols.append(ROLE_COLORS[career_roles[aid]] if disc_counts[aid] > 0 else "#B2BABB")
 
         if disc_counts[aid] > 0:
-            inv_x.append((r_b1 + 0.022) * math.cos(rad))
-            inv_y.append((r_b1 + 0.022) * math.sin(rad))
-            inv_cols.append("#F39C12" if aid not in act_hubs else ROLE_COLORS[final_roles[aid]])
+            inv_x.append((r_b1 + 0.024) * math.cos(rad))
+            inv_y.append((r_b1 + 0.024) * math.sin(rad))
 
     ax.add_collection(PatchCollection(wedges_r1, facecolors=cols_r1, edgecolors="none", zorder=4))
     ax.add_collection(PatchCollection(wedges_r2, facecolors=cols_r2, edgecolors="none", zorder=4))
-    ax.add_collection(LineCollection(bar_segs, colors=bar_cols, linewidths=1.55 if n_ag <= 128 else 0.90, alpha=0.92, zorder=4))
+    ax.add_collection(LineCollection(bar_segs, colors=bar_cols, linewidths=1.75 if n_ag <= 128 else 1.02, alpha=0.92, zorder=4))
 
-    # Plot Gold Dots on ALL Verified Inventors + Bold Diamonds on Surviving Active Hubs!
     if inv_x:
-        ax.scatter(inv_x, inv_y, s=16 if n_ag <= 128 else 11, marker="o", c="#F39C12", edgecolors="#7E5109", lw=0.45, zorder=6)
+        ax.scatter(inv_x, inv_y, s=24 if n_ag <= 128 else 16, marker="o", c="#F39C12", edgecolors="#7E5109", lw=0.55, zorder=6)
 
     if act_hubs:
         hub_rads = [math.radians(leaf_pos_deg[i]) for i in act_hubs]
         r_mk = [
-            1.132 + 0.185 * max(0.08, (float(d_sis[i]) - 0.82 * sis_min) / max(1e-6, sis_max - 0.82 * sis_min)) + 0.032
+            1.140 + 0.165 * max(0.08, (float(d_sis[i]) - 0.82 * sis_min) / max(1e-6, sis_max - 0.82 * sis_min)) + 0.032
             for i in act_hubs
         ]
         hx = [rm * math.cos(rd) for rm, rd in zip(r_mk, hub_rads)]
         hy = [rm * math.sin(rd) for rm, rd in zip(r_mk, hub_rads)]
         ax.scatter(
-            hx, hy, s=48 if n_ag <= 128 else 40, marker="D",
+            hx, hy, s=68 if n_ag <= 128 else 56, marker="D",
             c=[ROLE_COLORS[final_roles[i]] for i in act_hubs],
-            edgecolors="#1C2833", linewidths=1.0, zorder=7,
+            edgecolors="#1C2833", linewidths=1.15, zorder=7,
         )
         ranked_hubs = sorted(act_hubs, key=lambda i: float(hub_scores[i]), reverse=True)
         chosen_lbls: list[int] = []
         for aid in ranked_hubs:
             dg_a = leaf_pos_deg[aid]
-            if all(abs(dg_a - leaf_pos_deg[prev]) >= 15.0 for prev in chosen_lbls):
+            if all(abs(dg_a - leaf_pos_deg[prev]) >= 22.0 for prev in chosen_lbls):
                 chosen_lbls.append(aid)
-            if len(chosen_lbls) >= 6:
+            if len(chosen_lbls) >= 5:
                 break
         for aid in chosen_lbls:
             dg_a = leaf_pos_deg[aid]
             rad_a = math.radians(dg_a)
-            r_lbl = 1.39
-            tx, ty = r_lbl * math.cos(rad_a), r_lbl * math.sin(rad_a)
-            ha_v = "left" if math.cos(rad_a) >= 0 else "right"
+            r_lbl = 1.355
+            tx = float(np.clip(r_lbl * math.cos(rad_a), -1.32, 1.32))
+            ty = float(np.clip(r_lbl * math.sin(rad_a), -1.29, 1.29))
+            ha_v = "left" if math.cos(rad_a) >= 0.15 else ("right" if math.cos(rad_a) <= -0.15 else "center")
             ax.text(
                 tx, ty, f"#{aid}",
-                ha=ha_v, va="center", fontsize=7.3, fontweight="bold", color="#1C2833",
-                bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="#BDC3C7", alpha=0.90),
+                ha=ha_v, va="center", fontsize=9.2, fontweight="bold", color="#1C2833",
+                bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#BDC3C7", alpha=0.92),
                 zorder=8,
             )
 
-    # Right-hand 31-degree wedge key
-    ax.plot([1.010, 1.168], [ 0.035,  0.095], color="#7F8C8D", lw=0.75)
-    ax.text(1.180,  0.095, "Inner: Career Guild", ha="left", va="center", fontsize=6.8, fontweight="bold", color="#34495E")
-    ax.plot([1.085, 1.168], [ 0.000,  0.000], color="#7F8C8D", lw=0.75)
-    ax.text(1.180,  0.000, "Outer: Final Guild", ha="left", va="center", fontsize=6.8, fontweight="bold", color="#34495E")
-    ax.plot([1.140, 1.168], [-0.045, -0.095], color="#7F8C8D", lw=0.75)
-    ax.text(1.180, -0.095, "Bars: Uniqueness $d_{\\mathrm{sis}}$", ha="left", va="center", fontsize=6.8, fontweight="bold", color="#34495E")
+    # Perfectly aligned right-hand wedge callouts (all text left-aligned at x = 1.180, zero tick crossings!)
+    ax.plot([1.015, 1.168], [ 0.065,  0.130], color="#7F8C8D", lw=1.0)
+    ax.text(1.180,  0.130, "Inner: Career", ha="left", va="center", fontsize=9.2, fontweight="bold", color="#2C3E50")
+    ax.plot([1.095, 1.168], [ 0.000,  0.000], color="#7F8C8D", lw=1.0)
+    ax.text(1.180,  0.000, "Outer: Final", ha="left", va="center", fontsize=9.2, fontweight="bold", color="#2C3E50")
+    ax.plot([1.142, 1.168], [-0.095, -0.130], color="#7F8C8D", lw=1.0)
+    ax.text(1.180, -0.130, "Bars: $d_{\\mathrm{sis}}$", ha="left", va="center", fontsize=9.2, fontweight="bold", color="#2C3E50")
 
     if n_ag > 128:
         ax.annotate(
-            "Scarcity Exaptation\n(EXP genome $\\to$ MICRO)",
-            xy=(-0.94, 0.62), xytext=(-1.49, 1.19),
-            fontsize=7.0, fontweight="bold", color="#117A65",
-            bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#A3E4D7", alpha=0.93),
-            arrowprops=dict(arrowstyle="->", color="#117A65", lw=0.95),
+            "Scarcity Exaptation\n(EXP $\\to$ MICRO)",
+            xy=(-0.92, 0.64), xytext=(-1.39, 1.19),
+            fontsize=8.8, fontweight="bold", color="#117A65",
+            bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="#A3E4D7", alpha=0.94),
+            arrowprops=dict(arrowstyle="->", color="#117A65", lw=1.15),
             zorder=8,
         )
 
     max_gen = int(H_rem[root_nid])
     ax.text(
-        -1.48, -1.41,
-        f"Unfolded {max_gen}-Gen LoRA Phylogeny:\n"
-        f"• Hemisphere purity: {100*bundle['hemi_purity']:.1f}% (rand {100*bundle['rand_hemi']:.0f}%)\n"
-        f"• 4-Guild sister purity: {100*bundle['guild_purity']:.1f}% (rand {100*bundle['rand_guild']:.0f}%)\n"
-        f"• Ultrametric $r_{{\\mathrm{{coph}}}} = {bundle['r_coph_avg']:.2f}$",
-        ha="left", va="bottom", fontsize=7.2, color="#1C2833",
-        bbox=dict(boxstyle="round,pad=0.25", fc="#F8F9F9", ec="#D5D8DC", alpha=0.94),
+        -1.39, -1.36,
+        f"{max_gen}-Gen Blind LoRA Tree\n"
+        f"Hemisphere: {100*bundle['hemi_purity']:.1f}%\n"
+        f"4-Guild: {100*bundle['guild_purity']:.1f}% | $r_{{\\mathrm{{coph}}}}={bundle['r_coph_avg']:.2f}$",
+        ha="left", va="bottom", fontsize=8.8, fontweight="bold", color="#1C2833",
+        bbox=dict(boxstyle="round,pad=0.24", fc="#F8F9F9", ec="#D5D8DC", alpha=0.95),
         zorder=8,
     )
 
     leg_handles = [
-        plt.Line2D([0], [0], marker="s", color="w", markerfacecolor=ROLE_COLORS[g], markersize=6.8, label=g)
+        plt.Line2D([0], [0], marker="s", color="w", markerfacecolor=ROLE_COLORS[g], markersize=8.2, label=g)
         for g in ROLE_ORDER
     ] + [
-        plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#F39C12", markeredgecolor="#7E5109", markersize=5.6, label="Inventor"),
-        plt.Line2D([0], [0], marker="D", color="w", markerfacecolor="#117A65", markeredgecolor="#1C2833", markersize=6.0, label="Surviving Hub"),
+        plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#F39C12", markeredgecolor="#7E5109", markersize=7.0, label="Inventor"),
+        plt.Line2D([0], [0], marker="D", color="w", markerfacecolor="#117A65", markeredgecolor="#1C2833", markersize=7.4, label="Hub"),
     ]
     ax.legend(
-        handles=leg_handles, loc="lower right", bbox_to_anchor=(0.998, 0.004), ncol=3,
-        fontsize=6.8, frameon=True, facecolor="white", framealpha=0.94, edgecolor="#D5D8DC",
-        handletextpad=0.25, columnspacing=0.55,
+        handles=leg_handles, loc="lower right", bbox_to_anchor=(1.00, 0.002), ncol=2,
+        fontsize=8.6, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC",
+        handletextpad=0.28, columnspacing=0.60, labelspacing=0.28,
     )
 
     ax.set_aspect("equal")
-    ax.set_xlim(-1.52, 1.58)
-    ax.set_ylim(-1.45, 1.45)
+    # Tight bounds so the circular trees fill ~35% larger physical diameter!
+    ax.set_xlim(-1.41, 1.50)
+    ax.set_ylim(-1.38, 1.36)
     ax.axis("off")
-    ax.set_title(f"{panel_lbl}  {title_str}", loc="left", fontsize=10.5, fontweight="bold", pad=4)
+    ax.set_title(f"{panel_lbl}  {title_str}", loc="left", fontsize=13.0, fontweight="bold", pad=5)
 
 
 # ==============================================================================
-# Main 5-Panel Master Plate (Top: 2 Unfolded Circular Trees | Bottom: 3 Discovery-Law Panels)
+# Main 5-Panel Master Plate (Large Trees + Large Publication Typography)
 # ==============================================================================
 
 def main() -> None:
@@ -530,56 +494,58 @@ def main() -> None:
     b256 = compute_phylo_bundle(r256)
     iss_pts = compute_54checkpoint_iss_model()
 
-    fig = plt.figure(figsize=(18.2, 12.8), dpi=230)
-    gs_outer = fig.add_gridspec(2, 1, height_ratios=[1.56, 1.0], hspace=0.20, left=0.045, right=0.980, top=0.958, bottom=0.060)
-    gs_top = gs_outer[0].subgridspec(1, 2, wspace=0.08)
-    gs_bot = gs_outer[1].subgridspec(1, 3, width_ratios=[1.05, 1.02, 1.08], wspace=0.25)
+    # Compact 15.6 x 13.0 canvas so fonts render 40-50% larger when placed at 1.0\textwidth in LaTeX!
+    fig = plt.figure(figsize=(15.6, 13.0), dpi=240)
+    gs_outer = fig.add_gridspec(2, 1, height_ratios=[1.72, 1.0], hspace=0.18, left=0.052, right=0.985, top=0.962, bottom=0.065)
+    gs_top = gs_outer[0].subgridspec(1, 2, wspace=0.03)
+    gs_bot = gs_outer[1].subgridspec(1, 3, width_ratios=[1.05, 1.00, 1.08], wspace=0.26)
 
-    # --- Panel a & Panel b: Unfolded 13-Generation Circular LoRA Trees ---
+    # --- Panel a & Panel b: Large Unfolded 13-Generation Circular LoRA Trees ---
     ax_a = fig.add_subplot(gs_top[0, 0])
     ax_b = fig.add_subplot(gs_top[0, 1])
-    draw_unfolded_circular_phylogram(ax_a, b128, "a", "128-Agent LoRA Phylogenetic Tree (13 Branching Generations, 48 Rnds)")
-    draw_unfolded_circular_phylogram(ax_b, b256, "b", "256-Agent LoRA Phylogenetic Tree (13 Branching Generations, 32 Rnds)")
+    draw_unfolded_circular_phylogram(ax_a, b128, "a", "128-Agent LoRA Tree (13 Gens, 48 Rnds)")
+    draw_unfolded_circular_phylogram(ax_b, b256, "b", "256-Agent LoRA Tree (13 Gens, 32 Rnds)")
 
     # --- Panel c: The Baldwin Effect Over Time (`Rounds 0 -> 48`) ---
     ax_c = fig.add_subplot(gs_bot[0, 0])
-    ax_c.axhspan(-0.04, 0.04, color="#BDC3C7", alpha=0.26, zorder=0, label="Random Null ($r_M \\approx 0$)")
+    ax_c.axhspan(-0.04, 0.04, color="#BDC3C7", alpha=0.26, zorder=0, label="Null ($r_M \\approx 0$)")
     ax_c.axvspan(0, 20, color="#FEF9E7", alpha=0.45, zorder=0)
     ax_c.axvspan(20, 49.5, color="#E8F8F5", alpha=0.45, zorder=0)
 
-    ax_c.plot(b128["t_rounds"], b128["t_coph"], "--s", color="#5D6D7E", lw=1.5, ms=4.2, alpha=0.85,
-              label="Tree Ultrametricity $r_{\\mathrm{coph}}(t)$ ($0.90\\text{–}0.98$)")
-    ax_c.plot(b128["t_rounds"], b128["t_mantel"], "-o", color="#085846", lw=2.35, ms=5.5, zorder=5,
-              label="Weight–Role Alignment $r_M(t)$, $N=128$ ($0 \\to 0.824$)")
-    ax_c.plot(b256["t_rounds"], b256["t_mantel"], "-^", color="#1F618D", lw=2.0, ms=5.2, zorder=4,
-              label="Weight–Role Alignment $r_M(t)$, $N=256$ (Peak $0.486$)")
+    ax_c.plot(b128["t_rounds"], b128["t_coph"], "--s", color="#5D6D7E", lw=1.8, ms=5.0, alpha=0.88,
+              label="Tree Fidelity $r_{\\mathrm{coph}}$ ($0.90\\text{–}0.98$)")
+    ax_c.plot(b128["t_rounds"], b128["t_mantel"], "-o", color="#085846", lw=2.6, ms=6.2, zorder=5,
+              label="$N=128\\times 48\\mathrm{R}$ ($0 \\to 0.824$)")
+    ax_c.plot(b256["t_rounds"], b256["t_mantel"], "-^", color="#1F618D", lw=2.2, ms=6.0, zorder=4,
+              label="$N=256\\times 32\\mathrm{R}$ (Peak $0.486$)")
 
-    ax_c.text(10.0, 0.74, "Phase I: Behavioral Plasticity\n(Fast trait/scarcity sorting)", ha="center", va="center",
-              fontsize=7.3, fontweight="bold", color="#7E5109",
-              bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#F5CBA7", alpha=0.92))
-    ax_c.text(33.5, 0.74, "Phase II: Genetic Assimilation\n(Roles compile into $\\Delta W_i$)", ha="center", va="center",
-              fontsize=7.3, fontweight="bold", color="#085846",
-              bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#A3E4D7", alpha=0.92))
+    ax_c.text(10.0, 0.75, "Phase I:\nPlastic Behavior", ha="center", va="center",
+              fontsize=9.1, fontweight="bold", color="#7E5109",
+              bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="#F5CBA7", alpha=0.93))
+    ax_c.text(33.2, 0.75, "Phase II:\nBaldwin Assimilation", ha="center", va="center",
+              fontsize=9.1, fontweight="bold", color="#085846",
+              bbox=dict(boxstyle="round,pad=0.20", fc="white", ec="#A3E4D7", alpha=0.93))
 
     ax_c.annotate(
-        "$r_M = 0.824$\n($p < 10^{-4}$)",
-        xy=(48, b128["t_mantel"][-1]), xytext=(39.2, 0.56),
-        fontsize=7.5, fontweight="bold", color="#085846",
-        bbox=dict(boxstyle="round,pad=0.13", fc="white", ec="none", alpha=0.90),
-        arrowprops=dict(arrowstyle="->", color="#085846", lw=1.0, shrinkB=3),
+        "$r_M = 0.824$",
+        xy=(48, b128["t_mantel"][-1]), xytext=(36.2, 0.54),
+        fontsize=9.4, fontweight="bold", color="#085846",
+        bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.90),
+        arrowprops=dict(arrowstyle="->", color="#085846", lw=1.2, shrinkB=3),
     )
     ax_c.set_xlim(0, 49.5)
-    ax_c.set_ylim(-0.06, 1.05)
+    ax_c.set_ylim(-0.07, 1.07)
+    ax_c.tick_params(axis="both", labelsize=10.3)
     ax_c.spines["top"].set_visible(False)
     ax_c.spines["right"].set_visible(False)
-    ax_c.set_xlabel("Discovery Round $t$ (Saved LoRA Checkpoints)", fontsize=8.7)
-    ax_c.set_ylabel("Tree–Role Alignment ($r_M, r_{\\mathrm{coph}}$)", fontsize=8.7)
-    ax_c.legend(loc="lower right", fontsize=6.85, frameon=True, facecolor="white", framealpha=0.94, edgecolor="#D5D8DC")
-    ax_c.set_title("c  Baldwin Assimilation: Behavior Compiles Into Weights", loc="left", fontsize=9.8, fontweight="bold", pad=6)
+    ax_c.set_xlabel("Discovery Round $t$", fontsize=11.4, fontweight="bold")
+    ax_c.set_ylabel("Tree–Role Alignment ($r_M, r_{\\mathrm{coph}}$)", fontsize=11.2, fontweight="bold")
+    ax_c.legend(loc="lower right", fontsize=8.8, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC")
+    ax_c.set_title("c  Baldwin Assimilation Over Time", loc="left", fontsize=12.4, fontweight="bold", pad=7)
 
     # --- Panel d: Individual Evolutionary Uniqueness Quartiles -> Discovery Yield (`0% -> 59.4%`) ---
     ax_d = fig.add_subplot(gs_bot[0, 1])
-    q_labels = ["Q1\n(Clone\nTwigs)", "Q2\n(Close\nCousins)", "Q3\n(Distinct\nClades)", "Q4\n(Deep\nLineages)"]
+    q_labels = ["Q1\nClones", "Q2\nCousins", "Q3\nClades", "Q4\nUnique"]
     x_q = np.arange(4, dtype=np.float64)
 
     def quartile_disc_rates(bundle_obj: dict) -> np.ndarray:
@@ -595,35 +561,36 @@ def main() -> None:
     rates_128 = quartile_disc_rates(b128)
     rates_256 = quartile_disc_rates(b256)
 
-    w_bar = 0.35
-    b1 = ax_d.bar(x_q - w_bar / 2, rates_128, width=w_bar, color="#085846", alpha=0.90, edgecolor="white", lw=0.8,
-                  label="$N=128\\times 48\\mathrm{R}$ ($p = 0.0001$)")
-    b2 = ax_d.bar(x_q + w_bar / 2, rates_256, width=w_bar, color="#1F618D", alpha=0.86, edgecolor="white", lw=0.8,
-                  label="$N=256\\times 32\\mathrm{R}$ ($p = 0.0072$)")
+    w_bar = 0.37
+    b1 = ax_d.bar(x_q - w_bar / 2, rates_128, width=w_bar, color="#085846", alpha=0.92, edgecolor="white", lw=0.9,
+                  label="$N=128$ ($p = 0.0001$)")
+    b2 = ax_d.bar(x_q + w_bar / 2, rates_256, width=w_bar, color="#1F618D", alpha=0.88, edgecolor="white", lw=0.9,
+                  label="$N=256$ ($p = 0.0072$)")
 
     for rect, v in zip(b1, rates_128):
-        ax_d.text(rect.get_x() + rect.get_width() / 2, v + 1.4, f"{v:.1f}%", ha="center", va="bottom",
-                  fontsize=7.3, fontweight="bold", color="#085846")
+        ax_d.text(rect.get_x() + rect.get_width() / 2, v + 1.5, f"{v:.0f}%" if v > 0 else "0%", ha="center", va="bottom",
+                  fontsize=9.6, fontweight="bold", color="#085846")
     for rect, v in zip(b2, rates_256):
-        ax_d.text(rect.get_x() + rect.get_width() / 2, v + 1.4, f"{v:.1f}%", ha="center", va="bottom",
-                  fontsize=7.1, fontweight="bold", color="#1F618D")
+        ax_d.text(rect.get_x() + rect.get_width() / 2, v + 1.5, f"{v:.0f}%", ha="center", va="bottom",
+                  fontsize=9.4, fontweight="bold", color="#1F618D")
 
     ax_d.text(
-        0.02, 54.0,
-        "Control: Weight norm $\\|\\Delta W_i\\|_F$\nis identical ($6.31$ vs $6.36$);\nLOCATION on tree drives\nbreakthroughs, not norm!",
-        ha="left", va="top", fontsize=7.0, color="#1C2833",
+        -0.42, 55.0,
+        "Same weight norm $\\|\\Delta W_i\\|_F$\n($6.31$ vs $6.36$): tree niche\ndrives breakthroughs!",
+        ha="left", va="top", fontsize=8.9, fontweight="bold", color="#1C2833",
         bbox=dict(boxstyle="round,pad=0.22", fc="#FEF9E7", ec="#F5CBA7", alpha=0.95),
     )
 
     ax_d.set_xticks(x_q)
-    ax_d.set_xticklabels(q_labels, fontsize=8.0, fontweight="bold")
-    ax_d.set_ylim(0, 71.0)
+    ax_d.set_xticklabels(q_labels, fontsize=10.0, fontweight="bold")
+    ax_d.tick_params(axis="y", labelsize=10.3)
+    ax_d.set_ylim(0, 74.5)
     ax_d.spines["top"].set_visible(False)
     ax_d.spines["right"].set_visible(False)
-    ax_d.set_xlabel("Phylogenetic Sister-Branch Uniqueness Quartile ($d_{\\mathrm{sis}}$)", fontsize=8.6)
-    ax_d.set_ylabel("Verified Law / Probe Inventors [%]", fontsize=8.7)
-    ax_d.legend(loc="upper left", bbox_to_anchor=(0.0, 1.00), fontsize=7.0, frameon=True, facecolor="white", framealpha=0.94, edgecolor="#D5D8DC")
-    ax_d.set_title("d  Evolutionary Uniqueness Predicts Breakthroughs", loc="left", fontsize=9.8, fontweight="bold", pad=6)
+    ax_d.set_xlabel("Branch Uniqueness Quartile ($d_{\\mathrm{sis}}$)", fontsize=11.4, fontweight="bold")
+    ax_d.set_ylabel("Verified Inventors [%]", fontsize=11.2, fontweight="bold")
+    ax_d.legend(loc="upper left", bbox_to_anchor=(-0.01, 1.01), fontsize=9.1, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC")
+    ax_d.set_title("d  Unique Branches Invent Laws", loc="left", fontsize=12.4, fontweight="bold", pad=7)
 
     # --- Panel e: Quantitative Swarm Discovery Law Across All 54 Checkpoints & 6 Architectures ---
     ax_e = fig.add_subplot(gs_bot[0, 2])
@@ -634,7 +601,6 @@ def main() -> None:
     Y_pred = np.clip(A_ols @ w_ols, 0.0, 1.0)
     r2_fit = 1.0 - float(np.sum((Y_r2 - Y_pred) ** 2)) / float(np.sum((Y_r2 - np.mean(Y_r2)) ** 2))
 
-    # Leave-One-Architecture-Out Zero-Shot CV
     Y_loao = np.zeros_like(Y_r2)
     for hold_lbl in {p["label"] for p in iss_pts}:
         tr_m = np.array([p["label"] != hold_lbl for p in iss_pts])
@@ -644,7 +610,7 @@ def main() -> None:
 
     x_grid = np.linspace(0.0, float(np.max(X_phi)) * 1.06, 100)
     y_line = np.clip(w_ols[0] * x_grid + w_ols[1], 0.0, 0.92)
-    ax_e.plot(x_grid, y_line, "--", color="#1C2833", lw=1.6, zorder=2)
+    ax_e.plot(x_grid, y_line, "--", color="#1C2833", lw=1.9, zorder=2)
 
     seen_lbls = []
     for p in iss_pts:
@@ -652,40 +618,41 @@ def main() -> None:
         if lbl_arg:
             seen_lbls.append(p["label"])
         ax_e.scatter(
-            [p["phi"]], [p["r2"]], s=42, marker=p["marker"], color=p["color"],
-            edgecolors="white", linewidths=0.55, alpha=0.90, label=lbl_arg, zorder=4,
+            [p["phi"]], [p["r2"]], s=58, marker=p["marker"], color=p["color"],
+            edgecolors="white", linewidths=0.65, alpha=0.92, label=lbl_arg, zorder=4,
         )
 
     ax_e.annotate(
-        "Siloed Speciation Trap\n(No Shared Trunk: $\\mathcal{C}_{\\mathrm{trunk}} \\to 0$)",
-        xy=(0.048, 0.053), xytext=(0.085, 0.13),
-        fontsize=7.0, fontweight="bold", color="#A93226",
-        bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="#FADBD8", alpha=0.92),
-        arrowprops=dict(arrowstyle="->", color="#A93226", lw=0.9),
+        "Siloed Trap\n(No Trunk)",
+        xy=(0.048, 0.053), xytext=(0.02, 0.28),
+        fontsize=8.8, fontweight="bold", color="#A93226",
+        bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="#FADBD8", alpha=0.94),
+        arrowprops=dict(arrowstyle="->", color="#A93226", lw=1.1),
     )
     ax_e.text(
-        0.015, 0.92,
-        f"$\\widehat{{R}}^2 \\propto \\mathcal{{C}}_{{\\mathrm{{trunk}}}} \\cdot \\mathcal{{M}}_{{\\Delta W}} \\cdot \\mathcal{{U}}_{{\\mathrm{{phylo}}}} \\cdot \\mathcal{{S}}_{{\\mathrm{{board}}}}$\n"
-        f"54-Ckpt $R^2 = {r2_fit:.2f}$ ($r = 0.92$)\nZero-Shot LOAO $R^2 = {r2_loao:.2f}$",
-        ha="left", va="top", fontsize=7.2, fontweight="bold", color="#085846",
-        bbox=dict(boxstyle="round,pad=0.22", fc="#E8F8F5", ec="#A3E4D7", alpha=0.95),
+        0.015, 0.935,
+        f"$R^2 = {r2_fit:.2f}$ ($r = 0.92$)\nZero-Shot CV $R^2 = {r2_loao:.2f}$",
+        ha="left", va="top", fontsize=9.5, fontweight="bold", color="#085846",
+        bbox=dict(boxstyle="round,pad=0.22", fc="#E8F8F5", ec="#A3E4D7", alpha=0.96),
         zorder=6,
     )
 
     ax_e.set_xlim(0.0, float(np.max(X_phi)) * 1.08)
-    ax_e.set_ylim(-0.02, 0.96)
+    ax_e.set_ylim(-0.02, 0.98)
+    ax_e.tick_params(axis="both", labelsize=10.3)
     ax_e.spines["top"].set_visible(False)
     ax_e.spines["right"].set_visible(False)
-    ax_e.set_xlabel("Phylogenetic Integration–Speciation Index $\\Phi_{\\mathrm{ISS}}(t)$", fontsize=8.6)
-    ax_e.set_ylabel("Observed Collective Law $R^2(t)$", fontsize=8.7)
-    ax_e.legend(loc="lower right", fontsize=6.4, frameon=True, facecolor="white", framealpha=0.94, edgecolor="#D5D8DC")
-    ax_e.set_title("e  Predictive Swarm Law Across 54 Checkpoints (6 Swarms)", loc="left", fontsize=9.8, fontweight="bold", pad=6)
+    ax_e.set_xlabel("Phylogenetic Index $\\Phi_{\\mathrm{ISS}}(t)$", fontsize=11.4, fontweight="bold")
+    ax_e.set_ylabel("Collective Law $R^2(t)$", fontsize=11.2, fontweight="bold")
+    ax_e.legend(loc="lower right", fontsize=8.6, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC",
+                handletextpad=0.3, borderpad=0.35)
+    ax_e.set_title("e  Swarm Law (54 Checkpoints)", loc="left", fontsize=12.4, fontweight="bold", pad=7)
 
     out_prefix = "figures/Fig_LoRA_Phylogenetic_Trees_128_and_256"
-    fig.savefig(f"{out_prefix}.png", dpi=230)
+    fig.savefig(f"{out_prefix}.png", dpi=240)
     fig.savefig(f"{out_prefix}.pdf")
     plt.close(fig)
-    print(f"Saved Unfolded 5-Panel Phylogenetic & Swarm Discovery Law Plate -> {out_prefix}.{{png,pdf}}")
+    print(f"Saved High-Legibility 5-Panel Phylogenetic Figure -> {out_prefix}.{{png,pdf}}")
 
 
 if __name__ == "__main__":
