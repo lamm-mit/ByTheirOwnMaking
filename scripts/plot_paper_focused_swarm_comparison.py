@@ -353,21 +353,34 @@ for r_i, arm in enumerate(ARMS):
     col = arm[9]
     is_win = arm[10]
 
-    ax_sc.barh([yc], [score_v], height=0.60, color=col, alpha=0.92 if is_win else 0.84, edgecolor="white", lw=0.9, zorder=3)
-    ax_sc.text(
-        score_v + 1.3, yc + 0.12, f"{score_v:.1f}",
-        va="center", ha="left", fontsize=8.5 if is_win else 8.1,
-        fontweight="bold", color=col,
-    )
-    sub_sc = f"(3D err {nmae_best:.2f})" if score_v > 10.0 else "(baseline)"
-    ax_sc.text(
-        score_v + 1.3, yc - 0.17, sub_sc,
-        va="center", ha="left", fontsize=6.9,
-        fontweight="bold" if is_win else "normal",
-        color=col, alpha=0.90,
-    )
+    ax_sc.barh([yc], [score_v], height=0.62, color=col, alpha=0.92 if is_win else 0.84, edgecolor="white", lw=0.9, zorder=3)
+    if score_v > 60.0:
+        # Compact 3-line stack on long top bars so the bar fills the canvas while staying well inside the shaded box!
+        ax_sc.text(
+            score_v + 1.2, yc + 0.19, f"{score_v:.1f}",
+            va="center", ha="left", fontsize=8.4 if is_win else 8.0,
+            fontweight="bold", color=col,
+        )
+        ax_sc.text(
+            score_v + 1.2, yc - 0.10, f"(3D err\n {nmae_best:.2f})",
+            va="center", ha="left", fontsize=6.6, linespacing=0.92,
+            fontweight="bold" if is_win else "normal",
+            color=col, alpha=0.92,
+        )
+    else:
+        ax_sc.text(
+            score_v + 1.2, yc + 0.12, f"{score_v:.1f}",
+            va="center", ha="left", fontsize=8.0,
+            fontweight="bold", color=col,
+        )
+        sub_sc = f"(3D err {nmae_best:.2f})" if score_v > 10.0 else "(baseline)"
+        ax_sc.text(
+            score_v + 1.2, yc - 0.16, sub_sc,
+            va="center", ha="left", fontsize=6.8,
+            color=col, alpha=0.90,
+        )
 
-ax_sc.set_xlim(0.0, 91.5)
+ax_sc.set_xlim(0.0, 88.5)
 ax_sc.set_xticks([0, 20, 40, 60, 80])
 ax_sc.set_yticks([])
 ax_sc.spines["top"].set_visible(False)
