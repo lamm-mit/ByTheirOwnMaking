@@ -487,10 +487,10 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
     max_gen = int(H_rem[root_nid])
     ax.text(
         -1.39, -1.36,
-        f"{max_gen}-Gen Blind LoRA Tree\n"
+        f"Blind LoRA Tree ({max_gen} Split Levels)\n"
         f"Hemisphere: {100*bundle['hemi_purity']:.1f}%\n"
         f"4-Guild: {100*bundle['guild_purity']:.1f}% | $r_{{\\mathrm{{coph}}}}={bundle['r_coph_avg']:.2f}$",
-        ha="left", va="bottom", fontsize=8.8, fontweight="bold", color="#1C2833",
+        ha="left", va="bottom", fontsize=8.7, fontweight="bold", color="#1C2833",
         bbox=dict(boxstyle="round,pad=0.24", fc="#F8F9F9", ec="#D5D8DC", alpha=0.95),
         zorder=8,
     )
@@ -537,8 +537,8 @@ def main() -> None:
     # --- Panel a & Panel b: Large Unfolded 13-Generation Circular LoRA Trees ---
     ax_a = fig.add_subplot(gs_top[0, 0])
     ax_b = fig.add_subplot(gs_top[0, 1])
-    draw_unfolded_circular_phylogram(ax_a, b128, "a", "128-Agent LoRA Tree (13 Gens, 48 Rnds)")
-    draw_unfolded_circular_phylogram(ax_b, b256, "b", "256-Agent LoRA Tree (13 Gens, 32 Rnds)")
+    draw_unfolded_circular_phylogram(ax_a, b128, "a", "128-Agent LoRA Phylogeny (After 48 Rounds)")
+    draw_unfolded_circular_phylogram(ax_b, b256, "b", "256-Agent LoRA Phylogeny (After 32 Rounds)")
 
     # --- Panel c: The Baldwin Effect Over Time (`Rounds 0 -> 48`) ---
     ax_c = fig.add_subplot(gs_bot[0, 0])
