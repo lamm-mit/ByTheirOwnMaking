@@ -432,13 +432,47 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
                 zorder=8,
             )
 
-    # Perfectly aligned right-hand wedge callouts (all text left-aligned at x = 1.180, zero tick crossings!)
-    ax.plot([1.015, 1.168], [ 0.065,  0.130], color="#7F8C8D", lw=1.0)
-    ax.text(1.180,  0.130, "Inner: Career", ha="left", va="center", fontsize=9.2, fontweight="bold", color="#2C3E50")
-    ax.plot([1.095, 1.168], [ 0.000,  0.000], color="#7F8C8D", lw=1.0)
-    ax.text(1.180,  0.000, "Outer: Final", ha="left", va="center", fontsize=9.2, fontweight="bold", color="#2C3E50")
-    ax.plot([1.142, 1.168], [-0.095, -0.130], color="#7F8C8D", lw=1.0)
-    ax.text(1.180, -0.130, "Bars: $d_{\\mathrm{sis}}$", ha="left", va="center", fontsize=9.2, fontweight="bold", color="#2C3E50")
+    # Curved plain-English pointers touching the exact Spoke, Outer Ring, and Inner Ring edges!
+    from matplotlib.patches import FancyArrowPatch
+    rad_top = math.radians(deg_start)
+    rad_edge_top = math.radians(deg_start - half_w)
+    rad_edge_bot = math.radians(deg_end + half_w)
+
+    # 1) Top label -> starts from top of "Spokes" and goes cleanly up to first Spoke (zero crossing!)
+    r_sp_touch = 1.140 + 0.085
+    p_sp = FancyArrowPatch(
+        posA=(1.195, 0.195),
+        posB=(r_sp_touch * math.cos(rad_top), r_sp_touch * math.sin(rad_top)),
+        connectionstyle="arc3,rad=0.10",
+        arrowstyle="-|>,head_length=4.5,head_width=2.6",
+        color="#4A5568", lw=1.1, zorder=8,
+    )
+    ax.add_patch(p_sp)
+    ax.text(1.080, 0.135, "Spokes: Brain uniqueness", ha="left", va="center", fontsize=8.7, fontweight="bold", color="#2C3E50")
+
+    # 2) Middle label -> curves LEFTWARD (`rad = -0.20`) well clear of "Spokes" text up to Outer Ring tile!
+    r_out_touch = 1.092
+    p_out = FancyArrowPatch(
+        posA=(1.068, 0.005),
+        posB=(r_out_touch * math.cos(rad_edge_top), r_out_touch * math.sin(rad_edge_top)),
+        connectionstyle="arc3,rad=-0.20",
+        arrowstyle="-|>,head_length=4.5,head_width=2.6",
+        color="#4A5568", lw=1.1, zorder=8,
+    )
+    ax.add_patch(p_out)
+    ax.text(1.080, 0.000, "Outer ring: Final role", ha="left", va="center", fontsize=8.7, fontweight="bold", color="#2C3E50")
+
+    # 3) Bottom label -> curves DOWN-LEFT to Inner Ring tile edge at -(deg_start - half_w)
+    r_in_touch = 1.014
+    p_in = FancyArrowPatch(
+        posA=(1.068, -0.135),
+        posB=(r_in_touch * math.cos(rad_edge_bot), r_in_touch * math.sin(rad_edge_bot)),
+        connectionstyle="arc3,rad=-0.18",
+        arrowstyle="-|>,head_length=4.5,head_width=2.6",
+        color="#4A5568", lw=1.1, zorder=8,
+    )
+    ax.add_patch(p_in)
+    ax.text(1.080, -0.135, "Inner ring: Career role", ha="left", va="center", fontsize=8.7, fontweight="bold", color="#2C3E50")
 
     if n_ag > 128:
         ax.annotate(
@@ -475,8 +509,8 @@ def draw_unfolded_circular_phylogram(ax, bundle: dict, panel_lbl: str, title_str
     )
 
     ax.set_aspect("equal")
-    # Tight bounds so the circular trees fill ~35% larger physical diameter!
-    ax.set_xlim(-1.41, 1.50)
+    # Tight bounds with room on right for "Spokes: Brain uniqueness"
+    ax.set_xlim(-1.41, 1.66)
     ax.set_ylim(-1.38, 1.36)
     ax.axis("off")
     ax.set_title(f"{panel_lbl}  {title_str}", loc="left", fontsize=13.0, fontweight="bold", pad=5)
@@ -587,7 +621,7 @@ def main() -> None:
     ax_d.set_ylim(0, 74.5)
     ax_d.spines["top"].set_visible(False)
     ax_d.spines["right"].set_visible(False)
-    ax_d.set_xlabel("Branch Uniqueness Quartile ($d_{\\mathrm{sis}}$)", fontsize=11.4, fontweight="bold")
+    ax_d.set_xlabel("Brain Uniqueness Quartile (Sister Distance)", fontsize=11.1, fontweight="bold")
     ax_d.set_ylabel("Verified Inventors [%]", fontsize=11.2, fontweight="bold")
     ax_d.legend(loc="upper left", bbox_to_anchor=(-0.01, 1.01), fontsize=9.1, frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D5D8DC")
     ax_d.set_title("d  Unique Branches Invent Laws", loc="left", fontsize=12.4, fontweight="bold", pad=7)
