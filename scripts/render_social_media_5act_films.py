@@ -693,10 +693,11 @@ def render_part1_interactions(fig: plt.Figure, aspect: str, p: float, _g: float,
     ax_hud.set_ylim(0, 100)
     ax_hud.axis("off")
 
+    clean = bool(th.get("clean", False))
     if aspect == "16x9":
-        ax = fig.add_axes([0.04, 0.06, 0.92, 0.88], facecolor=bg, zorder=2)
+        ax = fig.add_axes([0.03, 0.03, 0.94, 0.94] if clean else [0.04, 0.06, 0.92, 0.88], facecolor=bg, zorder=2)
     else:
-        ax = fig.add_axes([0.03, 0.13, 0.94, 0.74], facecolor=bg, zorder=2)
+        ax = fig.add_axes([0.02, 0.10, 0.96, 0.80] if clean else [0.03, 0.13, 0.94, 0.74], facecolor=bg, zorder=2)
     ax.axis("off")
 
     r128 = data["r128"]
@@ -788,17 +789,18 @@ def render_part1_interactions(fig: plt.Figure, aspect: str, p: float, _g: float,
     ax.set_xlim(-1.04, 1.04)
     ax.set_ylim(-1.04, 1.04)
 
-    law_r2 = float(traj[r_idx].get("law_r2", 0.028))
-    climax_str = "CV-Best Law $R^2 = 0.78$  (Peak 0.80)" if n_ag == 256 else "CV-Best Law $R^2 = 0.80$  (0.98 GPa)"
-    r2_disp = climax_str if p >= 0.82 else f"Round {r_idx:02d}/{n_rounds}   •   Law $R^2 = {law_r2:.2f}$"
-    if aspect == "16x9":
-        draw_guild_dot_key(ax_hud, 4.5, 95.2, th, spacing=7.2, fontsize=11.0)
-        ax_hud.text(95.5, 95.2, f"{n_ag} Agents   •   {r2_disp}",
-                    ha="right", va="center", fontsize=12.5, fontweight="bold", color=th["txt_main"])
-    else:
-        draw_guild_dot_key(ax_hud, 7.5, 93.5, th, spacing=21.5, fontsize=11.5)
-        ax_hud.text(50.0, 6.8, f"{n_ag} Agents  •  {r2_disp}",
-                    ha="center", va="center", fontsize=13.0, fontweight="bold", color=th["txt_main"])
+    if not clean:
+        law_r2 = float(traj[r_idx].get("law_r2", 0.028))
+        climax_str = "CV-Best Law $R^2 = 0.78$  (Peak 0.80)" if n_ag == 256 else "CV-Best Law $R^2 = 0.80$  (0.98 GPa)"
+        r2_disp = climax_str if p >= 0.82 else f"Round {r_idx:02d}/{n_rounds}   •   Law $R^2 = {law_r2:.2f}$"
+        if aspect == "16x9":
+            draw_guild_dot_key(ax_hud, 4.5, 95.2, th, spacing=7.2, fontsize=11.0)
+            ax_hud.text(95.5, 95.2, f"{n_ag} Agents   •   {r2_disp}",
+                        ha="right", va="center", fontsize=12.5, fontweight="bold", color=th["txt_main"])
+        else:
+            draw_guild_dot_key(ax_hud, 7.5, 93.5, th, spacing=21.5, fontsize=11.5)
+            ax_hud.text(50.0, 6.8, f"{n_ag} Agents  •  {r2_disp}",
+                        ha="center", va="center", fontsize=13.0, fontweight="bold", color=th["txt_main"])
 
 
 # ==============================================================================
@@ -815,12 +817,13 @@ def render_part2_kymograph_and_lora_flow(fig: plt.Figure, aspect: str, p: float,
     ax_hud.set_ylim(0, 100)
     ax_hud.axis("off")
 
+    clean = bool(th.get("clean", False))
     if aspect == "16x9":
-        ax_ky = fig.add_axes([0.065, 0.12, 0.415, 0.76], facecolor=th["canvas_soft"], zorder=2)
-        ax_wt = fig.add_axes([0.535, 0.10, 0.435, 0.80], facecolor=bg, zorder=2)
+        ax_ky = fig.add_axes([0.045, 0.08, 0.435, 0.84] if clean else [0.065, 0.12, 0.415, 0.76], facecolor=th["canvas_soft"], zorder=2)
+        ax_wt = fig.add_axes([0.525, 0.06, 0.450, 0.88] if clean else [0.535, 0.10, 0.435, 0.80], facecolor=bg, zorder=2)
     else:
-        ax_ky = fig.add_axes([0.12, 0.53, 0.82, 0.35], facecolor=th["canvas_soft"], zorder=2)
-        ax_wt = fig.add_axes([0.08, 0.10, 0.84, 0.39], facecolor=bg, zorder=2)
+        ax_ky = fig.add_axes([0.08, 0.52, 0.86, 0.39] if clean else [0.12, 0.53, 0.82, 0.35], facecolor=th["canvas_soft"], zorder=2)
+        ax_wt = fig.add_axes([0.06, 0.07, 0.88, 0.41] if clean else [0.08, 0.10, 0.84, 0.39], facecolor=bg, zorder=2)
 
     r128 = data["r128"]
     net = data["b128"]["net"]
@@ -870,10 +873,11 @@ def render_part2_kymograph_and_lora_flow(fig: plt.Figure, aspect: str, p: float,
         cnt_g = final_roles_sorted.count(g_nm)
         if cnt_g > 0:
             mid_y = cum_g + 0.5 * cnt_g - 0.5
-            ax_ky.text(
-                -0.024 * n_rounds, mid_y, g_nm, ha="right", va="center",
-                fontsize=9.6, fontweight="bold", color=roles[g_nm], clip_on=False,
-            )
+            if not clean:
+                ax_ky.text(
+                    -0.024 * n_rounds, mid_y, g_nm, ha="right", va="center",
+                    fontsize=9.6, fontweight="bold", color=roles[g_nm], clip_on=False,
+                )
             if cum_g + cnt_g < n_ag:
                 ax_ky.axhline(cum_g + cnt_g - 0.5, color=th["spine"], ls="--", lw=1.0, alpha=0.78, zorder=4)
         cum_g += cnt_g
@@ -899,12 +903,15 @@ def render_part2_kymograph_and_lora_flow(fig: plt.Figure, aspect: str, p: float,
     ax_ky.set_xlim(0.0, float(n_rounds))
     ax_ky.set_ylim(float(n_ag) - 0.5, -0.5)
     ax_ky.set_yticks([])
-    ax_ky.set_xticks(x_ticks)
-    ax_ky.tick_params(axis="x", colors=th["txt_sub"], labelsize=10.5)
+    if clean:
+        ax_ky.set_xticks([])
+    else:
+        ax_ky.set_xticks(x_ticks)
+        ax_ky.tick_params(axis="x", colors=th["txt_sub"], labelsize=10.5)
+        ax_ky.set_xlabel(f"Discovery Round $t$  (Role Kymograph, {n_ag} Agents)", fontsize=11.2, fontweight="bold", color=th["txt_main"], labelpad=6)
     for sp_k, sp_v in ax_ky.spines.items():
         sp_v.set_color(th["spine"] if sp_k in ("bottom", "left") else th["grid"])
         sp_v.set_linewidth(1.0 if sp_k in ("bottom", "left") else 0.7)
-    ax_ky.set_xlabel(f"Discovery Round $t$  (Role Kymograph, {n_ag} Agents)", fontsize=11.2, fontweight="bold", color=th["txt_main"], labelpad=6)
 
     # --- PANEL B: True `Fig. 13d` 2D Spectral Personal-LoRA Weight-Subspace Flow ---
     max_rad = float(np.max(np.linalg.norm(W_xy, axis=-1))) * 1.13
@@ -957,17 +964,16 @@ def render_part2_kymograph_and_lora_flow(fig: plt.Figure, aspect: str, p: float,
     # Compact jewel-like Shared Trunk anchor right at `(0, 0)` so full `(0,0)` outward burst is 100% visible!
     ax_wt.add_patch(Circle((0.0, 0.0), max_rad * 0.052, fc=th["trunk_core"], ec=th["trunk_main"], lw=2.1, zorder=7))
     ax_wt.scatter([0.0], [0.0], s=26, color=th["trunk_main"], zorder=8)
-    ax_wt.text(
-        0.0, -max_rad * 0.095, "Shared Trunk",
-        ha="center", va="top", fontsize=8.8, fontweight="bold", color=th["trunk_main"],
-        bbox=dict(boxstyle="round,pad=0.14", fc=bg, ec="none", alpha=0.82), zorder=8,
-    )
-
-    # Subtle hemisphere whispers
-    ax_wt.text(-max_rad * 0.94, max_rad * 0.90, "EXP Explorers", ha="left", va="top",
-               fontsize=10.2, fontweight="bold", color=roles["EXP"], alpha=0.90)
-    ax_wt.text(max_rad * 0.94, max_rad * 0.90, "MICRO • THEO • PRED", ha="right", va="top",
-               fontsize=10.2, fontweight="bold", color=roles["THEO"], alpha=0.90)
+    if not clean:
+        ax_wt.text(
+            0.0, -max_rad * 0.095, "Shared Trunk",
+            ha="center", va="top", fontsize=8.8, fontweight="bold", color=th["trunk_main"],
+            bbox=dict(boxstyle="round,pad=0.14", fc=bg, ec="none", alpha=0.82), zorder=8,
+        )
+        ax_wt.text(-max_rad * 0.94, max_rad * 0.90, "EXP Explorers", ha="left", va="top",
+                   fontsize=10.2, fontweight="bold", color=roles["EXP"], alpha=0.90)
+        ax_wt.text(max_rad * 0.94, max_rad * 0.90, "MICRO • THEO • PRED", ha="right", va="top",
+                   fontsize=10.2, fontweight="bold", color=roles["THEO"], alpha=0.90)
 
     ax_wt.set_aspect("equal")
     ax_wt.set_xlim(-max_rad, max_rad)
@@ -976,18 +982,19 @@ def render_part2_kymograph_and_lora_flow(fig: plt.Figure, aspect: str, p: float,
     ax_wt.set_yticks([])
     for sp_v in ax_wt.spines.values():
         sp_v.set_visible(False)
-    ax_wt.set_xlabel("Orthogonal Personal-LoRA Subspace  $(\\xi_1, \\xi_2) \\perp \\mathrm{Trunk}$",
-                     fontsize=11.2, fontweight="bold", color=th["txt_main"], labelpad=4)
+    if not clean:
+        ax_wt.set_xlabel("Orthogonal Personal-LoRA Subspace  $(\\xi_1, \\xi_2) \\perp \\mathrm{Trunk}$",
+                         fontsize=11.2, fontweight="bold", color=th["txt_main"], labelpad=4)
 
-    w_neff = float(traj[r_idx].get("personal_weight_geometry", {}).get("n_eff_personal_weights", 0.0))
-    if aspect == "16x9":
-        draw_guild_dot_key(ax_hud, 4.5, 95.2, th, spacing=7.2, fontsize=11.0)
-        ax_hud.text(95.5, 95.2, f"Round {r_idx:02d}/{n_rounds}   •   {w_neff:.0f} / {n_ag} Orthogonal LoRA Brains",
-                    ha="right", va="center", fontsize=12.2, fontweight="bold", color=th["txt_main"])
-    else:
-        draw_guild_dot_key(ax_hud, 7.5, 93.5, th, spacing=21.5, fontsize=11.5)
-        ax_hud.text(50.0, 4.2, f"Round {r_idx:02d}/{n_rounds}  •  {w_neff:.0f}/{n_ag} Orthogonal LoRAs",
-                    ha="center", va="center", fontsize=12.6, fontweight="bold", color=th["txt_main"])
+        w_neff = float(traj[r_idx].get("personal_weight_geometry", {}).get("n_eff_personal_weights", 0.0))
+        if aspect == "16x9":
+            draw_guild_dot_key(ax_hud, 4.5, 95.2, th, spacing=7.2, fontsize=11.0)
+            ax_hud.text(95.5, 95.2, f"Round {r_idx:02d}/{n_rounds}   •   {w_neff:.0f} / {n_ag} Orthogonal LoRA Brains",
+                        ha="right", va="center", fontsize=12.2, fontweight="bold", color=th["txt_main"])
+        else:
+            draw_guild_dot_key(ax_hud, 7.5, 93.5, th, spacing=21.5, fontsize=11.5)
+            ax_hud.text(50.0, 4.2, f"Round {r_idx:02d}/{n_rounds}  •  {w_neff:.0f}/{n_ag} Orthogonal LoRAs",
+                        ha="center", va="center", fontsize=12.6, fontweight="bold", color=th["txt_main"])
 
 
 # ==============================================================================
@@ -1090,21 +1097,35 @@ def render_part3_crystal_stream_and_ashby(fig: plt.Figure, aspect: str, p: float
     n_cols, n_rows, dx, dy = cb["atlas_dims"]
     ashby_sorted = cb["ashby_sorted"]
 
+    clean = bool(th.get("clean", False))
     prog = smoothstep(min(1.0, p / 0.80))
 
     if aspect == "16x9":
-        # Top-left 3-zone header card: [3D Crystal | Telemetry | Law Parity]; Bottom-left: 72-cell Atlas; Right: Pure Ashby
-        ax_card = fig.add_axes([0.04, 0.59, 0.455, 0.30], facecolor=th["card_bg"], zorder=2)
-        ax_fl = fig.add_axes([0.045, 0.60, 0.145, 0.28], facecolor=th["card_bg"], zorder=3)
-        ax_pa = fig.add_axes([0.368, 0.615, 0.116, 0.215], facecolor=bg, zorder=4)
-        ax_at = fig.add_axes([0.04, 0.10, 0.455, 0.455], facecolor=th["canvas_soft"], zorder=2)
-        ax_as = fig.add_axes([0.555, 0.12, 0.405, 0.77], facecolor=bg, zorder=2)
+        if clean:
+            ax_card = fig.add_axes([0.04, 0.57, 0.455, 0.36], facecolor=th["card_bg"], zorder=2)
+            ax_fl = fig.add_axes([0.055, 0.585, 0.215, 0.33], facecolor=th["card_bg"], zorder=3)
+            ax_pa = fig.add_axes([0.295, 0.60, 0.18, 0.30], facecolor=bg, zorder=4)
+            ax_at = fig.add_axes([0.04, 0.06, 0.455, 0.48], facecolor=th["canvas_soft"], zorder=2)
+            ax_as = fig.add_axes([0.535, 0.06, 0.425, 0.87], facecolor=bg, zorder=2)
+        else:
+            ax_card = fig.add_axes([0.04, 0.59, 0.455, 0.30], facecolor=th["card_bg"], zorder=2)
+            ax_fl = fig.add_axes([0.045, 0.60, 0.145, 0.28], facecolor=th["card_bg"], zorder=3)
+            ax_pa = fig.add_axes([0.368, 0.615, 0.116, 0.215], facecolor=bg, zorder=4)
+            ax_at = fig.add_axes([0.04, 0.10, 0.455, 0.455], facecolor=th["canvas_soft"], zorder=2)
+            ax_as = fig.add_axes([0.555, 0.12, 0.405, 0.77], facecolor=bg, zorder=2)
     else:
-        ax_card = fig.add_axes([0.06, 0.725, 0.88, 0.175], facecolor=th["card_bg"], zorder=2)
-        ax_fl = fig.add_axes([0.068, 0.732, 0.245, 0.16], facecolor=th["card_bg"], zorder=3)
-        ax_pa = fig.add_axes([0.695, 0.742, 0.228, 0.122], facecolor=bg, zorder=4)
-        ax_at = fig.add_axes([0.06, 0.465, 0.88, 0.235], facecolor=th["canvas_soft"], zorder=2)
-        ax_as = fig.add_axes([0.12, 0.085, 0.82, 0.335], facecolor=bg, zorder=2)
+        if clean:
+            ax_card = fig.add_axes([0.06, 0.73, 0.88, 0.21], facecolor=th["card_bg"], zorder=2)
+            ax_fl = fig.add_axes([0.08, 0.74, 0.40, 0.19], facecolor=th["card_bg"], zorder=3)
+            ax_pa = fig.add_axes([0.53, 0.75, 0.38, 0.17], facecolor=bg, zorder=4)
+            ax_at = fig.add_axes([0.06, 0.45, 0.88, 0.255], facecolor=th["canvas_soft"], zorder=2)
+            ax_as = fig.add_axes([0.08, 0.06, 0.86, 0.365], facecolor=bg, zorder=2)
+        else:
+            ax_card = fig.add_axes([0.06, 0.725, 0.88, 0.175], facecolor=th["card_bg"], zorder=2)
+            ax_fl = fig.add_axes([0.068, 0.732, 0.245, 0.16], facecolor=th["card_bg"], zorder=3)
+            ax_pa = fig.add_axes([0.695, 0.742, 0.228, 0.122], facecolor=bg, zorder=4)
+            ax_at = fig.add_axes([0.06, 0.465, 0.88, 0.235], facecolor=th["canvas_soft"], zorder=2)
+            ax_as = fig.add_axes([0.12, 0.085, 0.82, 0.335], facecolor=bg, zorder=2)
 
     ax_card.set_xlim(0, 100)
     ax_card.set_ylim(0, 100)
@@ -1130,13 +1151,14 @@ def render_part3_crystal_stream_and_ashby(fig: plt.Figure, aspect: str, p: float
     s_val = float(cur_rec.get("sigma_vm_GPa", 2.0))
     m_col_cur = th["reg_cols"].get(cur_rec.get("_mreg", "slip"), th["gold"])
 
-    tx0 = 33.8 if aspect == "16x9" else 30.0
-    ax_card.text(tx0, 81.0, fml_str, ha="left", va="center", fontsize=11.8, fontweight="bold", color=th["txt_main"])
-    ax_card.text(tx0, 61.5, reg_str, ha="left", va="center", fontsize=9.6, fontweight="bold", color=m_col_cur)
-    ax_card.text(tx0, 41.0, f"$G_0 = {g_val:.0f}$ GPa  •  $\\sigma_{{\\mathrm{{vM}}}} = {s_val:.1f}$ GPa",
-                 ha="left", va="center", fontsize=9.5, color=th["txt_sub"])
-    ax_card.text(tx0, 19.5, f"{n_live_128:,} Cells  •  {n_camp_all:,} Total",
-                 ha="left", va="center", fontsize=10.0, fontweight="bold", color=th["gold"])
+    if not clean:
+        tx0 = 33.8 if aspect == "16x9" else 30.0
+        ax_card.text(tx0, 81.0, fml_str, ha="left", va="center", fontsize=11.8, fontweight="bold", color=th["txt_main"])
+        ax_card.text(tx0, 61.5, reg_str, ha="left", va="center", fontsize=9.6, fontweight="bold", color=m_col_cur)
+        ax_card.text(tx0, 41.0, f"$G_0 = {g_val:.0f}$ GPa  •  $\\sigma_{{\\mathrm{{vM}}}} = {s_val:.1f}$ GPa",
+                     ha="left", va="center", fontsize=9.5, color=th["txt_sub"])
+        ax_card.text(tx0, 19.5, f"{n_live_128:,} Cells  •  {n_camp_all:,} Total",
+                     ha="left", va="center", fontsize=10.0, fontweight="bold", color=th["gold"])
 
     # 2) Live-Stamping 72-Supercell (`12 x 6`) 3D Orthographic Crystal Atlas (`~8,100` atoms)
     n_vis_at = max(1, int(round(prog * len(atlas_cells))))
@@ -1187,8 +1209,9 @@ def render_part3_crystal_stream_and_ashby(fig: plt.Figure, aspect: str, p: float
     for sp_v in ax_at.spines.values():
         sp_v.set_color(th["grid"])
         sp_v.set_linewidth(1.0)
-    ax_at.set_xlabel("3D Atomistic Supercell Atlas  (6 Regimes × 12 Strain Levels)",
-                     fontsize=10.6, fontweight="bold", color=th["txt_sub"], labelpad=5)
+    if not clean:
+        ax_at.set_xlabel("3D Atomistic Supercell Atlas  (6 Regimes × 12 Strain Levels)",
+                         fontsize=10.6, fontweight="bold", color=th["txt_sub"], labelpad=5)
 
     # 3) Movie-Ready Animated Log–Log Ashby Shear Modulus–Strength Map (`638` Supercells, `71,411` Atoms)
     g_grid = np.logspace(np.log10(7.5), np.log10(118.0), 100)
@@ -1199,7 +1222,8 @@ def render_part3_crystal_stream_and_ashby(fig: plt.Figure, aspect: str, p: float
         (0.200, "20% $G_0$ (Ideal)",    9.5),
     ]:
         ax_as.plot(g_grid, ratio * g_grid, ls="--", lw=0.95, color=th["txt_muted"], alpha=0.65, zorder=1)
-        ax_as.text(xg_t, ratio * xg_t * 1.12, lbl_r, fontsize=8.6, color=th["txt_sub"], rotation=24, zorder=2)
+        if not clean:
+            ax_as.text(xg_t, ratio * xg_t * 1.12, lbl_r, fontsize=8.6, color=th["txt_sub"], rotation=24, zorder=2)
 
     n_vis_as = max(4, int(round(prog * len(ashby_sorted))))
     vis_recs = ashby_sorted[:n_vis_as]
@@ -1232,21 +1256,23 @@ def render_part3_crystal_stream_and_ashby(fig: plt.Figure, aspect: str, p: float
     ax_as.get_xaxis().set_major_formatter(mticker.ScalarFormatter())
     ax_as.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20])
     ax_as.get_yaxis().set_major_formatter(mticker.ScalarFormatter())
-    ax_as.tick_params(colors=th["txt_sub"], labelsize=10.2)
     ax_as.spines["top"].set_visible(False)
     ax_as.spines["right"].set_visible(False)
     ax_as.spines["left"].set_color(th["spine"])
     ax_as.spines["bottom"].set_color(th["spine"])
     ax_as.grid(True, which="major", color=th["grid"], ls=":", alpha=0.65, zorder=0)
-    ax_as.set_xlabel("Alloy Shear Modulus  $G_0$ [GPa]", fontsize=11.5, fontweight="bold", color=th["txt_main"], labelpad=5)
-    ax_as.set_ylabel("Relaxed Shear Strength  $\\sigma_{\\mathrm{vM}}$ [GPa]", fontsize=11.5, fontweight="bold", color=th["txt_main"], labelpad=4)
-
-    if aspect == "16x9" and ax_as.get_legend_handles_labels()[0]:
-        ax_as.legend(
-            loc="upper left", fontsize=8.6, frameon=True, facecolor=bg,
-            edgecolor=th["grid"], labelcolor=th["txt_main"], ncol=2,
-            handletextpad=0.25, columnspacing=0.7, borderpad=0.35,
-        )
+    if clean:
+        ax_as.tick_params(colors=th["spine"], labelbottom=False, labelleft=False)
+    else:
+        ax_as.tick_params(colors=th["txt_sub"], labelsize=10.2)
+        ax_as.set_xlabel("Alloy Shear Modulus  $G_0$ [GPa]", fontsize=11.5, fontweight="bold", color=th["txt_main"], labelpad=5)
+        ax_as.set_ylabel("Relaxed Shear Strength  $\\sigma_{\\mathrm{vM}}$ [GPa]", fontsize=11.5, fontweight="bold", color=th["txt_main"], labelpad=4)
+        if aspect == "16x9" and ax_as.get_legend_handles_labels()[0]:
+            ax_as.legend(
+                loc="upper left", fontsize=8.6, frameon=True, facecolor=bg,
+                edgecolor=th["grid"], labelcolor=th["txt_main"], ncol=2,
+                handletextpad=0.25, columnspacing=0.7, borderpad=0.35,
+            )
 
     # 4) Mini Swarm-Law Parity Plot (`Hooke 6.89 GPa -> Swarm Law 0.98 GPa`) cleanly housed on right of header card
     yt_280, yh_280, yl_280 = cb["parity_280"]
@@ -1261,20 +1287,21 @@ def render_part3_crystal_stream_and_ashby(fig: plt.Figure, aspect: str, p: float
     for sp_v in ax_pa.spines.values():
         sp_v.set_color(th["grid"])
         sp_v.set_linewidth(0.9)
-    par_lbl = "Law Parity (1.54 GPa)" if n_ag_cur == 256 else "Law Parity (0.98 GPa)"
-    ax_pa.set_title(par_lbl, fontsize=8.0, fontweight="bold", color=th["roles"]["MICRO"], pad=4)
+    if not clean:
+        par_lbl = "Law Parity (1.54 GPa)" if n_ag_cur == 256 else "Law Parity (0.98 GPa)"
+        ax_pa.set_title(par_lbl, fontsize=8.0, fontweight="bold", color=th["roles"]["MICRO"], pad=4)
 
-    if aspect == "16x9":
-        ax_hud.text(4.0, 95.2, "3D Atomistic Discovery Stream  &  Materials Ashby Landscape",
-                    ha="left", va="center", fontsize=12.2, fontweight="bold", color=th["txt_main"])
-        ax_hud.text(96.0, 95.2, f"{cb['n_cached_cells']} Cached 3D Supercells ({cb['n_cached_atoms']:,} Atoms)",
-                    ha="right", va="center", fontsize=11.8, fontweight="bold", color=th["gold"])
-    else:
-        ax_hud.text(50.0, 94.0, "3D Crystal Discovery Stream & Ashby Landscape",
-                    ha="center", va="center", fontsize=12.6, fontweight="bold", color=th["txt_main"])
-        err_lbl = "1.44 GPa Peak" if n_ag_cur == 256 else "0.98 GPa"
-        ax_hud.text(50.0, 3.6, f"{n_camp_all:,} Swarm Crystal Designs  •  Law Error {err_lbl}",
-                    ha="center", va="center", fontsize=12.0, fontweight="bold", color=th["gold"])
+        if aspect == "16x9":
+            ax_hud.text(4.0, 95.2, "3D Atomistic Discovery Stream  &  Materials Ashby Landscape",
+                        ha="left", va="center", fontsize=12.2, fontweight="bold", color=th["txt_main"])
+            ax_hud.text(96.0, 95.2, f"{cb['n_cached_cells']} Cached 3D Supercells ({cb['n_cached_atoms']:,} Atoms)",
+                        ha="right", va="center", fontsize=11.8, fontweight="bold", color=th["gold"])
+        else:
+            ax_hud.text(50.0, 94.0, "3D Crystal Discovery Stream & Ashby Landscape",
+                        ha="center", va="center", fontsize=12.6, fontweight="bold", color=th["txt_main"])
+            err_lbl = "1.44 GPa Peak" if n_ag_cur == 256 else "0.98 GPa"
+            ax_hud.text(50.0, 3.6, f"{n_camp_all:,} Swarm Crystal Designs  •  Law Error {err_lbl}",
+                        ha="center", va="center", fontsize=12.0, fontweight="bold", color=th["gold"])
 
 
 # ==============================================================================
@@ -1291,10 +1318,11 @@ def render_part4_phylogeny(fig: plt.Figure, aspect: str, p: float, _g: float, da
     ax_hud.set_ylim(0, 100)
     ax_hud.axis("off")
 
+    clean = bool(th.get("clean", False))
     if aspect == "16x9":
-        ax = fig.add_axes([0.06, 0.05, 0.88, 0.90], facecolor=bg, zorder=2)
+        ax = fig.add_axes([0.04, 0.03, 0.92, 0.94] if clean else [0.06, 0.05, 0.88, 0.90], facecolor=bg, zorder=2)
     else:
-        ax = fig.add_axes([0.03, 0.13, 0.94, 0.74], facecolor=bg, zorder=2)
+        ax = fig.add_axes([0.02, 0.10, 0.96, 0.80] if clean else [0.03, 0.13, 0.94, 0.74], facecolor=bg, zorder=2)
     ax.axis("off")
 
     b128 = data["b128"]
@@ -1402,7 +1430,10 @@ def render_part4_phylogeny(fig: plt.Figure, aspect: str, p: float, _g: float, da
 
     # Central `W_0` ancestral seed node
     ax.add_patch(Circle((0.0, 0.0), pg["r_w0_edge"], fc=th["panel_bg"], ec=th["txt_main"], lw=2.0, zorder=6))
-    ax.text(0.0, 0.0, "$W_0$", ha="center", va="center", fontsize=12.5, fontweight="bold", color=th["txt_main"], zorder=7)
+    if clean:
+        ax.scatter([0.0], [0.0], s=28, color=th["txt_main"], zorder=7)
+    else:
+        ax.text(0.0, 0.0, "$W_0$", ha="center", va="center", fontsize=12.5, fontweight="bold", color=th["txt_main"], zorder=7)
 
     # 3) Individual Career (inner) & Final-Role (outer) ring tiles bloom as each leaf branch lands!
     if arrived_leaves:
@@ -1453,18 +1484,19 @@ def render_part4_phylogeny(fig: plt.Figure, aspect: str, p: float, _g: float, da
     ax.set_xlim(-1.38, 1.38)
     ax.set_ylim(-1.38, 1.38)
 
-    n_rounds_tree = float(b128["net"]["n_rounds"])
-    t_equiv = n_rounds_tree * smoothstep(min(1.0, p / 0.76))
-    rm_now = float(np.interp(t_equiv, b128["t_rounds"], b128["t_mantel"]))
-    hdr_col = th["gold"] if star_p > 0.35 else th["txt_main"]
-    if aspect == "16x9":
-        draw_guild_dot_key(ax_hud, 4.5, 95.2, th, spacing=7.2, fontsize=11.0)
-        ax_hud.text(95.5, 95.2, f"{n_ag}-Agent LoRA Phylogeny   •   Imprinting $r_M = {rm_now:.2f}$   •   ● Gold = Authors",
-                    ha="right", va="center", fontsize=12.0, fontweight="bold", color=hdr_col)
-    else:
-        draw_guild_dot_key(ax_hud, 7.5, 93.5, th, spacing=21.5, fontsize=11.5)
-        ax_hud.text(50.0, 6.8, f"{n_ag} LoRAs  •  Imprinting $r_M = {rm_now:.2f}$  •  ● Authors",
-                    ha="center", va="center", fontsize=12.6, fontweight="bold", color=hdr_col)
+    if not clean:
+        n_rounds_tree = float(b128["net"]["n_rounds"])
+        t_equiv = n_rounds_tree * smoothstep(min(1.0, p / 0.76))
+        rm_now = float(np.interp(t_equiv, b128["t_rounds"], b128["t_mantel"]))
+        hdr_col = th["gold"] if star_p > 0.35 else th["txt_main"]
+        if aspect == "16x9":
+            draw_guild_dot_key(ax_hud, 4.5, 95.2, th, spacing=7.2, fontsize=11.0)
+            ax_hud.text(95.5, 95.2, f"{n_ag}-Agent LoRA Phylogeny   •   Imprinting $r_M = {rm_now:.2f}$   •   ● Gold = Authors",
+                        ha="right", va="center", fontsize=12.0, fontweight="bold", color=hdr_col)
+        else:
+            draw_guild_dot_key(ax_hud, 7.5, 93.5, th, spacing=21.5, fontsize=11.5)
+            ax_hud.text(50.0, 6.8, f"{n_ag} LoRAs  •  Imprinting $r_M = {rm_now:.2f}$  •  ● Authors",
+                        ha="center", va="center", fontsize=12.6, fontweight="bold", color=hdr_col)
 
 
 # ==============================================================================
@@ -1474,6 +1506,7 @@ def render_part4_phylogeny(fig: plt.Figure, aspect: str, p: float, _g: float, da
 def render_part5_swarm_law(fig: plt.Figure, aspect: str, p: float, _g: float, data: dict, th: dict) -> None:
     fig.clf()
     bg = th["bg"]
+    clean = bool(th.get("clean", False))
     fig.patch.set_facecolor(bg)
     ax_hud = fig.add_axes([0, 0, 1, 1], facecolor=bg, zorder=0)
     ax_hud.set_xlim(0, 100)
@@ -1481,9 +1514,9 @@ def render_part5_swarm_law(fig: plt.Figure, aspect: str, p: float, _g: float, da
     ax_hud.axis("off")
 
     if aspect == "16x9":
-        ax = fig.add_axes([0.10, 0.13, 0.84, 0.78], facecolor=th["panel_bg"], zorder=2)
+        ax = fig.add_axes([0.07, 0.08, 0.88, 0.85] if clean else [0.10, 0.13, 0.84, 0.78], facecolor=th["panel_bg"], zorder=2)
     else:
-        ax = fig.add_axes([0.13, 0.22, 0.81, 0.60], facecolor=th["panel_bg"], zorder=2)
+        ax = fig.add_axes([0.09, 0.20, 0.84, 0.62] if clean else [0.13, 0.22, 0.81, 0.60], facecolor=th["panel_bg"], zorder=2)
 
     iss_pts = data["iss_pts"]
     X_all = np.array([pt["phi"] for pt in iss_pts], dtype=np.float64)
@@ -1528,25 +1561,29 @@ def render_part5_swarm_law(fig: plt.Figure, aspect: str, p: float, _g: float, da
                             color=th["law_band"], alpha=0.08, zorder=2)
             ax.plot(xg, yg, "--", color=th["law_line"], lw=2.8, alpha=0.92, zorder=8)
 
-    if wave1_p > 0.8:
-        ax.text(0.18, 0.09, "No Shared Trunk", fontsize=11.5, fontweight="bold", color=th["crimson"])
-    if wave3_p > 0.85:
-        ax.text(0.05, 0.88, "$R^2 = 0.89$   (Leave-One-Run-Out $0.85$)", fontsize=14.5, fontweight="bold", color=th["roles"]["MICRO"])
+    if not clean:
+        if wave1_p > 0.8:
+            ax.text(0.18, 0.09, "No Shared Trunk", fontsize=11.5, fontweight="bold", color=th["crimson"])
+        if wave3_p > 0.85:
+            ax.text(0.05, 0.88, "$R^2 = 0.89$   (Leave-One-Run-Out $0.85$)", fontsize=14.5, fontweight="bold", color=th["roles"]["MICRO"])
 
     ax.set_xlim(0.0, 1.05)
     ax.set_ylim(-0.03, 0.96)
     ax.grid(True, color=th["grid"], ls="--", alpha=0.85, zorder=0)
-    ax.tick_params(colors=th["txt_sub"], labelsize=11.5)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(th["spine"])
     ax.spines["bottom"].set_color(th["spine"])
-    ax.set_xlabel("Two-Factor Index  $\\mathcal{C}_{\\mathrm{trunk}}(t)\\,\\tanh(\\|\\Delta W\\|_F / 3)$",
-                  fontsize=13.5, fontweight="bold", color=th["txt_main"], labelpad=8)
-    ax.set_ylabel("Cumulative Best Law $R^2_{\\max}(t)$", fontsize=13.5, fontweight="bold", color=th["txt_main"], labelpad=8)
-    if ax.get_legend_handles_labels()[0]:
-        ax.legend(loc="lower right", fontsize=10.5, frameon=True, facecolor=bg,
-                  edgecolor=th["grid"], labelcolor=th["txt_main"])
+    if clean:
+        ax.tick_params(colors=th["spine"], labelbottom=False, labelleft=False)
+    else:
+        ax.tick_params(colors=th["txt_sub"], labelsize=11.5)
+        ax.set_xlabel("Two-Factor Index  $\\mathcal{C}_{\\mathrm{trunk}}(t)\\,\\tanh(\\|\\Delta W\\|_F / 3)$",
+                      fontsize=13.5, fontweight="bold", color=th["txt_main"], labelpad=8)
+        ax.set_ylabel("Cumulative Best Law $R^2_{\\max}(t)$", fontsize=13.5, fontweight="bold", color=th["txt_main"], labelpad=8)
+        if ax.get_legend_handles_labels()[0]:
+            ax.legend(loc="lower right", fontsize=10.5, frameon=True, facecolor=bg,
+                      edgecolor=th["grid"], labelcolor=th["txt_main"])
 
 
 # ==============================================================================
@@ -1569,7 +1606,7 @@ def open_ffmpeg_pipe(out_mp4: str, width: int, height: int, fps: int = 30) -> su
         "-f", "rawvideo", "-vcodec", "rawvideo",
         "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", str(fps),
         "-i", "-",
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "fast",
+        "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "fast",
         "-movflags", "+faststart",
         out_mp4,
     ]
@@ -1593,14 +1630,25 @@ def render_aspect_suite(
     theme_mode: str = "white",
     fps: int = 30,
     preview_only: bool = False,
+    clean: bool = False,
+    res: str = "1080p",
 ) -> None:
     th = get_theme(theme_mode)
+    th["clean"] = bool(clean)
     n_ag = int(data.get("n_agents", 128))
     ag_tag = "_256" if n_ag == 256 else ""
-    suffix = f"{ag_tag}_White" if theme_mode == "white" else f"{ag_tag}"
-    width, height = (1920, 1080) if aspect == "16x9" else (1080, 1920)
+    tm_tag = "_White" if theme_mode == "white" else ""
+    cl_tag = "_Clean" if clean else ""
+    res_tag = "_4K" if res == "4k" else ""
+    suffix = f"{ag_tag}{tm_tag}{cl_tag}{res_tag}"
+
+    dpi_val = 240 if res == "4k" else 120
+    if res == "4k":
+        width, height = (3840, 2160) if aspect == "16x9" else (2160, 3840)
+    else:
+        width, height = (1920, 1080) if aspect == "16x9" else (1080, 1920)
     figsize = (16.0, 9.0) if aspect == "16x9" else (9.0, 16.0)
-    fig = plt.figure(figsize=figsize, dpi=120)
+    fig = plt.figure(figsize=figsize, dpi=dpi_val)
 
     if preview_only:
         os.makedirs(out_dir, exist_ok=True)
@@ -1608,20 +1656,12 @@ def render_aspect_suite(
             p_hero = 0.86
             fn_part(fig, aspect, p_hero, (idx + 0.85) / len(PARTS), data, th)
             out_png = os.path.join(out_dir, f"Preview_{slug}{suffix}_{aspect}.png")
-            fig.savefig(out_png, dpi=120, facecolor=th["bg"])
+            fig.savefig(out_png, dpi=dpi_val, facecolor=th["bg"])
             print(f"Saved preview keyframe -> {out_png}", flush=True)
-
-            # Also save mid-growth action frames for Acts 2, 3, and 4 so progressive construction can be verified!
-            if idx in (1, 2, 3) and aspect == "16x9" and theme_mode == "white":
-                for p_mid, tag_m in [(0.24, "Early"), (0.52, "Mid")]:
-                    fn_part(fig, aspect, p_mid, (idx + p_mid) / len(PARTS), data, th)
-                    mid_png = os.path.join(out_dir, f"Stage_{tag_m}_{slug}{suffix}_{aspect}.png")
-                    fig.savefig(mid_png, dpi=120, facecolor=th["bg"])
-                    print(f"Saved stage frame -> {mid_png}", flush=True)
         plt.close(fig)
         return
 
-    master_mp4 = os.path.join(out_dir, f"Swarm_Dynamics{suffix}_Full_Film_{aspect}.mp4")
+    master_mp4 = os.path.join(out_dir, f"Swarm_Dynamics{ag_tag}{tm_tag}{cl_tag}_Full_Film{res_tag}_{aspect}.mp4")
     master_proc = open_ffmpeg_pipe(master_mp4, width, height, fps=fps)
 
     n_fade = 18  # smooth 0.6-second crossfade between parts
@@ -1674,6 +1714,9 @@ def main() -> None:
     ap.add_argument("--n-agents", choices=["128", "256", "both"], default="128")
     ap.add_argument("--aspect", choices=["16x9", "9x16", "both"], default="both")
     ap.add_argument("--theme", choices=["white", "dark", "both"], default="white")
+    ap.add_argument("--res", choices=["1080p", "4k"], default="1080p")
+    ap.add_argument("--clean", action="store_true", help="Render pure wordless dynamics without text/legends")
+    ap.add_argument("--master-only", action="store_true", help="Skip writing 5 per-act standalone clips when only master film is needed")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--preview-keyframes", action="store_true")
     args = ap.parse_args()
@@ -1686,9 +1729,13 @@ def main() -> None:
     aspects = ["16x9", "9x16"] if args.aspect == "both" else [args.aspect]
     for n_ag in n_list:
         data = load_all_movie_data(n_agents=n_ag)
+        data["_master_only"] = bool(args.master_only)
         for tm in themes:
             for asp in aspects:
-                render_aspect_suite(asp, data, args.out_dir, theme_mode=tm, fps=args.fps, preview_only=args.preview_keyframes)
+                render_aspect_suite(
+                    asp, data, args.out_dir, theme_mode=tm, fps=args.fps,
+                    preview_only=args.preview_keyframes, clean=args.clean, res=args.res,
+                )
 
 
 if __name__ == "__main__":

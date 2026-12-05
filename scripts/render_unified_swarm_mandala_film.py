@@ -335,10 +335,11 @@ def render_mandala_frame(fig: plt.Figure, aspect: str, p: float, mb: dict[str, A
     ax_hud.set_ylim(0, 100)
     ax_hud.axis("off")
 
+    clean = bool(th.get("clean", False))
     if aspect == "16x9":
-        ax = fig.add_axes([0.04, 0.03, 0.92, 0.91], facecolor=bg, zorder=2)
+        ax = fig.add_axes([0.025, 0.025, 0.95, 0.95] if clean else [0.04, 0.03, 0.92, 0.91], facecolor=bg, zorder=2)
     else:
-        ax = fig.add_axes([0.015, 0.11, 0.97, 0.78], facecolor=bg, zorder=2)
+        ax = fig.add_axes([0.015, 0.08, 0.97, 0.84] if clean else [0.015, 0.11, 0.97, 0.78], facecolor=bg, zorder=2)
     ax.axis("off")
 
     n_ag = mb["n_ag"]
@@ -385,11 +386,12 @@ def render_mandala_frame(fig: plt.Figure, aspect: str, p: float, mb: dict[str, A
         ax.plot(r_front_k * np.cos(th_arc), r_front_k * np.sin(th_arc), color=th["gold"], lw=1.6, alpha=0.85, zorder=3.5)
 
     # Crisp radial time-scale whisper inside the `0 deg` cleft (`x in [0.82, 1.13], y = 0`)
-    ax.plot([mb["r_kymo_in"], mb["r_kymo_out"]], [0.0, 0.0], color=th["spine"], lw=1.1, zorder=4)
-    ax.text(mb["r_kymo_in"] - 0.015, -0.032, "$t{=}0$", ha="center", va="top", fontsize=7.8, color=th["txt_sub"], fontweight="bold")
-    ax.text(mb["r_kymo_out"] + 0.018, -0.032, f"$t{{=}}{T_rnd}$", ha="center", va="top", fontsize=7.8, color=th["txt_sub"], fontweight="bold")
-    ax.text(0.5 * (mb["r_kymo_in"] + mb["r_kymo_out"]), 0.034, "Trait Rings", ha="center", va="bottom",
-            fontsize=8.0, fontweight="bold", color=th["txt_main"])
+    if not clean:
+        ax.plot([mb["r_kymo_in"], mb["r_kymo_out"]], [0.0, 0.0], color=th["spine"], lw=1.1, zorder=4)
+        ax.text(mb["r_kymo_in"] - 0.015, -0.032, "$t{=}0$", ha="center", va="top", fontsize=7.8, color=th["txt_sub"], fontweight="bold")
+        ax.text(mb["r_kymo_out"] + 0.018, -0.032, f"$t{{=}}{T_rnd}$", ha="center", va="top", fontsize=7.8, color=th["txt_sub"], fontweight="bold")
+        ax.text(0.5 * (mb["r_kymo_in"] + mb["r_kymo_out"]), 0.034, "Trait Rings", ha="center", va="bottom",
+                fontsize=8.0, fontweight="bold", color=th["txt_main"])
 
     # ==========================================================================
     # LAYER 2: Moving Scientist Agents (`Arena -> Spiral Docking at r_dock = 0.785`)
@@ -554,7 +556,10 @@ def render_mandala_frame(fig: plt.Figure, aspect: str, p: float, mb: dict[str, A
 
     # Central `W_0` Ancestral Seed + Shared Trunk Core
     ax.add_patch(Circle((0.0, 0.0), mb["r_w0"], fc=th["panel_bg"], ec=th["trunk_main"], lw=2.1, zorder=7))
-    ax.text(0.0, 0.0, "$W_0$", ha="center", va="center", fontsize=11.5, fontweight="bold", color=th["txt_main"], zorder=8)
+    if clean:
+        ax.scatter([0.0], [0.0], s=26, color=th["trunk_main"], zorder=8)
+    else:
+        ax.text(0.0, 0.0, "$W_0$", ha="center", va="center", fontsize=11.5, fontweight="bold", color=th["txt_main"], zorder=8)
 
     # ==========================================================================
     # LAYER 4: Sister-Divergence Crown (`r in [1.148, 1.285]`) + Celestial Citation Arches (`r >= 1.30`)
@@ -617,26 +622,27 @@ def render_mandala_frame(fig: plt.Figure, aspect: str, p: float, mb: dict[str, A
     ax.set_xlim(-1.58, 1.58)
     ax.set_ylim(-1.56, 1.56)
 
-    # Minimalist HUD Whisper (adapts smoothly from Live Co-Evolution -> Unified Phylogenetic Mandala!)
-    law_r2 = float(traj[r_idx].get("law_r2", 0.028))
-    rm_end = float(mb["b_run"]["t_mantel"][-1])
-    if p < 0.50:
-        status_str = f"{n_ag} Agents   •   Round {r_idx:02d}/{T_rnd}   •   Law $R^2 = {law_r2:.2f}$"
-        hdr_c = th["txt_main"]
-    elif p < 0.74:
-        status_str = f"Docking {n_ag} Agents to {T_rnd}-Ring Kymograph & Budding LoRA Tree"
-        hdr_c = th["trunk_main"]
-    else:
-        r2_tail = "$R^2 = 0.80$" if n_ag == 128 else "$R^2 = 0.78$ (Peak 0.80)"
-        status_str = f"LoRA Tree + {T_rnd}-Ring Trait Kymograph + Citation Halo   •   $r_M = {rm_end:.2f}$   •   {r2_tail}"
-        hdr_c = th["gold"]
+    if not clean:
+        # Minimalist HUD Whisper (adapts smoothly from Live Co-Evolution -> Unified Phylogenetic Mandala!)
+        law_r2 = float(traj[r_idx].get("law_r2", 0.028))
+        rm_end = float(mb["b_run"]["t_mantel"][-1])
+        if p < 0.50:
+            status_str = f"{n_ag} Agents   •   Round {r_idx:02d}/{T_rnd}   •   Law $R^2 = {law_r2:.2f}$"
+            hdr_c = th["txt_main"]
+        elif p < 0.74:
+            status_str = f"Docking {n_ag} Agents to {T_rnd}-Ring Kymograph & Budding LoRA Tree"
+            hdr_c = th["trunk_main"]
+        else:
+            r2_tail = "$R^2 = 0.80$" if n_ag == 128 else "$R^2 = 0.78$ (Peak 0.80)"
+            status_str = f"LoRA Tree + {T_rnd}-Ring Trait Kymograph + Citation Halo   •   $r_M = {rm_end:.2f}$   •   {r2_tail}"
+            hdr_c = th["gold"]
 
-    if aspect == "16x9":
-        draw_guild_dot_key(ax_hud, 4.2, 95.5, th, spacing=7.0, fontsize=10.8)
-        ax_hud.text(95.8, 95.5, status_str, ha="right", va="center", fontsize=11.6, fontweight="bold", color=hdr_c)
-    else:
-        draw_guild_dot_key(ax_hud, 7.5, 94.0, th, spacing=21.5, fontsize=11.2)
-        ax_hud.text(50.0, 5.5, status_str, ha="center", va="center", fontsize=11.2, fontweight="bold", color=hdr_c)
+        if aspect == "16x9":
+            draw_guild_dot_key(ax_hud, 4.2, 95.5, th, spacing=7.0, fontsize=10.8)
+            ax_hud.text(95.8, 95.5, status_str, ha="right", va="center", fontsize=11.6, fontweight="bold", color=hdr_c)
+        else:
+            draw_guild_dot_key(ax_hud, 7.5, 94.0, th, spacing=21.5, fontsize=11.2)
+            ax_hud.text(50.0, 5.5, status_str, ha="center", va="center", fontsize=11.2, fontweight="bold", color=hdr_c)
 
 
 def render_mandala_suite(
@@ -647,14 +653,24 @@ def render_mandala_suite(
     duration_s: float = 78.0,
     fps: int = 30,
     preview_only: bool = False,
+    clean: bool = False,
+    res: str = "1080p",
 ) -> None:
     th = get_theme(theme_mode)
+    th["clean"] = bool(clean)
     n_ag = mb["n_ag"]
     ag_tag = "_256" if n_ag == 256 else "_128"
     tm_tag = "_White" if theme_mode == "white" else ""
-    width, height = (1920, 1080) if aspect == "16x9" else (1080, 1920)
+    cl_tag = "_Clean" if clean else ""
+    res_tag = "_4K" if res == "4k" else ""
+
+    dpi_val = 240 if res == "4k" else 120
+    if res == "4k":
+        width, height = (3840, 2160) if aspect == "16x9" else (2160, 3840)
+    else:
+        width, height = (1920, 1080) if aspect == "16x9" else (1080, 1920)
     figsize = (16.0, 9.0) if aspect == "16x9" else (9.0, 16.0)
-    fig = plt.figure(figsize=figsize, dpi=120)
+    fig = plt.figure(figsize=figsize, dpi=dpi_val)
 
     if preview_only:
         os.makedirs(out_dir, exist_ok=True)
@@ -666,16 +682,16 @@ def render_mandala_suite(
         ]
         for p_st, st_name in stages:
             render_mandala_frame(fig, aspect, p_st, mb, th)
-            out_png = os.path.join(out_dir, f"Mandala_{st_name}{ag_tag}{tm_tag}_{aspect}.png")
-            fig.savefig(out_png, dpi=120, facecolor=th["bg"])
+            out_png = os.path.join(out_dir, f"Mandala_{st_name}{ag_tag}{tm_tag}{cl_tag}{res_tag}_{aspect}.png")
+            fig.savefig(out_png, dpi=dpi_val, facecolor=th["bg"])
             print(f"Saved Mandala stage keyframe -> {out_png}", flush=True)
         plt.close(fig)
         return
 
-    out_mp4 = os.path.join(out_dir, f"Swarm_Unified_Mandala{ag_tag}{tm_tag}_{aspect}.mp4")
+    out_mp4 = os.path.join(out_dir, f"Swarm_Unified_Mandala{ag_tag}{tm_tag}{cl_tag}{res_tag}_{aspect}.mp4")
     proc = open_ffmpeg_pipe(out_mp4, width, height, fps=fps)
     n_frames = int(round(duration_s * fps))
-    print(f"[{theme_mode}:{aspect}:N={n_ag}] Rendering Unified Mandala ({n_frames} frames = {duration_s:.1f}s)...", flush=True)
+    print(f"[{theme_mode}:{aspect}:N={n_ag}:clean={clean}:res={res}] Rendering Unified Mandala ({n_frames} frames = {duration_s:.1f}s)...", flush=True)
 
     for f_k in range(n_frames):
         p = float(f_k) / float(max(1, n_frames - 1))
@@ -697,8 +713,10 @@ def main() -> None:
     ap.add_argument("--n-agents", choices=["128", "256", "both"], default="both")
     ap.add_argument("--aspect", choices=["16x9", "9x16", "both"], default="both")
     ap.add_argument("--theme", choices=["white", "dark", "both"], default="white")
+    ap.add_argument("--res", choices=["1080p", "4k"], default="1080p")
     ap.add_argument("--duration", type=float, default=78.0)
     ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--clean", action="store_true", help="Render pure wordless dynamics without text/legends")
     ap.add_argument("--preview-keyframes", action="store_true")
     args = ap.parse_args()
 
@@ -715,7 +733,8 @@ def main() -> None:
             for asp in aspects:
                 render_mandala_suite(
                     asp, mb, args.out_dir, theme_mode=tm,
-                    duration_s=args.duration, fps=args.fps, preview_only=args.preview_keyframes,
+                    duration_s=args.duration, fps=args.fps,
+                    preview_only=args.preview_keyframes, clean=args.clean, res=args.res,
                 )
 
 
