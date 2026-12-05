@@ -338,6 +338,8 @@ def render_mandala_frame(fig: plt.Figure, aspect: str, p: float, mb: dict[str, A
     clean = bool(th.get("clean", False))
     if aspect == "16x9":
         ax = fig.add_axes([0.025, 0.025, 0.95, 0.95] if clean else [0.04, 0.03, 0.92, 0.91], facecolor=bg, zorder=2)
+    elif aspect == "1x1":
+        ax = fig.add_axes([0.02, 0.02, 0.96, 0.96] if clean else [0.025, 0.065, 0.95, 0.87], facecolor=bg, zorder=2)
     else:
         ax = fig.add_axes([0.015, 0.08, 0.97, 0.84] if clean else [0.015, 0.11, 0.97, 0.78], facecolor=bg, zorder=2)
     ax.axis("off")
@@ -369,7 +371,8 @@ def render_mandala_frame(fig: plt.Figure, aspect: str, p: float, mb: dict[str, A
     # LAYER 1: Concentric Tree-Ring Spatiotemporal Trait Kymograph (`r in [0.82, 1.13]`)
     # ==========================================================================
     role_rgbs = np.array([matplotlib.colors.to_rgb(roles[g]) for g in ROLE_ORDER], dtype=np.float64)
-    mist_rgb = np.array(matplotlib.colors.to_rgb("#EEF2F6" if th["mode"] == "white" else "#1A2330"), dtype=np.float64)
+    mist_hex = "#EEF2F6" if th["mode"] == "white" else ("#0A0F16" if th["mode"] == "black" else "#1A2330")
+    mist_rgb = np.array(matplotlib.colors.to_rgb(mist_hex), dtype=np.float64)
 
     n_full_rings = min(T_rnd + 1, int(math.floor(tv)) + 1)
     if n_full_rings > 0:
@@ -640,6 +643,9 @@ def render_mandala_frame(fig: plt.Figure, aspect: str, p: float, mb: dict[str, A
         if aspect == "16x9":
             draw_guild_dot_key(ax_hud, 4.2, 95.5, th, spacing=7.0, fontsize=10.8)
             ax_hud.text(95.8, 95.5, status_str, ha="right", va="center", fontsize=11.6, fontweight="bold", color=hdr_c)
+        elif aspect == "1x1":
+            draw_guild_dot_key(ax_hud, 4.0, 96.5, th, spacing=11.2, fontsize=9.2)
+            ax_hud.text(50.0, 2.8, status_str, ha="center", va="center", fontsize=9.1, fontweight="bold", color=hdr_c)
         else:
             draw_guild_dot_key(ax_hud, 7.5, 94.0, th, spacing=21.5, fontsize=11.2)
             ax_hud.text(50.0, 5.5, status_str, ha="center", va="center", fontsize=11.2, fontweight="bold", color=hdr_c)
@@ -660,16 +666,20 @@ def render_mandala_suite(
     th["clean"] = bool(clean)
     n_ag = mb["n_ag"]
     ag_tag = "_256" if n_ag == 256 else "_128"
-    tm_tag = "_White" if theme_mode == "white" else ""
+    tm_tag = "_White" if theme_mode == "white" else ("_Black" if theme_mode == "black" else "")
     cl_tag = "_Clean" if clean else ""
     res_tag = "_4K" if res == "4k" else ""
 
     dpi_val = 240 if res == "4k" else 120
-    if res == "4k":
-        width, height = (3840, 2160) if aspect == "16x9" else (2160, 3840)
+    if aspect == "16x9":
+        figsize = (16.0, 9.0)
+        width, height = (3840, 2160) if res == "4k" else (1920, 1080)
+    elif aspect == "9x16":
+        figsize = (9.0, 16.0)
+        width, height = (2160, 3840) if res == "4k" else (1080, 1920)
     else:
-        width, height = (1920, 1080) if aspect == "16x9" else (1080, 1920)
-    figsize = (16.0, 9.0) if aspect == "16x9" else (9.0, 16.0)
+        figsize = (9.0, 9.0)
+        width, height = (2160, 2160) if res == "4k" else (1080, 1080)
     fig = plt.figure(figsize=figsize, dpi=dpi_val)
 
     if preview_only:
@@ -711,8 +721,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default="figures/social_media")
     ap.add_argument("--n-agents", choices=["128", "256", "both"], default="both")
-    ap.add_argument("--aspect", choices=["16x9", "9x16", "both"], default="both")
-    ap.add_argument("--theme", choices=["white", "dark", "both"], default="white")
+    ap.add_argument("--aspect", choices=["16x9", "9x16", "1x1", "both", "all"], default="both")
+    ap.add_argument("--theme", choices=["white", "dark", "black", "both"], default="white")
     ap.add_argument("--res", choices=["1080p", "4k"], default="1080p")
     ap.add_argument("--duration", type=float, default=78.0)
     ap.add_argument("--fps", type=int, default=30)
@@ -725,7 +735,12 @@ def main() -> None:
 
     n_list = [128, 256] if args.n_agents == "both" else [int(args.n_agents)]
     themes = ["white", "dark"] if args.theme == "both" else [args.theme]
-    aspects = ["16x9", "9x16"] if args.aspect == "both" else [args.aspect]
+    if args.aspect == "all":
+        aspects = ["16x9", "9x16", "1x1"]
+    elif args.aspect == "both":
+        aspects = ["16x9", "9x16"]
+    else:
+        aspects = [args.aspect]
 
     for n_ag in n_list:
         mb = precompute_mandala_bundle(n_agents=n_ag)

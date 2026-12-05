@@ -170,6 +170,59 @@ def get_theme(mode: str = "white") -> dict[str, Any]:
             "slip":          "#5BA1C7",
             "bcc":          "#8E7CC3",
         }
+        if mode == "black":
+            return {
+                "mode": "black",
+                "bg": "#000000",
+                "panel_bg": "#000000",
+                "canvas_soft": "#05070A",
+                "card_bg": "#080B10",
+                "grid": "#161B24",
+                "hairline": "#11161F",
+                "spine": "#475569",
+                "txt_main": "#F1F5F9",
+                "txt_sub": "#94A3B8",
+                "txt_muted": "#64748B",
+                "node_edge": "#000000",
+                "hub_outer": "#FFFFFF",
+                "gold": "#F59E0B",
+                "gold_fill": "#FBBF24",
+                "gold_edge": "#000000",
+                "crimson": "#F43F5E",
+                "trunk_main": "#38BDF8",
+                "trunk_alt": "#0284C7",
+                "trunk_fill": "#081420",
+                "trunk_core": "#000000",
+                "cross_edge_rgb": (0.52, 0.60, 0.70),
+                "ancestral_stem": "#8896A6",
+                "non_inv_spoke": "#2D3748",
+                "law_line": "#F1F5F9",
+                "law_band": "#10B981",
+                "cell_front": "#64748B",
+                "cell_back": "#1E293B",
+                "bond_rgb": (0.45, 0.53, 0.64),
+                "atom_edge": "#000000",
+                "roles": {
+                    "EXP":   "#F97316",
+                    "MICRO": "#10B981",
+                    "THEO":  "#38BDF8",
+                    "PRED":  "#C084FC",
+                },
+                "reg_cols": reg_cols,
+                "elems": {
+                    13: "#8FAAC2", 23: "#7CA187", 28: "#389185", 29: "#D46948",
+                    41: "#5B90B3", 42: "#4A82B0", 45: "#7288A1", 46: "#C2B09B",
+                    47: "#C2C9D2", 73: "#856E94", 78: "#9AA5B4", 79: "#D8A648",
+                },
+                "iss_groups": {
+                    "64 Siloed (No Trunk)":       (1, "#D4846A", "^", "64 Siloed (No Trunk)"),
+                    "128 Siloed (No Trunk)":      (1, "#C45164", "D", "128 Siloed (No Trunk)"),
+                    "64 Trunk + LoRAs":           (2, "#6E98BD", "v", "64 Shared Trunk"),
+                    "128 Trunk + LoRAs":          (2, "#4A89B0", "s", "128 Shared Trunk"),
+                    "128×48R Distilled + Prune":  (3, "#2A9D8F", "o", "128 Distilled + Prune"),
+                    "256×32R Distilled + Prune":  (3, "#DFAA44", "h", "256 Distilled + Prune"),
+                },
+            }
         return {
             "mode": "dark",
             "bg": "#0D1117",
@@ -204,18 +257,9 @@ def get_theme(mode: str = "white") -> dict[str, Any]:
             "roles": roles,
             "reg_cols": reg_cols,
             "elems": {
-                13: "#8FAAC2",
-                23: "#7CA187",
-                28: "#389185",
-                29: "#D46948",
-                41: "#5B90B3",
-                42: "#4A82B0",
-                45: "#7288A1",
-                46: "#C2B09B",
-                47: "#C2C9D2",
-                73: "#856E94",
-                78: "#9AA5B4",
-                79: "#D8A648",
+                13: "#8FAAC2", 23: "#7CA187", 28: "#389185", 29: "#D46948",
+                41: "#5B90B3", 42: "#4A82B0", 45: "#7288A1", 46: "#C2B09B",
+                47: "#C2C9D2", 73: "#856E94", 78: "#9AA5B4", 79: "#D8A648",
             },
             "iss_groups": {
                 "64 Siloed (No Trunk)":       (1, "#D4846A", "^", "64 Siloed (No Trunk)"),
@@ -1321,6 +1365,8 @@ def render_part4_phylogeny(fig: plt.Figure, aspect: str, p: float, _g: float, da
     clean = bool(th.get("clean", False))
     if aspect == "16x9":
         ax = fig.add_axes([0.04, 0.03, 0.92, 0.94] if clean else [0.06, 0.05, 0.88, 0.90], facecolor=bg, zorder=2)
+    elif aspect == "1x1":
+        ax = fig.add_axes([0.02, 0.02, 0.96, 0.96] if clean else [0.03, 0.07, 0.94, 0.86], facecolor=bg, zorder=2)
     else:
         ax = fig.add_axes([0.02, 0.10, 0.96, 0.80] if clean else [0.03, 0.13, 0.94, 0.74], facecolor=bg, zorder=2)
     ax.axis("off")
@@ -1493,6 +1539,10 @@ def render_part4_phylogeny(fig: plt.Figure, aspect: str, p: float, _g: float, da
             draw_guild_dot_key(ax_hud, 4.5, 95.2, th, spacing=7.2, fontsize=11.0)
             ax_hud.text(95.5, 95.2, f"{n_ag}-Agent LoRA Phylogeny   •   Imprinting $r_M = {rm_now:.2f}$   •   ● Gold = Authors",
                         ha="right", va="center", fontsize=12.0, fontweight="bold", color=hdr_col)
+        elif aspect == "1x1":
+            draw_guild_dot_key(ax_hud, 4.0, 96.4, th, spacing=11.2, fontsize=9.2)
+            ax_hud.text(50.0, 3.0, f"{n_ag}-Agent LoRA Phylogeny   •   Imprinting $r_M = {rm_now:.2f}$   •   ● Gold = Authors",
+                        ha="center", va="center", fontsize=9.4, fontweight="bold", color=hdr_col)
         else:
             draw_guild_dot_key(ax_hud, 7.5, 93.5, th, spacing=21.5, fontsize=11.5)
             ax_hud.text(50.0, 6.8, f"{n_ag} LoRAs  •  Imprinting $r_M = {rm_now:.2f}$  •  ● Authors",
@@ -1637,27 +1687,54 @@ def render_aspect_suite(
     th["clean"] = bool(clean)
     n_ag = int(data.get("n_agents", 128))
     ag_tag = "_256" if n_ag == 256 else ""
-    tm_tag = "_White" if theme_mode == "white" else ""
+    tm_tag = "_White" if theme_mode == "white" else ("_Black" if theme_mode == "black" else "")
     cl_tag = "_Clean" if clean else ""
     res_tag = "_4K" if res == "4k" else ""
     suffix = f"{ag_tag}{tm_tag}{cl_tag}{res_tag}"
 
     dpi_val = 240 if res == "4k" else 120
-    if res == "4k":
-        width, height = (3840, 2160) if aspect == "16x9" else (2160, 3840)
+    if aspect == "16x9":
+        figsize = (16.0, 9.0)
+        width, height = (3840, 2160) if res == "4k" else (1920, 1080)
+    elif aspect == "9x16":
+        figsize = (9.0, 16.0)
+        width, height = (2160, 3840) if res == "4k" else (1080, 1920)
     else:
-        width, height = (1920, 1080) if aspect == "16x9" else (1080, 1920)
-    figsize = (16.0, 9.0) if aspect == "16x9" else (9.0, 16.0)
+        figsize = (9.0, 9.0)
+        width, height = (2160, 2160) if res == "4k" else (1080, 1080)
     fig = plt.figure(figsize=figsize, dpi=dpi_val)
+
+    only_part = data.get("_only_part")
+    parts_run = [pt for pt in PARTS if (not only_part or pt[0] == only_part)]
 
     if preview_only:
         os.makedirs(out_dir, exist_ok=True)
-        for idx, (slug, _, fn_part) in enumerate(PARTS):
+        for idx, (slug, _, fn_part) in enumerate(parts_run):
             p_hero = 0.86
             fn_part(fig, aspect, p_hero, (idx + 0.85) / len(PARTS), data, th)
             out_png = os.path.join(out_dir, f"Preview_{slug}{suffix}_{aspect}.png")
             fig.savefig(out_png, dpi=dpi_val, facecolor=th["bg"])
             print(f"Saved preview keyframe -> {out_png}", flush=True)
+        plt.close(fig)
+        return
+
+    if only_part:
+        os.makedirs(out_dir, exist_ok=True)
+        for slug, dur_s, fn_part in parts_run:
+            n_f = int(round(dur_s * fps))
+            clip_mp4 = os.path.join(out_dir, f"{slug}{suffix}_{aspect}.mp4")
+            clip_proc = open_ffmpeg_pipe(clip_mp4, width, height, fps=fps)
+            print(f"[{theme_mode}:{aspect}:res={res}] Rendering standalone {slug} ({n_f} frames = {dur_s:.1f}s)...", flush=True)
+            for f_k in range(n_f):
+                p_loc = float(f_k) / float(max(1, n_f - 1))
+                fn_part(fig, aspect, p_loc, p_loc, data, th)
+                rgb = fig_to_rgb_bytes(fig, width, height)
+                assert clip_proc.stdin is not None
+                clip_proc.stdin.write(rgb.tobytes())
+            assert clip_proc.stdin is not None
+            clip_proc.stdin.close()
+            clip_proc.wait()
+            print(f"=== SAVED STANDALONE CLIP -> {clip_mp4} ===", flush=True)
         plt.close(fig)
         return
 
@@ -1712,10 +1789,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default="figures/social_media")
     ap.add_argument("--n-agents", choices=["128", "256", "both"], default="128")
-    ap.add_argument("--aspect", choices=["16x9", "9x16", "both"], default="both")
-    ap.add_argument("--theme", choices=["white", "dark", "both"], default="white")
+    ap.add_argument("--aspect", choices=["16x9", "9x16", "1x1", "both", "all"], default="both")
+    ap.add_argument("--theme", choices=["white", "dark", "black", "both"], default="white")
     ap.add_argument("--res", choices=["1080p", "4k"], default="1080p")
     ap.add_argument("--clean", action="store_true", help="Render pure wordless dynamics without text/legends")
+    ap.add_argument("--only-part", default=None, help="Render only a single standalone part slug (e.g. Part4_Growing_LoRA_Phylogeny)")
     ap.add_argument("--master-only", action="store_true", help="Skip writing 5 per-act standalone clips when only master film is needed")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--preview-keyframes", action="store_true")
@@ -1726,10 +1804,16 @@ def main() -> None:
 
     n_list = [128, 256] if args.n_agents == "both" else [int(args.n_agents)]
     themes = ["white", "dark"] if args.theme == "both" else [args.theme]
-    aspects = ["16x9", "9x16"] if args.aspect == "both" else [args.aspect]
+    if args.aspect == "all":
+        aspects = ["16x9", "9x16", "1x1"]
+    elif args.aspect == "both":
+        aspects = ["16x9", "9x16"]
+    else:
+        aspects = [args.aspect]
     for n_ag in n_list:
         data = load_all_movie_data(n_agents=n_ag)
         data["_master_only"] = bool(args.master_only)
+        data["_only_part"] = args.only_part
         for tm in themes:
             for asp in aspects:
                 render_aspect_suite(

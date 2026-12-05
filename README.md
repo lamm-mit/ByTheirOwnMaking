@@ -189,6 +189,7 @@ ByTheirOwnMaking/
 │   ├── render_unified_swarm_mandala_film.py# Renders 78 s single-canvas Unified Epistemic Mandala film (N=128 & 256)
 │   ├── render_paper_thesis_film.py         # Renders 80 s Grand Paper Thesis film (7.5M-32.8B wall -> 128/256 swarm cosmos)
 │   ├── render_grand_master_swarm_whiteboard_film.py # Renders 58 s pure network-science evolution films (16:9, 1:1, 9:16)
+│   ├── stitch_social_trilogy_films.py      # Stitches 3-part Social Trilogy (LoRA Phylogeny -> Mandala -> Network)
 │   ├── reproduce_static_refit_840.py       # Reproducible 208-supercell static-refit evaluation on 280 OOD supercells
 │   ├── generate_si_table_s8.py             # Programmatically emits LaTeX Table S8 directly from stored JSONs
 │   ├── plot_master_experiment_synthesis.py # Renders 2x2 Master Summary 1 (1-128 scaling) & Summary 2 (self-org)

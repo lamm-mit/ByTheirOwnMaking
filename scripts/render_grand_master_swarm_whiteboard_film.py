@@ -87,6 +87,26 @@ def get_clean_network_palette(mode: str) -> dict[str, Any]:
             "txt_main": "#1C2833",
             "txt_sub": "#566573",
         }
+    if mode == "black":
+        return {
+            "mode": "black",
+            "bg": "#000000",
+            "roles": {
+                "EXP":   "#F97316",
+                "MICRO": "#10B981",
+                "THEO":  "#38BDF8",
+                "PRED":  "#C084FC",
+            },
+            "seed_rgb": (0.45, 0.52, 0.62),
+            "inter_rgb": (0.38, 0.45, 0.56),
+            "node_border": "#000000",
+            "hub_border": "#F8FAFC",
+            "disc_gold": "#F59E0B",
+            "disc_ring": "#FBBF24",
+            "prune_crimson": "#F43F5E",
+            "txt_main": "#F1F5F9",
+            "txt_sub": "#94A3B8",
+        }
     return {
         "mode": "dark",
         "bg": "#0B0F17",
@@ -880,7 +900,7 @@ def render_grand_master_suite(
 ) -> None:
     pal = get_clean_network_palette(theme_mode)
     n_ag = gb["n_ag"]
-    tm_tag = "_White" if theme_mode == "white" else ""
+    tm_tag = "_White" if theme_mode == "white" else ("_Black" if theme_mode == "black" else "")
     cl_tag = "_Clean" if clean else ""
     res_tag = "_4K" if res == "4k" else ""
 
@@ -938,7 +958,7 @@ def main() -> None:
     ap.add_argument("--out-dir", default="figures/social_media")
     ap.add_argument("--n-agents", choices=["128", "256", "both"], default="128")
     ap.add_argument("--aspect", choices=["16x9", "9x16", "1x1", "both", "all"], default="all")
-    ap.add_argument("--theme", choices=["white", "dark", "both"], default="white")
+    ap.add_argument("--theme", choices=["white", "dark", "black", "both"], default="white")
     ap.add_argument("--res", choices=["1080p", "4k"], default="1080p")
     ap.add_argument("--duration", type=float, default=58.0)
     ap.add_argument("--fps", type=int, default=30)
