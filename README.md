@@ -185,8 +185,9 @@ ByTheirOwnMaking/
 │   ├── render_swarmworld_network_and_coevolution_v7.py # Renders SwarmWorld multiplex & co-evolution figures/movies (Fig. 13, S6-S8)
 │   ├── plot_paired_swarmworld_128_and_256.py  # Renders paired 128- and 256-agent SwarmWorld network plate (Fig. 14)
 │   ├── plot_lora_phylogenetic_trees_128_and_256.py # Renders circular LoRA weight trees & two-factor scaling (Fig. 15)
-│   ├── render_social_media_5act_films.py   # Renders 30 fps 5-act HD swarm films (N=128 & 256, 16:9 & 9:16, White & Dark)
+│   ├── render_social_media_5act_films.py   # Renders 30 fps 5-act HD/4K swarm films (N=128 & 256, Labeled & Clean)
 │   ├── render_unified_swarm_mandala_film.py# Renders 78 s single-canvas Unified Epistemic Mandala film (N=128 & 256)
+│   ├── render_paper_thesis_film.py         # Renders 80 s Grand Paper Thesis film (7.5M-32.8B wall -> 128/256 swarm cosmos)
 │   ├── reproduce_static_refit_840.py       # Reproducible 208-supercell static-refit evaluation on 280 OOD supercells
 │   ├── generate_si_table_s8.py             # Programmatically emits LaTeX Table S8 directly from stored JSONs
 │   ├── plot_master_experiment_synthesis.py # Renders 2x2 Master Summary 1 (1-128 scaling) & Summary 2 (self-org)
