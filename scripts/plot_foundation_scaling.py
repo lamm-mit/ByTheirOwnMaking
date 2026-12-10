@@ -108,13 +108,13 @@ def plot_main_scaling_figure(res: dict, fig_dir: str, rev_ctrl: dict | None = No
 
     ax.axvspan(0.50, 2.05, color=PANEL, alpha=0.85, zorder=0)
     ax.plot(q_params_b, pct_syn, "--o", color=SLATE, lw=1.35, ms=4.0, zorder=3,
-            label=f"Syntax $H(X\\mid U)$ ({raw_syn[0]:.2f}$\\to${raw_syn[-1]:.2f} nats)")
+            label=f"Syntactic NLL ({raw_syn[0]:.2f}$\\to${raw_syn[-1]:.2f} nats)")
     ax.plot(q_params_b, pct_sem, "-s", color=TEAL, lw=1.4, ms=4.0, zorder=4,
-            label=f"Scientific $I(X;U)$ ({raw_sem[0]:.2f}$\\to${raw_sem[-1]:.2f} nats)")
+            label=f"Scientific-content NLL ({raw_sem[0]:.2f}$\\to${raw_sem[-1]:.2f} nats)")
     ax.plot(q_params_b, pct_sym, "-D", color=OA, lw=1.35, ms=3.8, zorder=4,
-            label=f"Math symbols ({raw_sym[0]:.2f}$\\to${raw_sym[-1]:.2f} nats)")
+            label=f"Math-symbol NLL ({raw_sym[0]:.2f}$\\to${raw_sym[-1]:.2f} nats)")
     ax.plot(q_params_b, pct_box, "-^", color=OB, lw=1.55, ms=4.4, zorder=5,
-            label=f"Proof boxed answer ({raw_box[0]:.2f}$\\to${raw_box[-1]:.2f} nats)")
+            label=f"Proof boxed-answer NLL ({raw_box[0]:.2f}$\\to${raw_box[-1]:.2f} nats)")
 
     ax.set_xscale("log")
     ax.set_xticks(q_params_b)
@@ -284,10 +284,10 @@ def plot_si_diagnostics_figure(res: dict, fig_dir: str, rev_ctrl: dict | None = 
     ax = axes[0, 0]
     _style_ax(ax, grid_axis="both")
     for key, lbl, col, mk, ls in [
-        ("semantic", "Scientific & semantic NLL", TEAL, "s", "-"),
+        ("semantic", "Scientific-content NLL", TEAL, "s", "-"),
         ("total", "Total corpus NLL", INK, "o", "-"),
-        ("syntactic", "Syntactic scaffolding NLL", SLATE, "D", "--"),
-        ("symbolic", "Mathematical symbol NLL", OA, "v", "-"),
+        ("syntactic", "Syntactic NLL", SLATE, "D", "--"),
+        ("symbolic", "Math-symbol NLL", OA, "v", "-"),
         ("boxed", "Boxed answer (w/ deriv.)", OB, "^", "-"),
     ]:
         vals = np.array([m["nll"][key]["token_weighted_nll"] for m in llms])
@@ -577,11 +577,11 @@ def plot_perplexity_inflection_figure(res: dict, fig_dir: str):
     ax.plot(x_grid_b, np.polyval(c_syn, x_grid_log), ls=":", lw=1.0, color=SLATE, alpha=0.70, zorder=2)
 
     ax.plot(q_params_b, sem, "-s", color=TEAL, lw=1.55, ms=4.2, zorder=4,
-            label="Scientific $I(X; U)$ ($\\mathcal{P}: 33.1 \\rightarrow 12.2$)")
+            label="Scientific-content NLL ($\\mathcal{P}: 33.1 \\rightarrow 12.2$)")
     ax.plot(q_params_b, tot, "-o", color=INK, lw=1.50, ms=4.0, zorder=4,
-            label="Total corpus ($\\mathcal{P}: 18.8 \\rightarrow 8.6$)")
+            label="Total corpus NLL ($\\mathcal{P}: 18.8 \\rightarrow 8.6$)")
     ax.plot(q_params_b, syn, "--D", color=SLATE, lw=1.35, ms=3.8, zorder=3,
-            label="Syntax $H(X \\mid U)$ ($\\mathcal{P}: 7.0 \\rightarrow 4.7$)")
+            label="Syntactic NLL ($\\mathcal{P}: 7.0 \\rightarrow 4.7$)")
 
     ax.set_xscale("log")
     ax.set_xticks(q_params_b)
@@ -618,10 +618,10 @@ def plot_perplexity_inflection_figure(res: dict, fig_dir: str):
     groups = ["Small scale\n(0.6B–4B)", "Inflection step\n(4B–8B)", "Post-inflection\n(8B–32B)"]
     idx_pairs = [(0, 2), (2, 3), (3, 5)]
     series = [
-        ("Syntax $H(X \\mid U)$", syn, SLATE),
-        ("Math symbols", sym, OA),
-        ("Total corpus $\\ln\\mathcal{P}$", tot, INK),
-        ("Scientific $I(X; U)$", sem, TEAL),
+        ("Syntactic NLL", syn, SLATE),
+        ("Math-symbol NLL", sym, OA),
+        ("Total corpus NLL", tot, INK),
+        ("Scientific-content NLL", sem, TEAL),
     ]
 
     x = np.arange(len(groups))
@@ -637,7 +637,7 @@ def plot_perplexity_inflection_figure(res: dict, fig_dir: str):
     ax.set_yticks([0.0, 0.3, 0.6, 0.9, 1.2])
     ax.set_xlabel("Foundation-model scaling regime (Qwen3)", fontsize=7.0, color=INK, fontweight="normal")
     ax.set_ylabel("Compression rate $-\\Delta\\ln\\mathcal{P} / \\Delta\\log_{10} N$ (nats/decade)", fontsize=6.8, color=INK, fontweight="normal")
-    ax.set_title("b  Acceleration of semantic compression rate vs. syntax", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=6)
+    ax.set_title("b  Acceleration of scientific-content vs. syntactic NLL", loc="left", fontsize=7.8, color=INK, fontweight="normal", pad=6)
     _inside_legend(ax, loc="upper left", fs=5.3)
 
     os.makedirs(fig_dir, exist_ok=True)

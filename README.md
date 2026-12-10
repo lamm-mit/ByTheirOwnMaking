@@ -30,7 +30,7 @@ To test the scaling and closed-loop predictions of our three information-theoret
 </p>
 
 1. **Syntax-to-Answer Compression Flip (`Fig_perplexity_inflection.pdf` & `Fig_foundation_scaling.pdf` panel a)**  
-   Decomposes held-out token cross-entropy across 250 peer-reviewed scientific mechanism passages and worked `MATH-500` derivations (`87,559` evaluated target tokens: `31,983` syntactic and `55,576` semantic) into lexical proxies for surface scaffolding $H(X \mid U)$, scientific/mathematical content $I(X; U)$, and final `\boxed{}` proof answers. Initial scaling (`0.6B -> 1.7B`) compresses syntax nearly $10\times$ faster than derivation-conditioned proof answers (`-9.8%` vs. `-1.0%`), whereas above `4B` syntactic compression slows (`0.13` nats/decade across `8B -> 32B` vs. `0.57` nats/decade on semantic tokens, $4.4\times$ steeper) and `\boxed{}` proof-answer NLL drops **`-54.8%` from `4B` to `32B`** (`0.353 -> 0.159` nats; **`-67.5%` across `0.6B -> 32B`**; answer-only `\boxed{}` NLL without derivations drops `-24.3%` from `4B` to `32B`).
+   Motivated by the Shannon entropy decomposition $H(X) = H(X \mid U) + I(X; U)$, partitions held-out token cross-entropy across 250 peer-reviewed scientific mechanism passages and worked `MATH-500` derivations (`87,559` evaluated target tokens: `31,983` syntactic and `55,576` scientific-content) into syntactic NLL, scientific-content NLL, and final `\boxed{}` proof-answer NLL. Initial scaling (`0.6B -> 1.7B`) reduces syntactic NLL nearly $10\times$ faster than derivation-conditioned proof answers (`-9.8%` vs. `-1.0%`), whereas above `4B` syntactic NLL reduction slows (`0.13` nats/decade across `8B -> 32B` vs. `0.57` nats/decade on scientific-content NLL, $4.4\times$ steeper) and `\boxed{}` proof-answer NLL drops **`-54.8%` from `4B` to `32B`** (`0.353 -> 0.159` nats; **`-67.5%` across `0.6B -> 32B`**; answer-only `\boxed{}` NLL without derivations drops `-24.3%` from `4B` to `32B`).
 
 2. **Smooth Distilled Benchmarks vs. Sharp Constitutive Inflections & Oracle Verification (`Fig_foundation_scaling.pdf` panel b)**  
    Contrasts `MATH-500` symbolic derivations (`B = 1` greedy, unverified `maj@8` plurality voting, and external `SymPy` oracle symbolic verification `pass@8`, with $B_{\mathrm{eff}}(8) \in [1.36, 1.83]$ reflecting item-level epistemic dispersion) against 240 uncontaminated three-way balanced constitutive physical law problems (`80` direct, `80` inverse, `80` neutral/invariant; uniform 3-way chance `33.3%`, binary `higher`/`lower` floor `50%` on direct/inverse and `25%` on combined non-direct when `unchanged` is omitted; evaluated via truncation-free `LogProb`). Small models (`0.6B`–`1.7B`) rarely select `unchanged` (**`0.0%`–`8.8%` on `neutral` laws**, sitting at the `50%` binary floor on inverse [`47.5%`–`48.8%`] while direct rises from `56.2%` [`0.6B`] to `68.8%` [`1.7B`]), before `4B` lifts inverse to `65.0%` (`two-sided p = 0.010`) and `8B`–`32B` snap upward to **`100.0%` neutral, `92.5%` inverse, and `96.7%` overall** ($\ln\text{acc}$ vs. semantic NLL slope `-1.11` $\mathrm{nat}^{-1}$, $R^2 = 0.98$), while oracle `SymPy` `pass@8` consistently improves multi-step `MATH-500` accuracy (`0.6B` `34/60` vs. `14B` greedy `32/60`; deep `L4-5` `8B` `11/24` vs. `32B` greedy `9/24`).
@@ -127,6 +127,32 @@ Section 2.6 of the manuscript (`Figs. 12–15`, `Supplementary Figs. S4–S9`, a
 
 <p align="center">
   <img src="figures/Fig_Summary_3_Agent_Traits_Over_Iterations.png" width="94%" alt="Master Summary 3: Evolution of Individual and Collective Agent Traits Over Iterations"/>
+</p>
+
+---
+
+## Compositional Categorical Synthesis, Machine-Checked `Lean 4` Gates & Multiphysics Co-Evolution (Section 2.7, `PRINCIPIA`)
+
+Section 2.7 of the manuscript (`Figs. 16–17`, `Table 4`, `Supplementary Fig. S11`, and `Tables S9–S12`; standalone companion codebase at [**`lamm-mit/Principia`**](https://github.com/lamm-mit/Principia)) extends discovery across physical domains in **PRINCIPIA**—an embodied five-biome multiphysics laboratory inhabited by **`N = 256` open-weight `google/gemma-4-E4B-it` scientists** (`37,376` generative decisions, `3.88M` tokens across Campaign I [`160` ticks, 5 arms] and Campaign II [`512` ticks, 3 zero-spoiler arms]):
+
+- **Dual Formal–Numerical Verification (`FormalGen` + `Lean 4.36.0` + Multiphysics Simulators):** Agents recombine Registry mechanisms across domains via typed categorical string diagrams (`Addition`, `Substitution`, `Crossover`), pass `Lean 4.36.0` kernel verification of 6D SI wire interfaces and integer surrogates ($f_{\mathbb{Z}}$, `0 sorryAx`), and test real-valued constitutive predictions ($f_{\mathbb{R}}$) against deterministic continuum enthalpy-conduction PDE, 49-band dispersive $490\text{ nm}$ spectral cavity, transient piezo-inductive RLC ODE, and 4-field cryo-collider simulators.
+- **4.61-Fold Formal Verification Gain & Competence–Exploration Trade-Off:** Under an identical `8,192`-decision zero-spoiler budget (`strict_llm_authoring = True`), bi-orthogonal Dual-LoRA co-evolution ($W_i = W_0 + \Delta W_{\mathrm{tr}} + \Delta W_{i,\mathrm{p}}$) yields **`1,947` successful `Lean 4` formal verifications** (`25.4%`, `199.6/h`; peak `40.3%` at `t = 464`) versus `1,312` in Personal-Only LoRAs (`16.5%`, `169.9/h`) and `422` in Frozen RAG (`5.3%`, `98.4/h`, stationary `4.1%` across Ticks `10–512`), while Personal-Only LoRAs reach the $13$-pair Zone-III optical relay `205` ticks earlier (`t = 296`, `Noether-117`, $940.6\text{ W/m}^2$ vs. simulated $940.5621\text{ W/m}^2$, `0.0040%` error).
+- **Curriculum-Free Weight-Space Specialization:** Across the `174` active evolved `Gemma-4` personal adapters (`0` guild-routed SFT curricula), circular $W_0$-rooted Ward cosine clustering recovers **`60.3%` (`105/174`) nearest-neighbor agreement** on weight-independent behavioral strata (`DELV, ALCH, ARTF, PHIL`) versus `31.3%` permutation null ($1.93\times$, $p < 10^{-4}$).
+
+<p align="center">
+  <img src="figures/Anim_Principia_Multiplex_and_FormalDynamics_512t.gif" width="96%" alt="512-Tick Live 256-Agent Multiplex Discovery Society & 3-Arm Co-Evolution Dynamics"/>
+</p>
+
+<p align="center">
+  <img src="figures/Anim_Principia_Dendrogram_and_Multiphysics_512t.gif" width="96%" alt="512-Tick Curriculum-Free Circular LoRA Weight Dendrogram, FormalGen String Diagrams & Multiphysics Simulators"/>
+</p>
+
+<p align="center">
+  <img src="figures/Fig_BTOM_Principia_Main1_World_and_Scorecard.png" width="96%" alt="Principia Multiphysics Laboratory, Co-Evolution Loop, and 37,376-Decision Architectural Scorecard"/>
+</p>
+
+<p align="center">
+  <img src="figures/Fig_BTOM_Principia_Main2_Coevolution_and_FormalPhysics.png" width="96%" alt="Principia 512-Tick Dynamics, 174-Adapter Circular Weight Dendrogram, FormalGen String Diagram & Multiphysics Breakthroughs"/>
 </p>
 
 ---
